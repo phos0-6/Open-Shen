@@ -14,8 +14,16 @@ use crate::commands::stock_op;
 
 const MAX_COUNT: i64 = 1_000_000;
 const MAX_ATTACHMENTS: usize = 10;
+/// The weapon's own promote rows are checked on the game.
+const MAX_WEAPON_LEVEL: i64 = 100;
+const MAX_WEAPON_RANK: i64 = 5;
 
 pub(in crate::commands) fn give() -> CommandDef<Handler> {
+    let level = param("lv", "level", ArgType::int(1, MAX_WEAPON_LEVEL))
+        .summary("A weapon's level, its ascension raised to reach it; the target must be online.");
+    let rank = param("r", "rank", ArgType::int(1, MAX_WEAPON_RANK))
+        .summary("A weapon's refinement rank, 1 to 5; the target must be online.");
+
     command("give", "command.give")
         .alias("g")
         .summary("Give an item to a player.")
@@ -24,6 +32,8 @@ pub(in crate::commands) fn give() -> CommandDef<Handler> {
             player().then(
                 arg("item", ArgType::lookup(LookupKey::Item))
                     .optional(arg("count", ArgType::int(1, MAX_COUNT)))
+                    .param(level)
+                    .param(rank)
                     .runs(Handler::Op(give_op)),
             ),
         )
@@ -79,6 +89,8 @@ fn give_op(args: &Args) -> Result<AdminOp, Failure> {
 
     Ok(stock_op(admin_op::Op::GrantItems(GrantItemsOp {
         items: vec![line.into()],
+        weapon_level: args.u32_or("level", 0)?,
+        weapon_rank: args.u32_or("rank", 0)?,
         ..GrantItemsOp::default()
     })))
 }
@@ -193,6 +205,20 @@ mod tests {
             op(give(), "give Lumine 202 1000000"),
             grant(MORA, 1_000_000)
         );
+    }
+
+    #[test]
+    fn give_carries_a_weapon_level_and_rank_in_any_order_and_refuses_them_out_of_range() {
+        let made = |line| match op(give(), line) {
+            admin_op::Op::GrantItems(grant) => (grant.weapon_level, grant.weapon_rank),
+            other => panic!("{line} built {other:?}"),
+        };
+
+        assert_eq!(made("give @s 11509 lv90 r5"), (90, 5));
+        assert_eq!(made("give @s 11509 2 rank=3 level=20"), (20, 3));
+        assert_eq!(made("give @s 11509"), (0, 0));
+        assert!(refused(give(), "give @s 11509 r6").starts_with("Error: "));
+        assert!(refused(give(), "give @s 11509 lv0").starts_with("Error: "));
     }
 
     #[test]

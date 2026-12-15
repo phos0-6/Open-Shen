@@ -71,6 +71,7 @@ pub use use_item::{
 pub use weapon::awaken::{
     AwakenPlan, Awakened, Refined, awaken, check_awaken, on_weapon_awaken, refine,
 };
+pub use weapon::gm::{GmWeaponError, gm_weapon_init};
 pub use weapon::{
     FoodWeapon, PromotePlan as WeaponPromotePlan, UpgradePlan as WeaponUpgradePlan,
     WeaponSaleRatio, on_calc_return_items, on_weapon_promote, on_weapon_upgrade,

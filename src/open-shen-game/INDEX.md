@@ -12,7 +12,8 @@ The game server: world tasks, login and save, offline operations.
 - `proto/save.proto`: Save envelopes `PlayerData`, `PartData`, `GroupData`, `BlockData`,
   `HomeData`, and the game's own parts `OfflineOpCursorBin` and `MpBlockBin`; pinned by
   `proto/schema.lock`.
-- `src/admin/exec.rs`: `exec`, one `AdminOp` on a player entity (grant, transfer, monster and gadget
+- `src/admin/exec.rs`: `exec`, one `AdminOp` on a player entity (grant, a weapon at a GM level
+  and rank, transfer, monster and gadget
   spawn, prop, godmode, quest, heal, custom: a plugin's world command, in the caller's language,
   the world's members for `@w`), `ExecError` and `into_admin`, its `AdminError` in the caller's
   locale (replies and refusals are `locales/en-US/admin.ftl` messages), `origin`, a player's

@@ -909,6 +909,11 @@ impl AdminRouter {
         uid: Uid,
         op: &GrantItemsOp,
     ) -> Result<AdminOutcome, AdminError> {
+        // The offline grant has no field for them, so a weapon made to order needs the target online.
+        if op.weapon_level != 0 || op.weapon_rank != 0 {
+            return Err(AdminError::PlayerOffline(uid));
+        }
+
         let grant = GrantItems {
             items: op.items.clone(),
             reason: GM_REASON,

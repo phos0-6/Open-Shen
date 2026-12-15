@@ -193,6 +193,8 @@ artifact entities, granting and paying, bag limits, the store notifies and the i
   `refine` (one official step per copy or material, each paying `awakenCosts` at the rank it
   starts at), `check_awaken`, `awaken` and the `WeaponAwakenReq` handler with the affix maps and
   the wearer, the `WeaponRefined` event; a worn weapon's avatar props are rebuilt.
+- `weapon/gm.rs`: `gm_weapon_init` and `GmWeaponError`: a GM weapon's `EquipInit` from a level
+  (the lowest ascension that reaches it) and a rank 1 to 5, checked against the weapon's rows.
 - `weapon/mod.rs`: Weapon upgrade math (food exp, Mora, the wasted food refusal, level walk,
   returned ores) and official `checkWeaponUpgradeAndReturnItems`, `weaponPromote`: `check_upgrade`
   (a missing target `ITEM_NOT_EXIST`; the target, a repeat, a stranger's or an `enhanceRule` food

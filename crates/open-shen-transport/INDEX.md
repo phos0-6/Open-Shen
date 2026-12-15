@@ -11,7 +11,7 @@ the `Broker` handle and its NATS, hub and in-process backends, the key-value sto
 
 - `build.rs`: `InternalBuild` over `proto/`, package `open_shen.transport`.
 - `proto/admin.proto`: Admin operations: `CallerInfo` (a player, console, token or server plugin,
-  with the caller's grants, unset when not sent, and language), `AdminOp` (grant, teleport, spawn, set prop, quest, quest report, heal,
+  with the caller's grants, unset when not sent, and language), `AdminOp` (grant, a weapon's level and rank with it, teleport, spawn, set prop, quest, quest report, heal,
   kick, online count, announce, mail, custom with its tree hash and canonical words, grant
   product, unlock map, godmode, audit result, charge-back, rename verdict, rename reset, world
   members, teleport to a player, which an older game answers `WRONG_SERVER`),
@@ -98,7 +98,7 @@ the `Broker` handle and its NATS, hub and in-process backends, the key-value sto
   command's node), `AdminNode` and the `check_grant` guard (`nodes.rs`);
   `AdminRouter` (`router.rs`, `signed_by` signing its `sdk::SIGNED_RPCS` calls): `run` (locate, the `NotHere` retry, the names-only check for a custom
   op, kick and count through node, the announce topic, a quest report on the named or lowest live
-  game, mail, an offline grant, audit result, charge-back, rename verdict and rename reset through
+  game, mail, an offline grant (refused with a weapon level or rank), audit result, charge-back, rename verdict and rename reset through
   the uid's multi partition, a named region), `run_command` (audited here only when no game
   answers, waiting `RUN_TIMEOUT`), `list_online`, `world_members`, `commands` (node's table with
   the stock rows) and `suggest` (on the target's game, else the lowest live one), none of them

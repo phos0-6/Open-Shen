@@ -1,6 +1,7 @@
 //! Weapon upgrade and promotion.
 
 pub(super) mod awaken;
+pub(super) mod gm;
 
 use std::collections::BTreeSet;
 

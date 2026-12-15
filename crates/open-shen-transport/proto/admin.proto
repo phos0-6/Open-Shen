@@ -17,8 +17,11 @@ message CallerInfo {
   string language = 5; // a `Lang` suffix such as "EN" or a BCP 47 tag; empty: not sent
 }
 
+// weapon_level or weapon_rank set: weapons only, made at them; an offline target is refused
 message GrantItemsOp {
   repeated open_shen.common.ItemCount items = 1;
+  uint32 weapon_level = 2; // 0: a new weapon's level
+  uint32 weapon_rank = 3; // refinement as players count it, 1 to 5; 0: a new weapon's
 }
 
 // scene_id 0: the current scene; born: the scene's born point, x, y and z unread

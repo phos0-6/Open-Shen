@@ -13,7 +13,8 @@ use open_shen_i18n::Locale;
 use open_shen_player_core::basic::props::{self, PlayerProp, PropOwner, set_prop};
 use open_shen_player_core::event::{PlayerEventKind, emit_player};
 use open_shen_player_core::item::{
-    ActionReason, Cost, Currency, check_cost, check_grant, count, grant, pay, set_debt,
+    ActionReason, Cost, Currency, EquipInit, GmWeaponError, check_cost, check_grant, count,
+    gm_weapon_init, grant, grant_equipment, pay, set_debt,
 };
 use open_shen_player_core::scene_progress::{MapCategory, open_all, unlock_all};
 use open_shen_player_quest::content::ContentList;
@@ -209,17 +210,71 @@ fn give(
     locale: Locale,
 ) -> Result<Vec<Text>, ExecError> {
     let items: Vec<ItemCount> = op.items.iter().cloned().map(ItemCount::from).collect();
+    let weapons = weapon_inits(world, op, &items)?;
     check_grant(world, player, &items, GM_REASON)
         .map_err(|retcode| ExecError::Rejected(Retcode(retcode.0)))?;
 
-    let report = grant(world, player, &items, GM_REASON);
+    let lost = match weapons {
+        Some(inits) => {
+            grant_weapons(world, player, &items, &inits);
+            Vec::new()
+        }
+        None => grant(world, player, &items, GM_REASON).lost,
+    };
 
     let uid = world
         .get::<PlayerUid>(player)
         .map(|uid| uid.0)
         .unwrap_or_default();
 
-    Ok(gave(&items, &report.lost, uid, locale))
+    Ok(gave(&items, &lost, uid, locale))
+}
+
+/// One init per line, `None` when the op sets neither a weapon level nor a rank.
+fn weapon_inits(
+    world: &World,
+    op: &GrantItemsOp,
+    items: &[ItemCount],
+) -> Result<Option<Vec<EquipInit>>, ExecError> {
+    if op.weapon_level == 0 && op.weapon_rank == 0 {
+        return Ok(None);
+    }
+
+    let data = world.resource::<GameData>().0.clone();
+    let level = (op.weapon_level != 0).then_some(op.weapon_level);
+    let rank = (op.weapon_rank != 0).then_some(op.weapon_rank);
+    let mut inits = Vec::with_capacity(items.len());
+    for line in items {
+        let init = gm_weapon_init(&data, line.item, level, rank)
+            .map_err(|error| ExecError::Custom(weapon_refusal(line.item, &error)))?;
+        inits.push(init);
+    }
+
+    Ok(Some(inits))
+}
+
+fn weapon_refusal(item: ItemId, error: &GmWeaponError) -> String {
+    let item = item.0;
+    match error {
+        GmWeaponError::NotWeapon(_) => {
+            format!("Item {item} is not a weapon, so it takes no level or rank.")
+        }
+        GmWeaponError::LevelOutOfRange(top) => {
+            format!("Weapon {item} reaches at most level {top}.")
+        }
+        GmWeaponError::RankOutOfRange(top) => {
+            format!("Weapon {item} refines at most to rank {top}.")
+        }
+    }
+}
+
+/// Each copy made at its line's init, past the bag check `give` already ran.
+fn grant_weapons(world: &mut World, player: Entity, items: &[ItemCount], inits: &[EquipInit]) {
+    for (line, init) in items.iter().zip(inits) {
+        for _ in 0..line.count {
+            grant_equipment(world, player, line.item, *init);
+        }
+    }
 }
 
 /// Each line as given, less what the grant lost of its item.
@@ -1288,6 +1343,24 @@ mod tests {
         let ran = exec(&mut world, player, &give, Lang::En);
 
         assert_eq!(ran, Err(ExecError::Rejected(Retcode::FAIL)));
+        let count = open_shen_player_core::item::count(&world, player, ItemId(999_999));
+        assert_eq!(count, 0);
+    }
+
+    #[test]
+    fn a_weapon_level_on_an_item_that_is_no_weapon_is_refused_before_the_grant() {
+        let (mut world, player) = world();
+        let unknown = ItemCount { item: ItemId(999_999), count: 1 };
+        let give = op(admin_op::Op::GrantItems(GrantItemsOp {
+            items: vec![unknown.into()],
+            weapon_level: 90,
+            ..GrantItemsOp::default()
+        }));
+
+        let ran = exec(&mut world, player, &give, Lang::En);
+
+        let refusal = "Item 999999 is not a weapon, so it takes no level or rank.";
+        assert_eq!(ran, Err(ExecError::Custom(refusal.to_owned())));
         let count = open_shen_player_core::item::count(&world, player, ItemId(999_999));
         assert_eq!(count, 0);
     }
