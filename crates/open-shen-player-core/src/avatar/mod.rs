@@ -50,6 +50,7 @@ pub use props::extra::{AvatarExtraProps, extra_props};
 pub use skill::depot::{
     DepotPlan, change_element, check_change_element, check_change_element_to, element,
 };
+pub use skill::gm::{GmSkillError, SkillSlot, set_skill_level_by_gm};
 pub use skill::{
     ConstellationError, DepotState, ProudSkillId, SkillPlan, TalentId, TalentPlan,
     check_skill_upgrade, check_unlock_talent, constellation_talents, extra_levels,

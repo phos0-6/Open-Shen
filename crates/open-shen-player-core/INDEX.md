@@ -24,7 +24,8 @@ the shared `PlayerEvent` and the player-to-world intents.
 - `src/basic/`: The `player-core/basic` part, indexed in `src/basic/INDEX.md`.
 - `src/commands/`: The plugin's admin commands, `commands` and `register`: `avatar add|level`,
   `talent unlock` (`avatar.rs`), `chatban`, `relog` (`moderation.rs`), `lockpoint`, `openstate`,
-  `daily refresh` (`progress.rs`).
+  `daily refresh` (`progress.rs`), `skill` (`skill.rs`: talent levels of the active avatar, team or
+  every avatar).
 - `src/dungeon_records/`: The `player-core/dungeon-records` part, indexed in
   `src/dungeon_records/INDEX.md`.
 - `src/equip/`: Wearing weapons and artifacts, indexed in `src/equip/INDEX.md`.

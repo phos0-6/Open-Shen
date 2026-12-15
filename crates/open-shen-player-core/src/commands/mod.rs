@@ -4,6 +4,7 @@ mod avatar;
 mod moderation;
 mod progress;
 mod relic;
+mod skill;
 
 use open_shen_ecs::plugin::Registrar;
 use open_shen_ecs::prelude::WorldCommand;
@@ -18,6 +19,7 @@ pub fn commands() -> Vec<WorldCommand> {
         progress::openstate(),
         relic::relic(),
         moderation::relog(),
+        skill::skill(),
         avatar::talent(),
     ]
 }

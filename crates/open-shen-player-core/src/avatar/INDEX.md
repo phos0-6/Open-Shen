@@ -163,6 +163,9 @@ the avatar save part and the avatar login notifies.
   the old and new depot's element), `DepotPlan` (the caller zeroes the energy first); the 7.2 `unlocked_skill_depot_id_list` in the notify, `AvatarInfo` and
   `AvatarSceneInfo` names every depot the avatar has used; `element` (official
   `getCurElementType` of any avatar entity, a copy included).
+- `skill/gm.rs`: `SkillSlot` (normal attack, elemental skill, burst), `set_skill_level_by_gm` and
+  `GmSkillError`: any level up to `CONST_VALUE_ACTIVE_SKILL_MAX_LEVEL` that has a proud skill row,
+  lower ones included, free and past the ascension, with `AvatarSkillChangeNotify`.
 - `skill/mod.rs`: `DepotState` (skill levels, unlocked talents, inherent proud skills),
   `ProudSkillId`, `TalentId`, `open_depot` (the skills and inherent proud skills a depot opens,
   official `checkOpenSkillDepot`), `check_skill_upgrade` and `upgrade_skill` (which rebuilds

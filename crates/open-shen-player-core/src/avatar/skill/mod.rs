@@ -1,6 +1,7 @@
 //! Skill levels, constellations and inherent proud skills per skill depot.
 
 pub(super) mod depot;
+pub(super) mod gm;
 
 use std::collections::{BTreeMap, BTreeSet};
 
