@@ -1139,7 +1139,7 @@ pub(crate) mod tests {
     }
 
     fn hexenzirkel_topics() -> Vec<HexenzirkelTopicRow> {
-        vec![HexenzirkelTopicRow { avatar_id: HEXENZIRKEL_AVATAR }]
+        vec![HexenzirkelTopicRow { avatar_id: HEXENZIRKEL_AVATAR, skill_id: 0 }]
     }
 
     pub(crate) fn gadget_tables() -> GadgetTables {

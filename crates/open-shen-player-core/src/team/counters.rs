@@ -241,7 +241,7 @@ mod tests {
 
         let rows = vec![row(MOON, vec![1003, 2001]), row(PLAIN, vec![1003])];
         let tags = FeatureTagGroups::from_rows("groups", rows).unwrap();
-        let topic = HexenzirkelTopicRow { avatar_id: WITCH };
+        let topic = HexenzirkelTopicRow { avatar_id: WITCH, skill_id: 0 };
         let topics = Table::from_rows("topics", vec![topic]).unwrap();
 
         let built = TeamCounterAvatars::from_tables([MOON, WITCH, PLAIN], &tags, &topics);

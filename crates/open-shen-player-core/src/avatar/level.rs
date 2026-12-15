@@ -403,8 +403,20 @@ fn send_proud_skill_change(world: &mut World, avatar: Entity) {
     ) else {
         return;
     };
+    let special = world
+        .get::<Avatar>(avatar)
+        .map(|row| {
+            let depot = world
+                .get::<AvatarDepots>(avatar)
+                .and_then(AvatarDepots::current_state);
+            info::hexenzirkel_passives(world, row.avatar_id, depot)
+        })
+        .unwrap_or_default();
     let notify = ProudSkillChangeNotify {
-        proud_skill_list: inherent_proud(world, avatar),
+        proud_skill_list: inherent_proud(world, avatar)
+            .into_iter()
+            .filter(|proud| !special.contains(proud))
+            .collect(),
         skill_depot_id: depot.0,
         avatar_guid: guid.0,
         entity_id: info::entity_id(world, avatar),

@@ -56,14 +56,17 @@ the avatar save part and the avatar login notifies.
   level, weapon, worn artifacts and current depot skill levels from 017's strengthen rows) and
   `strengthen_point_data` (official `getDungeonStrengthenPointData` over a chosen team).
 - `info.rs`: `avatar_info` (prop map, fight props, life state, skill levels, inherent proud skills,
-  talents, core proud skill level, extra skill levels, the `skill_map` charges of
+  the open Hexenzirkel passive as `special_proud_skill_list` and left out of the inherent list
+  (`hexenzirkel_passives`; the 7.2 talent page fails on one in both), talents, core proud skill
+  level, extra skill levels, the `skill_map` charges of
   `ModifySkillPoint` merged with the cooldowns of the seam's `SkillCooldowns`, the worn trace effect and weapon skin, the focus flag and anim hash, equip guids, the
   `team_resonance_list` of team's `TeamResonances`, then the game's
   `WorldAvatarView` fill of the world-owned fields; its `life_state` read, alive without one),
   `avatar_data_notify` (team fields from
   `team::fill_avatar_data`, the renames), `notify_all` (the `AvatarDataNotify` burst part, trial avatars and mirrors after
   the roster, then `AvatarWeaponSkinDataNotify`, then `AvatarExpeditionDataNotify`), the trial type and `trial_avatar_info`, `write_scene_info` for `AvatarSceneInfo` with its artifacts and
-  its weapon (gadget id from the weapon row, empty ability and renderer blocks),
+  its weapon (gadget id from the weapon row, empty ability and renderer blocks) and the special
+  proud skills,
   `level_prop_pair` (the `PROP_LEVEL` pair of `SceneEntityInfo.prop_list`), `send_changed_props`
   (`AvatarPropNotify` with the level, exp and promote level that changed), `WorldAvatarView` (the
   seam's reader of the avatar's scene entity id, 0 when unset or off field, its scene entity, its
@@ -94,7 +97,8 @@ the avatar save part and the avatar login notifies.
 - `mod.rs`: `register`, `AvatarCore`, `AvatarDepots`, `Roster`, `ChooseAvatar`, `by_id`, `by_guid`,
   `by_guid_with_trials` (trial avatars and mirrors too), `ids`, `avatars`, `count`, `talent_count`, `choose_avatar`, the burst rank, the
   `Spawned` rebuild of the item summaries, roster, depots, scene info and prop sources, which hides
-  avatars the pack lacks and repeated avatar ids.
+  avatars the pack lacks and repeated avatar ids, `open_hexenzirkel` (a Hexenzirkel member's topic
+  passive opened on its current depot, the Witch's Homework not checked).
 - `obtain.rs`: `obtain`, `ObtainOutcome`, `AddNotify`, `AvatarAddNotify` (a sent one joins a
   current team of three or fewer outside co-op and a quest lock, `is_in_team` set), the initial
   weapon granted and worn, the avatar's profile pictures unlocked, `constellation_item` and
@@ -159,7 +163,8 @@ the avatar save part and the avatar login notifies.
   `check_change_element_to` and `change_element` (official `changeElemType` and
   `changeSkillDepotId` on the current avatar: the candidate depot whose energy skill costs the
   element, its state opened, the base, talent and depot sources rebuilt,
-  `AvatarSkillDepotChangeNotify` to the avatar's scene, else its owner, then `ElementChanged` with
+  `AvatarSkillDepotChangeNotify` (with the special proud skills) to the avatar's scene, else its
+  owner, then `ElementChanged` with
   the old and new depot's element), `DepotPlan` (the caller zeroes the energy first); the 7.2 `unlocked_skill_depot_id_list` in the notify, `AvatarInfo` and
   `AvatarSceneInfo` names every depot the avatar has used; `element` (official
   `getCurElementType` of any avatar entity, a copy included).

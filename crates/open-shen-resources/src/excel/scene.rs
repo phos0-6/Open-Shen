@@ -319,6 +319,8 @@ pub enum TeamResonanceCond {
 #[serde(rename_all = "camelCase", default)]
 pub struct HexenzirkelTopicRow {
     pub avatar_id: AvatarId,
+    /// The member's Hexenzirkel passive, a level 1 proud skill (Varka's `1285101`).
+    pub skill_id: u32,
 }
 
 #[derive(Debug, Default, Deserialize)]

@@ -238,6 +238,7 @@ fn on_spawned(world: &mut World, player: Entity) {
 
         expedition::resume(world, avatar);
         open_depots(world, avatar, data.avatar());
+        open_hexenzirkel(world, avatar, &data);
         props::rebuild_base(world, avatar);
         props::rebuild_equip(world, avatar);
         props::rebuild_talent(world, avatar);
@@ -264,6 +265,48 @@ pub(super) fn open_depots(world: &mut World, avatar: Entity, tables: &AvatarTabl
     if world.get::<AvatarDepots>(avatar) != Some(&opened) {
         world.entity_mut(avatar).insert(opened);
     }
+}
+
+/// Opens a Hexenzirkel member's passive, the topic's `skillId`, on its current depot.
+///
+/// The Witch's Homework quest is not checked: a member counts as having finished it. The client
+/// reads the passive both for the talent page and for the 4-piece `A Day Carved From Rising Winds`
+/// CRIT Rate.
+pub(super) fn open_hexenzirkel(
+    world: &mut World,
+    avatar: Entity,
+    data: &open_shen_resources::ResourcePack,
+) {
+    let Some(avatar_id) = world.get::<Avatar>(avatar).map(|avatar| avatar.avatar_id) else {
+        return;
+    };
+    let Some(skill) = data.try_scene().and_then(|scene| {
+        scene
+            .hexenzirkel_topics
+            .iter()
+            .find(|topic| topic.avatar_id == avatar_id && topic.skill_id != 0)
+            .map(|topic| skill::ProudSkillId(topic.skill_id))
+    }) else {
+        return;
+    };
+    let Some(depots) = world.get::<AvatarDepots>(avatar) else {
+        return;
+    };
+    if depots
+        .current_state()
+        .is_some_and(|state| state.inherent_proud.contains(&skill))
+    {
+        return;
+    }
+
+    let mut opened = depots.clone();
+    opened
+        .depots
+        .entry(opened.current)
+        .or_default()
+        .inherent_proud
+        .insert(skill);
+    world.entity_mut(avatar).insert(opened);
 }
 
 fn loaded_avatars(world: &World, player: Entity) -> Vec<(Guid, AvatarId, Entity)> {

@@ -502,7 +502,7 @@ pub(crate) fn pack() -> ResourcePack {
         climate: ClimateConfig { length: 100.0, ..ClimateConfig::default() },
         hexenzirkel_topics: Table::from_rows(
             "HexenzirkelTopicExcelConfigData.json",
-            vec![HexenzirkelTopicRow { avatar_id: HEXENZIRKEL_AVATAR }],
+            vec![HexenzirkelTopicRow { avatar_id: HEXENZIRKEL_AVATAR, skill_id: 0 }],
         )
         .unwrap(),
         ..SceneTables::default()

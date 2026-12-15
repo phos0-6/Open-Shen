@@ -136,6 +136,7 @@ pub fn change_element(world: &mut World, plan: DepotPlan) {
         entity_id: info::entity_id(world, avatar),
         skill_depot_id: plan.depot.0,
         proud_skill_list: avatar_info.inherent_proud_skill_list,
+        special_proud_skill_list: avatar_info.special_proud_skill_list,
         skill_level_map: avatar_info.skill_level_map,
         proud_skill_extra_level_map: avatar_info.proud_skill_extra_level_map,
         talent_id_list: avatar_info.talent_id_list,

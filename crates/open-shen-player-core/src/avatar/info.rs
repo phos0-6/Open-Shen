@@ -77,6 +77,7 @@ pub fn avatar_info(world: &World, avatar: Entity) -> Option<AvatarInfo> {
     let guid = world.get::<ObjectGuid>(avatar)?.0;
     let depots = world.get::<AvatarDepots>(avatar);
     let depot = depots.and_then(AvatarDepots::current_state);
+    let special_proud_skill_list = hexenzirkel_passives(world, avatar_id, depot);
     let mut info = AvatarInfo {
         avatar_id: avatar_id.0,
         guid: guid.0,
@@ -96,6 +97,7 @@ pub fn avatar_info(world: &World, avatar: Entity) -> Option<AvatarInfo> {
             .into_iter()
             .flat_map(|depot| &depot.inherent_proud)
             .map(|proud| proud.0)
+            .filter(|proud| !special_proud_skill_list.contains(proud))
             .collect(),
         talent_id_list: depot
             .into_iter()
@@ -137,12 +139,41 @@ pub fn avatar_info(world: &World, avatar: Entity) -> Option<AvatarInfo> {
             .get::<team::resonance::TeamResonances>(avatar)
             .map(|ids| ids.0.clone())
             .unwrap_or_default(),
+        special_proud_skill_list,
         ..Default::default()
     };
 
     apply_world_fill(world, avatar, &mut info);
 
     Some(info)
+}
+
+/// The open Hexenzirkel passive, the topic's `skillId`.
+///
+/// 7.2 unlocks the talent page's extra talent, and with it the Witch's Homework checks such as the
+/// 4-piece `A Day Carved From Rising Winds` CRIT Rate, from this list alone. A passive sent here
+/// is left out of the inherent list: the 7.2 talent page fails to draw one listed in both.
+pub(crate) fn hexenzirkel_passives(
+    world: &World,
+    avatar_id: open_shen_types::AvatarId,
+    depot: Option<&DepotState>,
+) -> Vec<u32> {
+    let (Some(depot), Some(data)) = (depot, world.get_resource::<GameData>()) else {
+        return Vec::new();
+    };
+
+    data.0
+        .try_scene()
+        .into_iter()
+        .flat_map(|scene| scene.hexenzirkel_topics.iter())
+        .filter(|topic| topic.avatar_id == avatar_id && topic.skill_id != 0)
+        .map(|topic| topic.skill_id)
+        .filter(|skill| {
+            depot
+                .inherent_proud
+                .contains(&super::skill::ProudSkillId(*skill))
+        })
+        .collect()
 }
 
 /// The level, exp, break level and satiation props of the avatar.
@@ -366,6 +397,7 @@ pub(crate) fn write_scene_info(world: &mut World, avatar: Entity) {
         talent_id_list: info.talent_id_list,
         core_proud_skill_level: info.core_proud_skill_level,
         inherent_proud_skill_list: info.inherent_proud_skill_list,
+        special_proud_skill_list: info.special_proud_skill_list,
         skill_level_map: info.skill_level_map,
         proud_skill_extra_level_map: info.proud_skill_extra_level_map,
         unlocked_skill_depot_id_list: info.unlocked_skill_depot_id_list,
@@ -506,6 +538,7 @@ mod tests {
     use open_shen_proto::game::ActionReasonType;
 
     use open_shen_protobuf::Message;
+    use open_shen_resources::{HexenzirkelTopicRow, Table};
     use open_shen_types::{AvatarId, FightProp, Guid, ItemCount, ItemId};
 
     use super::*;
@@ -516,6 +549,7 @@ mod tests {
     };
     use crate::basic::testing::{
         CONSTELLATION, DULL_BLADE, Harness, NOW, OTHER_AVATAR, TALENTS, TRAVELER_HP, TRIAL, UID,
+        test_pack,
     };
     use crate::item::Weapon;
     use crate::proto::AvatarCompBin;
@@ -833,5 +867,22 @@ mod tests {
             .collect();
         assert_eq!(levels, [(90031, 1), (90032, 1), (90033, 1)]);
         assert_eq!(scene.inherent_proud_skill_list, [903_101]);
+    }
+    #[test]
+    fn a_hexenzirkel_passive_is_sent_as_special_and_left_out_of_the_inherent_list() {
+        let mut pack = test_pack();
+        let mut scene = crate::scene_progress::tests::scene_tables();
+        let topic = HexenzirkelTopicRow { avatar_id: OTHER_AVATAR, skill_id: 903_101 };
+        scene.hexenzirkel_topics = Table::from_rows("topics", vec![topic]).unwrap();
+        pack.set_scene(scene);
+        let mut harness = Harness::restored_on(pack, &SaveEnvelope::default(), NOW, true);
+        let avatar = obtain_other(&mut harness);
+
+        let info = avatar_info(&harness.world, avatar).unwrap();
+        assert_eq!(info.special_proud_skill_list, [903_101]);
+        assert!(info.inherent_proud_skill_list.is_empty());
+        let scene = &harness.world.get::<AvatarSceneInfo>(avatar).unwrap().0;
+        assert_eq!(scene.special_proud_skill_list, [903_101]);
+        assert!(scene.inherent_proud_skill_list.is_empty());
     }
 }
