@@ -235,6 +235,125 @@ komutu). Kullanıcı Windows'ta derledi ve oyunda Varka ile denedi: liste geldi,
   `item/relic/upgrade.rs`, `item/mod.rs`, ilgili `INDEX.md`'ler, `docs/wiki/COMMANDS.md`,
   `docs/CATALOGUE.md` (ACC-393), `docs/CHECKLIST.md`.
 
+### 5. Yetenek (talent) seviyeleri: `skill` komutu
+
+- Kullanım: `skill <player> <active|team|all> <1|2|3|na|e|q|all> <level>`.
+  `1`/`na` normal saldırı, `2`/`e` E yeteneği, `3`/`q` ulti, `all` üçü. `level` 1–10.
+  Örnek: `skill @s team all 10`, `skill @s active q 9`.
+- Davranış: seviye **düşürülebilir** (10 -> 9 çalışır); ascension şartı atlanır, bedava.
+  Seviyenin proud skill satırı yoksa o yetenek atlanır ve cevapta sebebiyle yazılır, diğerleri
+  yine ayarlanır; hiçbiri ayarlanamazsa hata döner. Hiçbir durumda panik yok.
+  `AvatarSkillChangeNotify` (eski ve yeni seviye) gider, yükseltmede `SkillUpgraded` olayı da.
+  Takımyıldız +3'leri bunun üstüne eklenir (taban seviye ayarlanıyor).
+  `team` ve `all` yalnızca sahip olunan karakterleri alır (deneme karakterleri atlanır).
+- Dosyalar: `player-core/src/avatar/skill/gm.rs` (yeni: `SkillSlot`, `set_skill_level_by_gm`,
+  `GmSkillError`, testler), `avatar/skill/mod.rs` (`mod gm;`), `avatar/mod.rs` (re-export),
+  `player-core/src/commands/skill.rs` (yeni, testler), `commands/mod.rs` (`relog` ile `talent`
+  arası).
+- Slot eşlemesi: `skills[0]` normal, `skills[1]` E, `energy_skill` Q (`AvatarSkillDepotRow`).
+- İzin düğümü: `command.skill` (`.others`). Alt komut yok, `command_grants.rs`'ye gerek yok.
+
+### 6. `give` ile silah seviyesi ve refinement
+
+- Kullanım: `give <player> <weapon> [count] [lv=<level>] [r=<rank>]`; `lv90`, `lv=90`,
+  `level=90`, `r5`, `r=5`, `rank=5` hepsi olur, sırası serbest. Örnek: `give @s 11509 lv90 r5`.
+- Ascension, seviyeye ulaşan en düşük promote satırı (80 -> 80/80). Rank 1–5 (içeride
+  refinement 0–4), üst sınır silahın affix'inden (`max_refinement`); 1-2 yıldızlılarda sadece r1.
+- Silah olmayan eşya, tabloyu aşan seviye/rank, çanta kontrolünden **önce** reddedilir.
+  Oyuncu offline ise reddedilir (offline grant bu alanları taşıyamıyor).
+- Akış: `give.rs` param'ları `GrantItemsOp.weapon_level/weapon_rank`'e yazar (admin.proto alan 2
+  ve 3, `schema.lock` elle güncellendi) -> oyunda `admin/exec.rs` `give`: `weapon_inits`
+  (`gm_weapon_init`), `check_grant`, sonra her kopya `grant_equipment(EquipInit::Weapon{..})`.
+  Router `queue_grant` bu alanlar doluysa `PlayerOffline` döner.
+- Dosyalar: `player-core/src/item/weapon/gm.rs` (yeni, testler), `weapon/mod.rs` (`mod gm;`),
+  `weapon/awaken.rs` (`max_refinement` artık `pub(super)`), `item/mod.rs` (re-export),
+  `transport/proto/admin.proto`, `transport/proto/schema.lock`, `transport/src/admin/router.rs`,
+  `game/src/admin/exec.rs` (+test), `game/src/commands/player/give.rs` (+test).
+
+### 5–6 için doğrulama durumu (DİKKAT: tam test edilmedi)
+
+- Kod Claude'un sandbox'ında **hiç derlenmeden** yazıldı (nightly toolchain ve `open-shen-proto`
+  submodule'ü indirilemedi); yalnız stable `rustfmt` ile yeni dosyalar formatlandı.
+- Kullanıcının Windows makinesinde (2026-12-15): patch `git apply` ile uygulandı, `cargo build`
+  geçti (sunucu açıldı). Kullanıcı oyunda `skill` ve `give ... lv r`'yi denedi ve "çalışıyor"
+  dedi; **hangi ACC-394/395 adımlarının denendiği yazılmadı**, CATALOGUE kutuları bu yüzden boş.
+- Testler: yalnız `cargo test -p open-shen-player-core gm` çalıştı ve görünen son satır
+  `0 passed; ... 12 filtered out` idi. Bu büyük ihtimalle doc-test grubunun satırı; birim
+  testlerinin geçip geçmediği **bilinmiyor**. Hiç çalıştırılmayanlar:
+  `cargo test -p open-shen-player-core skill`, `cargo test -p open-shen-game give`,
+  `cargo test -p open-shen-transport schema` (`schema.lock` elle yazıldı),
+  `command_reference` (`COMMANDS.md` elle yazıldı; `relic` girdisi zaten eksikti, büyük ihtimalle
+  başarısız olur -> `OPEN_SHEN_BLESS_COMMANDS=1` ile yeniden üret), `clippy`, tüm workspace testi.
+- Sıradaki oturumda ilk iş: bu testleri tek tek çalıştırıp çıktının **tamamına** bak
+  (her test binary'si için ayrı `test result` satırı vardır), ACC-394/395 adımlarını tek tek dene.
+
+### 5–6 için sorun giderme rehberi (bir hata çıkarsa buradan başla)
+
+**`skill` komutu** (`player-core/src/commands/skill.rs` -> `avatar/skill/gm.rs`)
+
+- Akış: `run` hedefleri seçer (`targets`: `ActiveTeam.current`, `ActiveTeam.avatars` ya da
+  `avatars()`; `Roster`'da olmayanlar, yani deneme/ayna karakterleri, filtrelenir) -> her karakter
+  ve slot için `set_skill_level_by_gm` -> hata veren slot cevapta "Skipped ..." satırı olur.
+- `set_skill_level_by_gm` sırası: seviye `1..=CONST_VALUE_ACTIVE_SKILL_MAX_LEVEL` (7.2'de 10) mi
+  -> `AvatarDepots.current` depot satırı -> slot'un skill'i (`skills[0]`, `skills[1]`,
+  `energy_skill`) -> skill'in `proud_skill_group_id` != 0 mı -> o grup için istenen seviyede
+  `ProudSkillRow` var mı -> `DepotState.skill_levels`'ı değiştir, `AvatarDepots`'u geri yaz ->
+  `props::rebuild_talent` (statlar) -> `info::write_scene_info` -> sahibine
+  `AvatarSkillChangeNotify { old_level, cur_level }` -> yalnız yükseltmede `SkillUpgraded` olayı.
+- Bilerek yapılanlar: ascension şartı (`ProudSkillRow.break_level`) kontrol edilmiyor; maliyet
+  yok; aynı seviye hiçbir şey göndermiyor.
+- Olası hata noktaları:
+  - **Düşürmede client arayüzü güncellenmezse** (ör. talent sayfası eski seviyeyi gösterir):
+    7.2 client `cur_level < old_level` olan `AvatarSkillChangeNotify`'ı beklemiyor olabilir.
+    Çözüm adayı: düşürmede ek olarak karakterin tam bilgisini yeniden göndermek
+    (`avatar/info.rs`'deki `AvatarInfo` notify'ları) ya da relog. Önce relog sonrası doğru mu bak.
+  - **Relog sonrası seviye geri dönerse**: `AvatarDepots` bileşenini `insert` ile yazmak
+    kalıcılığı tetiklemiyor olabilir. `avatar/persist.rs`'de kaydın nasıl kirlendiğine (dirty)
+    bak; `upgrade_skill` de aynı yolla yazıyor, o çalışıyorsa bu da çalışmalı.
+  - **Yanlış yetenek değişirse**: bazı karakterlerin depot'unda `skills[]` sırası farklı olabilir
+    (ör. alternatif sprint `skills[2]`'de; normalde etkilemez). Gezgin'de yalnız mevcut element
+    depot'u (`AvatarDepots.current`) değişir, diğer elementler değişmez.
+  - **"the skill has no level N"**: pack'te o grup için N. seviye `ProudSkillRow` yok demektir;
+    pack'i kontrol et.
+  - **Komut tanınmıyor**: sunucu eski build ile çalışıyor ya da `commands()` listesinde
+    `skill::skill()` yok. İzin hatası: hesaba `command.skill` ver.
+- Birim testleri: `avatar/skill/gm.rs` (3 test, fixture `OTHER_AVATAR`, skill 90031'in 1–3
+  seviyeleri var, 3. seviye ascension 1 ister; 90032 ve ulti 90033'ün satırı yok) ve
+  `commands/skill.rs` (3 test).
+
+**`give ... lv r`** (`game/commands/player/give.rs` -> admin op -> `game/admin/exec.rs`)
+
+- Akış: `give` param'ları (`param("lv","level")`, `param("r","rank")`) `GrantItemsOp`'un yeni
+  alanlarına yazılır (`weapon_level` = 2, `weapon_rank` = 3; 0 = verilmedi) -> router
+  (`transport/src/admin/router.rs`) oyuncu online ise oyuna yollar; offline ise `queue_grant`
+  bu alanlar doluysa `AdminError::PlayerOffline` döner (offline `GrantItems`'ta alan yok) ->
+  oyunda `exec.rs` `give`: `weapon_inits` (her satır için `gm_weapon_init`, **çanta kontrolünden
+  önce**, hata `ExecError::Custom` + `weapon_refusal` mesajı) -> `check_grant` (çanta yeri) ->
+  `grant_weapons`: her kopya için `grant_equipment(.., EquipInit::Weapon { level,
+  promote_level, refinement })`.
+- `gm_weapon_init` (`player-core/src/item/weapon/gm.rs`): satır `weapons`'ta yoksa `NotWeapon`;
+  `promote_level` = `unlock_max_level >= level` olan en küçük promote satırı (80 -> 80/80
+  ascension'sız); seviye en yüksek `unlock_max_level`'ı aşarsa `LevelOutOfRange`; rank üst sınırı
+  `awaken.rs`'deki `max_refinement` + 1 (affix'siz silahta 1).
+- Bilerek yapılanlar / yan etkiler: `grant_equipment` bag limitlerini atlar (önce `check_grant`
+  çalıştığı için sorun değil), **eşya alındı popup'ı (hint) göstermez ve `ItemsObtained` gibi
+  olayları tetiklemeyebilir** (normal `grant` yolundan farklı). Silah exp'i 0. `lv`/`r` yoksa eski
+  `grant` yolu aynen çalışır.
+- Olası hata noktaları:
+  - **Silah statı/pasifi yanlışsa**: refinement `Weapon.refinement` (0–4) ve `equipment.rs`
+    `summary()` (affix map) üzerinden gider; `grant_equipment` -> `spawn_equipment`'a bak.
+  - **Seviye/ascension yanlışsa**: pack'teki `WeaponPromoteExcelConfigData` satırlarına ve
+    `gm_weapon_init`'e bak.
+  - **`lv`/`r` yok sayılıyorsa**: sunucu parçalarından biri eski build (proto alanını bilmiyor);
+    hepsini yeni build ile başlat.
+  - **`schema_matches_the_lock_file` testi başarısızsa**: `schema.lock` elle yazıldı;
+    `OPEN_SHEN_BLESS_LOCK=1 cargo test -p open-shen-transport schema` ile yeniden üret.
+  - Achievement/görev "silah edin" tetiklenmiyorsa: yukarıdaki `grant_equipment` farkı.
+- Birim testleri: `item/weapon/gm.rs` (2 test, fixture Aquila 11501: promote 0 -> 20,
+  promote 1 -> 40, affix 0–4), `admin/exec.rs`
+  `a_weapon_level_on_an_item_that_is_no_weapon_is_refused_before_the_grant`, `give.rs`
+  `give_carries_a_weapon_level_and_rank_in_any_order_and_refuses_them_out_of_range`.
+
 ## Dokunduğumuz dosyalar (merge çakışma listesi)
 
 - `CLAUDE.md`
@@ -250,6 +369,10 @@ komutu). Kullanıcı Windows'ta derledi ve oyunda Varka ile denedi: liste geldi,
 - `src/open-shen-game/Cargo.toml`, `src/open-shen-game/src/commands/mod.rs`,
   `src/open-shen-game/src/commands/player/mod.rs`, `src/open-shen-game/src/commands/player/build/`
   (yeni), `src/open-shen-game/src/seam/mod.rs`, `src/open-shen-game/src/seam/avatar/equip.rs`
+- `crates/open-shen-player-core/src/avatar/mod.rs`, `avatar/skill/gm.rs` (yeni),
+  `commands/skill.rs` (yeni), `item/weapon/{gm.rs (yeni),mod.rs,awaken.rs}`
+- `crates/open-shen-transport/proto/admin.proto`, `proto/schema.lock`, `src/admin/router.rs`
+- `src/open-shen-game/src/admin/exec.rs`, `src/open-shen-game/src/commands/player/give.rs`
 - `docs/wiki/COMMANDS.md`, `docs/CATALOGUE.md`, `docs/CHECKLIST.md`, ilgili `INDEX.md`'ler
 
 ## Açık işler / sıradaki adımlar
@@ -278,6 +401,8 @@ komutu). Kullanıcı Windows'ta derledi ve oyunda Varka ile denedi: liste geldi,
 - `build`: Arlecchino, Gezgin ve 5 alt statlı Mizuki oyun içi kontrolleri (ACC-393) açık.
   Doğrulanmamış ikon adlı 7 karakteri (Alyosha, Mitya, Odette, Sandrone, Valeriy, Vesna,
   Vodyanitsa) oyunda dene.
+- `skill` ve `give lv/r`: testlerin çoğu çalıştırılmadı, oyun içi kontroller işaretlenmedi.
+  Ayrıntı ve yapılacaklar: yukarıdaki "5–6 için doğrulama durumu" ve "sorun giderme rehberi".
 - Checkpoint commit'ini istenirse kurallara uygun commit'lere böl:
   `fix(world-gadget)`, `fix(player-core)`, `feat(player-core)` ve `feat(world-ability)`.
 
@@ -291,3 +416,7 @@ Yeni satırı en alta ekle: `YYYY-MM-DD: ne yapıldı (commit)`.
   özel geliştirmeler).
 - 2026-12-15: `build` komutu (hazır artifact build'leri, foxievi 7.2 belgesi) ve player-core
   `gm_set_rolls` (`c79c460`, `0a08753`). Windows'ta derlendi, Varka ile oyunda çalıştı.
+- 2026-12-15: `skill` komutu (talent seviyeleri, düşürme dahil) ve `give ... lv<n> r<n>` (silah
+  seviyesi/refinement). Kullanıcı Windows'ta derledi, oyunda denedi ("çalışıyor"); testlerin çoğu
+  çalıştırılmadı. Commit'ler: `feat(player-core)` skill, `feat(game)` give, `docs` (bu dosya ve
+  COMMANDS/CATALOGUE/CHECKLIST).

@@ -291,7 +291,12 @@ Permissions: `command.gcg`, `command.gcg.week`, `command.gcg.level`, `command.gc
 
 Give an item to a player.
 
-- `give <player> <item> [count]`
+- `give <player> <item> [count] [lv=<level>] [r=<rank>]`
+
+Named parameters:
+
+- `lv=<level>` or `level=<level>`: A weapon's level, its ascension raised to reach it; the target must be online.
+- `r=<rank>` or `rank=<rank>`: A weapon's refinement rank, 1 to 5; the target must be online.
 
 Aliases: `g`.
 
@@ -694,6 +699,16 @@ Add a server buff to a player's current avatar, or remove one.
 Targets an online player.
 
 Permissions: `command.serverbuff`, `command.serverbuff.add`, `command.serverbuff.del`, `command.serverbuff.others`.
+
+## skill
+
+Set the talent levels of a player's active avatar, team or every avatar.
+
+- `skill <player> <avatars> <skills> <level>`
+
+Targets an online player.
+
+Permissions: `command.skill`, `command.skill.others`.
 
 ## spawn
 
