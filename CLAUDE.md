@@ -28,7 +28,14 @@ kaldığımız yeri bul. Kullanıcıyla Türkçe konuş; depoya yazılan her şe
   `git fetch upstream`, önce `main`'i güncelle, sonra `work/current-state`'e merge et.
   Çakışma çoğunlukla bizim dokunduğumuz dosyalarda ve `INDEX.md`'lerde çıkar; aşağıdaki
   "Dokunduğumuz dosyalar" listesine bak.
-- Commit/push yalnızca kullanıcı isteyince. Commit biçimi `.claude/rules/commits.md`
+- **KESİN KURAL: Claude, kullanıcı açıkça söylemeden hiçbir kodu GitHub'a yüklemez (commit/push
+  yok) ve depoda hiçbir şeyi değiştirmez.** Akış her zaman şöyle:
+  1. Claude değişikliği hazırlar ve kullanıcıya **patch dosyası** olarak verir (doğrudan push yok).
+  2. Kullanıcı patch'i kendi Windows PC'sinde (`C:\Users\Boem\Desktop\Open-Shen`) uygular,
+     derler ve oyunda test eder. Kullanıcının PC'si test cihazıdır; sandbox'ta derleme yapılamıyor.
+  3. Ancak düzgün çalıştığı doğrulanır **ve** kullanıcı "yükle" derse Claude commit'ler ve push'lar.
+  Patch dosyaları ve yedekler (`*.patch`, `calisan-hal.patch`) commit'e girmez.
+- Commit biçimi `.claude/rules/commits.md`
   (`<type>(<scope>): <açıklama>`, scope = crate adı, ör. `fix(player-core): ...`).
 - Her değişiklikten sonra bu dosyanın "Değişiklik günlüğü"ne bir satır ekle.
 
@@ -354,6 +361,188 @@ komutu). Kullanıcı Windows'ta derledi ve oyunda Varka ile denedi: liste geldi,
   `a_weapon_level_on_an_item_that_is_no_weapon_is_refused_before_the_grant`, `give.rs`
   `give_carries_a_weapon_level_and_rank_in_any_order_and_refuses_them_out_of_range`.
 
+### 7. Cadılık pasifleri ve cadılık artifact setlerinin görev şartlı etkisi (ÇALIŞIYOR)
+
+Kullanıcı Windows'ta derledi, oyunda denedi: 12 cadılık karakterinin pasifi açık, Küçük Cadının
+Sözlüğü'nde hepsi tamamlandı, Varka'da `A Day Carved From Rising Winds` 4'lü %20 kritiği geliyor,
+yetenek sayfası normal.
+
+- **Sunucu tarafı koşul:** 7.2 talent config'lerinde cadılık kısmı `ModifyAbility` satırında
+  `LFHPNLONGMK = "Hexenzirkel"` koşuluyla geliyor; upstream `world-ability/src/grant/mod.rs`
+  `talent_effects` bu satırları hep atlıyordu. Düzeltme: koşul, sahibi (top owner) pack'teki
+  `HexenzirkelTopicExcelConfigData`'da olan karakter için sağlanmış sayılıyor
+  (`hexenzirkel_member`, `condition_holds`). Görev durumu bakılmıyor: üye = görevi bitmiş.
+  `debug!` log'u: `<open_config>: Hexenzirkel <ability>.<special> applied`.
+- **İstemci tarafı (asıl set sorunu):** Set `Relic_6.3_MajoKai`, krit buff'ı
+  `UNIQUE_Relic_MajoKaiBuff2` şifreli predicate `LILEOFHCOJG` ile istemcide ekleniyor. İstemci
+  cadılık pasifini (topic `skillId`: Varka `1285101`, Venti `225101`...) **yalnız
+  `special_proud_skill_list`'ten** okuyor; sunucu bu alanı hiç doldurmuyordu.
+  - `player-core/src/avatar/info.rs` `hexenzirkel_passives`: açık topic pasifini
+    `AvatarInfo.special_proud_skill_list`'e koyar ve `inherent_proud_skill_list`'ten çıkarır.
+    **İkisinde birden olursa 7.2 yetenek sayfası çizilmiyor** ("Skill name" + Çince yer tutucu).
+  - Aynı alan `SceneAvatarInfo` (`write_scene_info`) ve `AvatarSkillDepotChangeNotify`
+    (`skill/depot.rs`) ile de gidiyor; yoksa karakter sahaya çıkınca/geçişte istemci listeyi
+    boşaltıyor ve görev "tamamlanmadı"ya dönüyor. `ProudSkillChangeNotify` (`level.rs`) de pasifi
+    inherent listeden çıkarır.
+  - Sunucunun kendi depot kaydında pasif `inherent_proud`'da kalıyor (sadece giden mesajlar ayrılıyor).
+  - `avatar/mod.rs` `open_hexenzirkel`: girişte (`on_spawned`) üyenin topic pasifini mevcut
+    depot'a ekler (emniyet; testte hepsi zaten açıktı). `HexenzirkelTopicRow.skill_id`
+    (`resources/src/excel/scene.rs`).
+- **Global değişken notu:** Her Cadının Ödevi'nin son adımı `QUEST_EXEC_SET_QUEST_GLOBAL_VAR`
+  ile topic `questId`'sini 1 yapıyor (Venti `1000701`, Varka `7007401`, Nicole `7615901`).
+  Pasif listesi düzelince buna gerek kalmadı; ileride sözlükte tik eksik görünürse bakılacak yer.
+- **Bilinen başka hata (çözülmedi):** Nicole görevi 76159, `7615905` "Odaya gir" adımında oda
+  (sahne 20354) kapısı çıkmıyor; `quest finish-parent` de burada duruyor çünkü sonraki adımlar
+  `LEAVE_SCENE 20354` ile başa sarıyor. Kullanıcı için önemli değil.
+- Testler: `cargo test -p open-shen-world-ability modify_ability`,
+  `cargo test -p open-shen-player-core hexenzirkel`.
+- Windows notu: PowerShell'de `git diff > dosya` UTF-16 yazar, git okuyamaz;
+  `git diff --output=dosya` kullan.
+
+### 7a. Cadılık set sorunu: adım adım deneme günlüğü (2026-12-15)
+
+Gelecekte benzer bir "istemci bir şeyi göstermiyor / pasif çalışmıyor" sorununda yol göstersin diye
+her deneme, sonucu ve kullanıcıdan istenen her dosya burada. Toplam 7 patch + 1 temizlik patch'i
+yapıldı; hepsi kullanıcının PC'sinde sırayla uygulanıp test edildi, sonra tek commit oldu.
+
+**Başlangıç şikâyeti:** Cadılık karakterlerinin kendi pasifleri ve silah pasifleri çalışıyor, ama
+cadılığa özel artifact setlerinin "Cadının Ödevi tamamlandıysa" kısmı çalışmıyor. Test seti:
+`A Day Carved From Rising Winds` (iç ad `Relic_6.3_MajoKai`), 4'lü: vuruş sonrası ATK +%25
+(çalışıyordu) + takan karakter Cadının Ödevi'ni bitirdiyse +%20 kritik oran (çalışmıyordu).
+Test karakteri Varka (`10000128`).
+
+**Adım 0: yerel kod GitHub ile aynı mı?** `git status`, `git rev-parse HEAD`, `git branch`.
+Sonuç: dal `work/current-state`, HEAD `ae0f906`, temiz. Patch'ler bu tabana göre hazırlandı.
+
+**Patch 1, `hexenzirkel-set-fix.patch` (sunucu tarafı koşul):** 7.2 talent/affix config'lerinde
+cadılık satırları `ModifyAbility` + şifreli alan `LFHPNLONGMK = "Hexenzirkel"` ile geliyor;
+`world-ability/src/grant/mod.rs` `talent_effects` koşullu bütün satırları atlıyordu. Topic
+tablosundaki karakterler için koşul sağlanmış sayıldı (`hexenzirkel_member`, `condition_holds`),
+`load.rs`'e `try_scene` eklendi, test eklendi. İlk test çalıştırması FAILED (`left None, right
+Some(1.25)`): `GrantedTalents::set` aynı liste verilince `Changed` işaretlemiyor.
+**Patch 2, `hexenzirkel-test-fix.patch`:** test boş talent ile başlayıp üyeyi ekledikten sonra
+talent'ı veriyor. Sonuç: `cargo test -p open-shen-world-ability modify_ability` 3 geçti.
+Oyunda log: Albedo, Durin, Mona, Venti, Fischl'in `Hexenzirkel ... applied` satırları geldi
+(karakter pasiflerinin koşullu değerleri artık uygulanıyor). **Ama set için hiç satır yok ve
+kritik gelmedi** → set bu koşulu kullanmıyor.
+
+**Log ayarı dersi:** `RUST_LOG=open_shen_world_ability=debug` tek başına yazılınca diğer bütün
+loglar kayboldu. Doğrusu: `set RUST_LOG=info,open_shen_world_ability=debug,open_shen_player_core=debug`
+(kullanıcının .bat'ında `cargo run -p open-shen --bin open-shen -- --config resources/open-shen.example.toml`
+satırından önce).
+
+**Kullanıcıdan istenen dosyalar (pack araması, PowerShell `Select-String` ile):**
+- `hex.txt`: pack'te "Hexenzirkel" geçen bütün dosyalar. Bulunan: `ConfigAbility_Quest_V6_2_Hexenzirkel`,
+  `Quest/70070.json`, Varka ability'lerinde `_ABILITY_Avatar_Varka_Hexenzirkel_Count`,
+  `ConfigAbility_Relic2.json`'da Nicole setinin `UNIQUE_Relic_Nicole_*_Hexenzirkel` modifier'ları,
+  `ConfigTalent_Varka.json` `Varka_Hexenzirkel_1`.
+- `hex2.txt`: `ConfigAffix_Relic.json`'da Nicole setinin `Hexenzirkel_Ratio`'su, topic listesindeki 12
+  avatar id, Varka id, `Varka_Hexenzirkel_1` (`Avatar_Varka_ElementalArt.cdDelta`).
+- `hex3.txt`: `ConfigAbility_Relic2.json`'da `Relic_6.3_MajoKai`. Bulunan: `UNIQUE_Relic_MajoKaiBuff1`
+  (`Actor_AttackRatio`, koşulsuz) ve `UNIQUE_Relic_MajoKaiBuff2` (`Actor_CriticalDelta`), ikincisi
+  `AttachModifierToParent` ile yalnız `"$type": "LILEOFHCOJG"` predicate'i doğruysa ekleniyor.
+  **Bu predicate şifreli ve istemcide değerlendiriliyor; sunucu bilinmeyen predicate'i "doğru" geçer.**
+  Yani kritik kararını istemci veriyor.
+- `hex4.txt`: proto'larda Hexenzirkel geçen mesajlar: `TeamHexenzirkelInfo { hexenzirkel_level = 1 }`,
+  `TeamHexenzirkelChangeNotify`, sign-in'deki `hexenzirkel_reward_index`. Görev/pasif durumu taşıyan
+  ayrı bir Hexenzirkel mesajı yok.
+- `hex5.txt`: `HexenzirkelTopicExcelConfigData.json` tamamı. Alanlar: `avatarId`, `questId`
+  (Cadının Ödevi'nin ilk adımı), `skillId` (cadılık pasifi), `MHMCFAEMJKE` (proud skill grupları),
+  `OMOMNLLOPOA` (Varka 1, Nicole 2, Prune 3, Lohen 4, diğerleri 0), `HNLLMGLNAKE`, `ILADHBPPBNA`.
+  Satırlar (avatar, questId, skillId): Venti `10000022` 1000701 225101; Klee `10000029` 1001001
+  295101; Albedo `10000038` 1000501 385101; Mona `10000041` 1000401 415101; Durin `10000123`
+  1000601 1235101; Varka `10000128` 7007401 1285101; Nicole `10000131` 7615901 1315101; Lohen
+  `10000129` 7009601 1295101; Razor `10000020` 1000801 205101; Fischl `10000031` 1000301 315101;
+  Sucrose `10000043` 1000901 435101; Prune `10000132` 7009201 1325101.
+- `hex6.txt`: v72 `all.proto`'da `AvatarInfo`. Bulunan: `repeated uint32 special_proud_skill_list = 35`
+  (ve şifreli `ENIPHHGAFEG = 38`). **Sunucu bu alanı hiç doldurmuyordu** → asıl ipucu.
+- `konsol.txt` / `aa.txt` / `ab.txt`: oyun içi debug logları (aşağıda).
+
+**Patch 3, `hexenzirkel-passive-fix.patch`:** Yetenek sayfasında Varka'nın "Cadının Gece Ayini:
+Şafağın Dönüşü" pasifi kilitli görünüyordu ("Kilidi açmak için ilgili Cadının Ödevi görevini
+tamamla"). Varsayım: sunucu topic `skillId` pasifini açmıyor. `HexenzirkelTopicRow`'a `skill_id`
+eklendi, `avatar/mod.rs` `open_hexenzirkel` girişte pasifi `inherent_proud`'a ekliyor.
+Testler geçti (`cargo test -p open-shen-player-core hexenzirkel` 2). **Oyunda değişiklik yok.**
+Ayrıca görev 70074 için `quest clear/accept force/finish/finish-parent` denendi; görev yeniden
+bitti (+30000 Mora) ama pasif yine kilitli.
+**Patch 4, `hexenzirkel-log.patch` (teşhis):** `open_hexenzirkel`'e debug log. Sonuç (`konsol.txt`):
+12 karakterin hepsi `Hexenzirkel passive <id> already open` → pasif sunucuda zaten açıktı (muhtemelen
+madde 1'deki özel açılışlar düzeltmesinden). Yani sorun sunucunun bilmemesi değil, istemciye
+**hangi listede** gittiği. Loglar sonradan temizlikte kaldırıldı; `open_hexenzirkel` emniyet olarak kaldı.
+
+**Patch 5, `hexenzirkel-special-list.patch` (ilk gerçek ilerleme):** `avatar_info` artık açık
+pasifi `AvatarInfo.special_proud_skill_list`'e koyuyor (`hexenzirkel_passives`). Sonuç: 9
+karakterin Cadının Ödevi "yapıldı" göründü ve pasifleri açıldı; **Venti, Nicole, Varka kilitli
+kaldı**, Varka'da kritik yine yok.
+
+**Yan yol: üç karakter neden farklı? (sonradan gereksiz çıktı ama bilgi değerli)**
+- Topic satırlarında bu üçünü ayıran bir alan bulunamadı (OMOMNLLOPOA Lohen/Prune'da da dolu).
+- `quest state @100000000 <step> finished` ile 1000701, 7007401, 7615901 bitirildi: değişiklik yok;
+  Nicole'ün sonraki adımı ("Cadının Ödevi: Rehberin Rolü (?)", "Nicole ile konuş") başladı.
+- Kullanıcının teorisi "görevler birbirine bağlı mı?" → `zincir.txt` (bu üç görevi anan bütün
+  görev dosyaları) ve `Quest/10007.json`, `70074.json`, `76159.json` istendi. Bulunan: görevler
+  birbirine bağlı değil. **Ama her birinin son adımı (`finishParent: true`; Venti 1000707, Varka
+  7007409, Nicole 7615907) `QUEST_EXEC_SET_QUEST_GLOBAL_VAR` ile topic `questId`'sini 1 yapıyor.**
+  İstemcinin "ödev bitti" kontrolü büyük ihtimalle bu global var.
+- `quest finish-parent @100000000 76159`: "Ana görev 76159 bitmedi, çünkü bir adım kabulü veya
+  bitirmeyi reddetti." Görev `7615905` "Odaya gir"de kaldı: adım sahne 20354'e girmeyi bekliyor,
+  kapı dünyada çıkmıyor; sonraki adımlar `QUEST_CONTENT_LEAVE_SCENE 20354` ile başarısız olup
+  `7615905`'e geri sarıyor. Önerilen geçici yol: `tp @100000000 35.4 3.5 -6.7 20354` (denenmedi).
+  Bir ara Nicole'ün yetenek ekranı boş göründü; karaktere geçince düzeldi (patch 7'deki sorunun
+  ilk belirtisiydi).
+
+**Kırılma noktası (kullanıcının gözlemi):** "Karakterleri alana alıp geçince ödevler tamamlandıdan
+tamamlanmadıya dönüyor." → istemciye giden başka mesajlar listeyi boş gönderip eziyor.
+- `sahne.txt`: v72 ve base proto'da `SceneAvatarInfo`, `AvatarSkillDepotChangeNotify`,
+  `SceneTeamAvatar`, `AvatarInfo`. Bulunan: `SceneAvatarInfo.special_proud_skill_list = 29`,
+  `AvatarSkillDepotChangeNotify.special_proud_skill_list = 15` (base'de 5000), base `AvatarInfo` 35.
+  Base proto'da alanlar zaten vardı, sadece doldurulmuyordu.
+
+**Patch 6, `hexenzirkel-scene-info.patch`:** `write_scene_info` ve `skill/depot.rs`
+`change_element` bu alanı dolduruyor. Sonuç: **bütün oyun etkileri çalıştı** (cadılık pasifleri,
+silah pasifleri, Varka'da set kritiği) ve 12 karakterin hepsi sözlükte tamamlandı (Venti, Varka,
+Nicole dahil; global var'a gerek kalmadı). **Ama bütün cadılık karakterlerinin yetenek ekranı
+bozuldu**: "skill type / Skill name / Lv.12" ve Çince yer tutucu metin (ekran çizilemeyince
+çıkan şablon).
+
+**Patch 7, `hexenzirkel-no-duplicate.patch` (son parça):** Sebep, aynı pasifin hem
+`inherent_proud_skill_list`'te hem `special_proud_skill_list`'te gitmesi; 7.2 yetenek sayfası
+ikisinde birden olan pasifi çizemiyor. Giden mesajlarda pasif inherent listeden çıkarıldı
+(`avatar_info` ve `level.rs` `ProudSkillChangeNotify`); sunucunun kendi depot kaydında kaldı.
+Sonuç: **her şey düzeldi**, kullanıcı doğruladı.
+
+**Temizlik patch'i (`hexenzirkel-cleanup.patch`):** teşhis logları çıktı, test
+`a_hexenzirkel_passive_is_sent_as_special_and_left_out_of_the_inherent_list` eklendi, INDEX.md ve
+bu dosya güncellendi. Kullanıcı derleyip oyunda tekrar doğruladı.
+
+**Test durumu (DİKKAT):**
+- Çalıştırıldı ve geçti: `cargo test -p open-shen-world-ability modify_ability` (3),
+  `cargo test -p open-shen-player-core hexenzirkel` (patch 3 sonrası 2 test).
+- **Çalıştırılmadı:** temizlikteki yeni `info.rs` testi, `cargo fmt --all -- --check` (sandbox'ta
+  sadece stable rustfmt ile değişen dosyalar kontrol edildi, temiz), paket bazlı clippy, tam
+  `cargo test --workspace`.
+- `cargo clippy --workspace --exclude open-shen-client --all-targets -- -D warnings` Windows'ta
+  bizden bağımsız hatalarla duruyor: `open-shen-transport` testleri `std::os::unix` kullanıyor,
+  `open-shen-bootstrap/src/metrics.rs` `counter`/`gauge` importu yalnız `cfg(unix)`'te kullanılıyor
+  (ikisi de Linux'a özgü, upstream), ve `item/relic/upgrade.rs` `gm_rewrite` test modülünden sonra
+  (`items_after_test_module`, madde 2'den). Bizim paketler için:
+  `cargo clippy -p open-shen-player-core -p open-shen-world-ability -p open-shen-resources --all-targets -- -D warnings -A clippy::items_after_test_module`.
+
+**Öğrenilenler (gelecek için):**
+- İstemci bir şeyi "kilitli/yapılmadı" gösteriyorsa önce sunucu logunda durumu doğrula, sonra
+  v72 `all.proto`'da ilgili mesajın **doldurulmayan** alanlarını ara.
+- Bir alanı bir mesaja ekleyince aynı bilgiyi taşıyan **bütün** mesajlara ekle
+  (`AvatarInfo`, `SceneAvatarInfo`, `AvatarSkillDepotChangeNotify`, `ProudSkillChangeNotify`);
+  yoksa sahaya çıkınca/geçişte istemci eski hâle döner.
+- Aynı id'yi iki listede göndermek istemci UI'sını bozabilir.
+- Şifreli predicate'ler (`LILEOFHCOJG` gibi) istemcide çalışır; sunucu tarafı düzeltme yetmez.
+- GM `quest finish-parent`, sahne veya Lua bekleyen adımlarda geri sarılabilir.
+- Windows/PowerShell: `git diff > x.patch` UTF-16 yazar ve git okuyamaz ("No valid patches in
+  input"). Doğrusu `git diff --output=x.patch`; doğrulama `git apply --reverse --check x.patch`.
+  Kullanıcıya geri dönüş komutlarını verirken "sadece bozulursa çalıştır" diye açıkça yaz.
+- Patch'ler artımlı hazırlandı: geçici `GIT_INDEX_FILE` ile HEAD + önceki patch'ler
+  `git apply --cached`, sonra `git diff`; her patch `git apply --check` ile doğrulandı.
+
 ## Dokunduğumuz dosyalar (merge çakışma listesi)
 
 - `CLAUDE.md`
@@ -374,9 +563,18 @@ komutu). Kullanıcı Windows'ta derledi ve oyunda Varka ile denedi: liste geldi,
 - `crates/open-shen-transport/proto/admin.proto`, `proto/schema.lock`, `src/admin/router.rs`
 - `src/open-shen-game/src/admin/exec.rs`, `src/open-shen-game/src/commands/player/give.rs`
 - `docs/wiki/COMMANDS.md`, `docs/CATALOGUE.md`, `docs/CHECKLIST.md`, ilgili `INDEX.md`'ler
+- `crates/open-shen-world-ability/src/grant/mod.rs`, `src/testing.rs`, `INDEX.md`,
+  `crates/open-shen-resources/src/load.rs`, `src/binout/talent.rs,
+  `src/excel/scene.rs`, `crates/open-shen-player-core/src/avatar/{info,mod,level}.rs`,
+  `src/avatar/skill/depot.rs`, `src/avatar/INDEX.md`, `src/scene_progress/mod.rs`,
+  `src/team/counters.rs` (7. madde)
 
 ## Açık işler / sıradaki adımlar
 
+- Cadılık (7. madde) testleri: temizlikteki `info.rs` testi, `fmt --check` ve paket clippy'si
+  kullanıcı PC'sinde çalıştırılmadı (bkz. 7a "Test durumu"). Nicole görevi 76159'un oda kapısı
+  (sahne 20354) çıkmıyor; kullanıcı için öncelik değil.
+- `gm_rewrite`'ı `item/relic/upgrade.rs`'te test modülünün üstüne taşı (`items_after_test_module`).
 - Kapıyı çalıştır (`fmt`, `clippy -D warnings`, `test`). Şu an çalıştırıldığı bilinmiyor.
   Muhtemel sorunlar: gadget'taki yorum girintisi, world-ability'de dosya sonu newline.
 - `relic` için `locales/` altına Fluent metinleri gerekebilir. Komut ağacı değiştiği için
@@ -420,3 +618,6 @@ Yeni satırı en alta ekle: `YYYY-MM-DD: ne yapıldı (commit)`.
   seviyesi/refinement). Kullanıcı Windows'ta derledi, oyunda denedi ("çalışıyor"); testlerin çoğu
   çalıştırılmadı. Commit'ler: `feat(player-core)` skill, `feat(game)` give, `docs` (bu dosya ve
   COMMANDS/CATALOGUE/CHECKLIST).
+- 2026-12-15: Cadılık pasifleri ve cadılık setlerinin görev şartlı etkisi (7. madde):
+  `Hexenzirkel` koşullu talent satırları, `special_proud_skill_list` (AvatarInfo, SceneAvatarInfo,
+  AvatarSkillDepotChangeNotify). Kullanıcı Windows'ta derledi ve oyunda doğruladı.
