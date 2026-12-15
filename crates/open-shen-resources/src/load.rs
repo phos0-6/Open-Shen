@@ -418,6 +418,11 @@ impl ResourcePack {
             .expect("scene tables requested at startup")
     }
 
+    /// `None` only in a test pack built without them, as startup always requests them.
+    pub fn try_scene(&self) -> Option<&SceneTables> {
+        self.scene.as_ref()
+    }
+
     pub fn gadget(&self) -> &GadgetTables {
         self.gadget
             .as_ref()

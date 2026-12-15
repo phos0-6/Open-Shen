@@ -493,18 +493,57 @@ struct TalentEffects {
     params: TalentParams,
 }
 
-fn talent_effects(data: &ResourcePack, granted: &GrantedTalents) -> TalentEffects {
+/// The 7.2 `ModifyAbility` condition every gated entry carries.
+const HEXENZIRKEL_CONDITION: &str = "Hexenzirkel";
+
+/// Whether `avatar` is a Hexenzirkel member, by the pack's topic list.
+///
+/// The finished Hexenzirkel quest is not tracked, so a member counts as having done it.
+fn hexenzirkel_member(world: &World, data: &ResourcePack, avatar: Entity) -> bool {
+    let Some(avatar) = world.get::<Avatar>(avatar) else {
+        return false;
+    };
+
+    data.try_scene().is_some_and(|scene| {
+        scene
+            .hexenzirkel_topics
+            .iter()
+            .any(|topic| topic.avatar_id == avatar.avatar_id)
+    })
+}
+
+/// No condition holds always, `Hexenzirkel` for a member, any other never.
+fn condition_holds(condition: Option<&str>, hexenzirkel: bool) -> bool {
+    match condition {
+        None => true,
+        Some(HEXENZIRKEL_CONDITION) => hexenzirkel,
+        Some(_) => false,
+    }
+}
+
+fn talent_effects(
+    data: &ResourcePack,
+    granted: &GrantedTalents,
+    hexenzirkel: bool,
+) -> TalentEffects {
     let mut effects = TalentEffects::default();
     for (_, talent) in granted.iter() {
         for mixin in data.avatar().open_configs.get(&talent.open_config) {
             match mixin {
                 TalentMixin::ModifyAbility {
                     ability_name,
-                    condition: None,
+                    condition,
                     param_special,
                     param_delta,
                     param_ratio,
-                } => {
+                } if condition_holds(condition.as_deref(), hexenzirkel) => {
+                    if condition.is_some() {
+                        debug!(
+                            "{}: Hexenzirkel {ability_name}.{param_special} applied",
+                            talent.open_config
+                        );
+                    }
+
                     let special = (AbilityHash::of(ability_name), key_hash(param_special));
                     let change = effects.specials.entry(special).or_default();
                     change.delta += param_delta.resolve(&talent.params);
@@ -526,9 +565,10 @@ fn talent_effects(data: &ResourcePack, granted: &GrantedTalents) -> TalentEffect
 pub(crate) fn seed_talent_specials(world: &mut World, entity: Entity, ids: &[InstancedAbilityId]) {
     let data = world.resource::<GameData>().0.clone();
     let top = top_owner(world, entity).unwrap_or(entity);
+    let hexenzirkel = hexenzirkel_member(world, &data, top);
     let specials = world
         .get::<GrantedTalents>(top)
-        .map(|granted| talent_effects(&data, granted).specials)
+        .map(|granted| talent_effects(&data, granted, hexenzirkel).specials)
         .unwrap_or_default();
     let overrides = &data.ability().special_overrides;
 
@@ -562,9 +602,10 @@ pub(crate) fn seed_talent_specials(world: &mut World, entity: Entity, ids: &[Ins
 
 fn talent_params(world: &World, avatar: Entity) -> TalentParams {
     let data = world.resource::<GameData>().0.clone();
+    let hexenzirkel = hexenzirkel_member(world, &data, avatar);
     world
         .get::<GrantedTalents>(avatar)
-        .map(|granted| talent_effects(&data, granted).params)
+        .map(|granted| talent_effects(&data, granted, hexenzirkel).params)
         .unwrap_or_default()
 }
 
@@ -649,9 +690,9 @@ mod tests {
     use crate::instance::{AbilityInstance, add_ability};
     use crate::testing::{
         self, AVATAR_CONFIG_ABILITY, DEFAULT_AVATAR_ABILITY, DRIVEN_GADGET, EXTRA_AVATAR_ABILITY,
-        EXTRA_LEVEL, GRANTED, GUARDED, HIDDEN_MOVE_GADGET, Harness, LEVEL_AVATAR_ABILITY, MONSTER,
-        OWNER, POST_AFFIX, PRE_AFFIX, ROLLING_GADGET, SHIELD, STILL_GADGET, SWORD, SeenOnAdd,
-        watch_guarded_adds,
+        EXTRA_LEVEL, GRANTED, GUARDED, HEXENZIRKEL_AVATAR, HIDDEN_MOVE_GADGET, Harness,
+        LEVEL_AVATAR_ABILITY, MONSTER, OWNER, POST_AFFIX, PRE_AFFIX, ROLLING_GADGET, SHIELD,
+        STILL_GADGET, SWORD, SeenOnAdd, watch_guarded_adds,
     };
 
     const LIMBO_RATIO: AbilityKey = AbilityKey(AbilityHash::of("LimboHPRatio"));
@@ -885,6 +926,22 @@ mod tests {
 
         let guarded = instance(&harness, avatar, GUARDED);
         assert_eq!(guarded.server_overrides.get(LIMBO_RATIO), None);
+    }
+
+    #[test]
+    fn a_modify_ability_with_the_hexenzirkel_condition_applies_to_a_member() {
+        let mut harness = Harness::new();
+        let avatar = talented_avatar(&mut harness, vec![GUARDED], Vec::new());
+
+        // A changed talent list is what refreshes, as wearing the set does.
+        harness
+            .world
+            .entity_mut(avatar)
+            .insert(Avatar { avatar_id: HEXENZIRKEL_AVATAR });
+        set_talents(&mut harness, avatar, vec![talent("Talent_Gated", &[])]);
+
+        let guarded = instance(&harness, avatar, GUARDED);
+        assert_eq!(guarded.server_overrides.get(LIMBO_RATIO), Some(1.25));
     }
 
     #[test]

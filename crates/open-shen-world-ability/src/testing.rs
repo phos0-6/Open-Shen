@@ -12,10 +12,10 @@ use open_shen_resources::{
     AbilityTables, AvatarRow, AvatarSkillDepotRow, AvatarSkillRow, AvatarTables, BuffRow,
     ClimateConfig, ConfigAbility, ConfigEntity, ConfigMixin, ConfigModifier, ConstValueRow,
     ConstValues, CoolDown, DefaultAbilities, DynamicFloat, EntityAbility, FeatureTagGroupRow,
-    FeatureTagGroups, GadgetRow, GadgetTables, ItemTables, LevelEntity, LocalId, MixinKind,
-    MixinParams, ModifierElement, MonsterAffixRow, MonsterRow, MonsterTables, OpenConfigTable,
-    PathHash, PathHashIndex, PathHashRow, ResourcePack, SceneRow, SceneTables, ServerBuffType,
-    ShareCdRow, Sites, SpecialEnergyType, StateResistanceRow, Table, TalentMixin,
+    FeatureTagGroups, GadgetRow, GadgetTables, HexenzirkelTopicRow, ItemTables, LevelEntity,
+    LocalId, MixinKind, MixinParams, ModifierElement, MonsterAffixRow, MonsterRow, MonsterTables,
+    OpenConfigTable, PathHash, PathHashIndex, PathHashRow, ResourcePack, SceneRow, SceneTables,
+    ServerBuffType, ShareCdRow, Sites, SpecialEnergyType, StateResistanceRow, Table, TalentMixin,
     TeamAbilityZoneRow, TeamAbilityZones, WorldAreaRow, WorldAreaType, ZonePoint, key_hash,
 };
 use open_shen_types::{
@@ -62,6 +62,8 @@ const BIG_WORLD: SceneId = SceneId(3);
 const LEVEL_DUNGEON: SceneId = SceneId(20020);
 const START: UnixMillis = UnixMillis(1_700_000_000_000);
 pub(crate) const AVATAR: AvatarId = AvatarId(10000007);
+/// The pack's only Hexenzirkel topic avatar.
+pub(crate) const HEXENZIRKEL_AVATAR: AvatarId = AvatarId(10000022);
 pub(crate) const AVATAR_CONFIG: &str = "BinOutput/Avatar/ConfigAvatar_Test.json";
 
 pub(crate) const BURST_SKILL: SkillId = SkillId(10075);
@@ -498,6 +500,11 @@ pub(crate) fn pack() -> ResourcePack {
         world_areas: Table::from_rows("WorldAreaConfigData.json", world_areas()).unwrap(),
         team_ability_zones: team_ability_zones(),
         climate: ClimateConfig { length: 100.0, ..ClimateConfig::default() },
+        hexenzirkel_topics: Table::from_rows(
+            "HexenzirkelTopicExcelConfigData.json",
+            vec![HexenzirkelTopicRow { avatar_id: HEXENZIRKEL_AVATAR }],
+        )
+        .unwrap(),
         ..SceneTables::default()
     });
 

@@ -29,7 +29,8 @@ pub enum TalentMixin {
     ModifyAbility {
         #[serde(default)]
         ability_name: String,
-        /// 7.2-only and unnamed: every value is `Hexenzirkel`, and what it gates is unrecovered.
+        /// 7.2-only and unnamed: every value is `Hexenzirkel`, read as a Hexenzirkel member's
+        /// finished quest (world-ability's `hexenzirkel_member`).
         #[serde(default, rename = "LFHPNLONGMK")]
         condition: Option<String>,
         #[serde(default)]
