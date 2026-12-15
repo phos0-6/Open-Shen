@@ -56,7 +56,8 @@ pub use pay::{
 pub use persist::ITEMS;
 pub use relic::guarantee::{GuaranteeCount, MainPropGuarantees};
 pub use relic::upgrade::{
-    RelicExp, UpgradePlan as RelicUpgradePlan, Upgraded as RelicUpgraded, on_reliquary_upgrade,
+    RelicExp, UpgradePlan as RelicUpgradePlan, Upgraded as RelicUpgraded, gm_rewrite,
+    on_reliquary_upgrade,
 };
 pub use stacks::{
     ActivityCoins, ChargeBackError, Currency, CurrencyDebt, ItemHistory, ItemStacks, Stack,

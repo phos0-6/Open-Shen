@@ -135,6 +135,8 @@ pub struct AvatarSkillDepotRow {
     #[serde(deserialize_with = "non_empty_names")]
     pub extra_abilities: Vec<String>,
     pub leader_talent: u32,
+    #[serde(rename = "LHFOOPMJHBN")]
+    pub special_proud_skill_opens: Vec<InherentProudSkillOpen>,
     pub skill_depot_ability_group: String,
 }
 

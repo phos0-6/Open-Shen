@@ -140,4 +140,36 @@ fn init_world(world: &mut World, _: &WorldInit) {
     hooks.joining.push(grant::area::drop_on_scene_change);
     hooks.joining.push(grant::zone::drop_on_scene_change);
     hooks.team_updated.push(grant::tell_field_grants);
+    hooks.team_updated.push(set_hexerei_level);
+}
+
+fn set_hexerei_level(world: &mut World) {
+    const HEXEREI: [u32; 12] = [
+        10000020, 10000022, 10000029, 10000031, 10000038, 10000041,
+        10000043, 10000123, 10000128, 10000129, 10000131, 10000132,
+    ];
+    let teams: Vec<_> = world
+        .query::<(Entity, &open_shen_world_scene::team::entities::TeamEntity)>()
+        .iter(world)
+        .map(|(team, data)| (team, data.owner))
+        .collect();
+
+    for (team, uid) in teams {
+        let Some(player) = world.resource::<PlayerIndex>().get(uid) else {
+            continue;
+        };
+        let Some(active) = world.get::<ActiveTeam>(player) else {
+            continue;
+        };
+        let count = active
+            .avatars
+            .iter()
+            .filter(|avatar| {
+                world
+                    .get::<Avatar>(**avatar)
+                    .is_some_and(|avatar| HEXEREI.contains(&avatar.avatar_id.0))
+            })
+            .count();
+        values::set_server_global_value(world, team, "SGV_HexenzirkelLevel", count as f32);
+    }
 }

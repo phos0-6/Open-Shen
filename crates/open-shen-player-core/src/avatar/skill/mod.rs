@@ -609,7 +609,7 @@ pub(super) fn open_depot(
         }
     }
 
-    for open in &row.inherent_proud_skill_opens {
+    for open in row.inherent_proud_skill_opens.iter().chain(&row.special_proud_skill_opens) {
         if promote_level < open.need_avatar_promote_level {
             continue;
         }
