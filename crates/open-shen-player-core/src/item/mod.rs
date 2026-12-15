@@ -56,7 +56,7 @@ pub use pay::{
 pub use persist::ITEMS;
 pub use relic::guarantee::{GuaranteeCount, MainPropGuarantees};
 pub use relic::upgrade::{
-    RelicExp, UpgradePlan as RelicUpgradePlan, Upgraded as RelicUpgraded, gm_rewrite,
+    RelicExp, UpgradePlan as RelicUpgradePlan, Upgraded as RelicUpgraded, gm_rewrite, gm_set_rolls,
     on_reliquary_upgrade,
 };
 pub use stacks::{

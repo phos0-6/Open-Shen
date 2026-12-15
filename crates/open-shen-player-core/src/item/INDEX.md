@@ -158,7 +158,8 @@ artifact entities, granting and paying, bag limits, the store notifies and the i
   stranger's food `FAIL`, Mora at the rank's cost ratio, the wasted food refusal),
   `roll_power_up` (official `randomPowerUpRate`, 1 when no row is weighted), `upgrade`, the
   `ReliquaryUpgradeReq` handler and the `RelicUpgraded` event; a worn artifact's avatar props are
-  rebuilt.
+  rebuilt. GM: `gm_rewrite` (level, main stat and best-roll sub stats by `FightProp`) and
+  `gm_set_rolls` (level capped at the row's, main prop and affix ids as given, unknown ids refused).
 - `stacks.rs`: `ItemStacks`, `Stack`, `ItemHistory` (`contains`), `UsedUnlocks` (`contains`, the
   7.2-only unlock items used on gain, none applied yet), `count`, `CurrencyDebt`,
   `set_debt` (the console's debt props), `charge_back` and `ChargeBackError` (official

@@ -355,6 +355,50 @@ pub fn on_reliquary_upgrade(
     rsp
 }
 
+/// Writes an artifact's level, main prop and sub stat rolls by their table ids.
+///
+/// A level past the piece's cap stops at the cap.
+/// Sub stats are not checked against the piece's depot, so more than four may be given.
+pub fn gm_set_rolls(
+    world: &mut World,
+    player: Entity,
+    guid: Guid,
+    level: u32,
+    main_prop: u32,
+    append_props: Vec<u32>,
+) -> Result<(), String> {
+    let (entity, before) =
+        owned_relic(world, player, guid).ok_or("the artifact is not in the bag")?;
+    let data = world.resource::<GameData>().0.clone();
+    let tables = data.item();
+    let row = tables
+        .reliquaries
+        .get(before.item_id)
+        .ok_or("the artifact has no row")?;
+    if !tables.reliquary_main_props.contains(main_prop) {
+        return Err(format!("no main stat has the id {main_prop}"));
+    }
+
+    if let Some(affix) = append_props
+        .iter()
+        .find(|affix| !tables.reliquary_affixes.contains(**affix))
+    {
+        return Err(format!("no sub stat roll has the id {affix}"));
+    }
+
+    let level = level.min(row.max_level).max(1);
+    let after = Reliquary {
+        level,
+        exp: 0,
+        main_prop,
+        append_props,
+        ..before.clone()
+    };
+    store_upgraded(world, player, entity, &before, &after);
+
+    Ok(())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -533,6 +577,38 @@ mod tests {
         let unweighted = [powerup(1, 0), powerup(2, 0), powerup(5, 0)];
         assert_eq!(roll_power_up(&unweighted, &mut |_| unreachable!()), 1);
         assert_eq!(roll_power_up(&[], &mut |_| unreachable!()), 1);
+    }
+
+    #[test]
+    fn set_rolls_writes_the_ids_as_given_and_stops_the_level_at_the_cap() {
+        let mut harness = Harness::spawned();
+        let (entity, guid) = relic(&mut harness);
+        let player = harness.player;
+        let rolls = vec![901021, 901031, 901051, 901021, 901021];
+
+        let set = gm_set_rolls(&mut harness.world, player, guid, 99, 90002, rolls.clone());
+
+        let data = harness.world.resource::<GameData>().0.clone();
+        let cap = data.item().reliquaries.get(RELIC).unwrap().max_level;
+        let relic = harness.world.get::<Reliquary>(entity).unwrap();
+        assert_eq!(set, Ok(()));
+        assert_eq!((relic.level, relic.main_prop), (cap, 90002));
+        assert_eq!(relic.append_props, rolls);
+    }
+
+    #[test]
+    fn set_rolls_refuses_an_unknown_id_and_leaves_the_artifact_alone() {
+        let mut harness = Harness::spawned();
+        let (entity, guid) = relic(&mut harness);
+        let player = harness.player;
+        let before = harness.world.get::<Reliquary>(entity).unwrap().clone();
+
+        let main = gm_set_rolls(&mut harness.world, player, guid, 21, 1, vec![901021]);
+        let affix = gm_set_rolls(&mut harness.world, player, guid, 21, 90002, vec![7]);
+
+        assert_eq!(main, Err("no main stat has the id 1".to_owned()));
+        assert_eq!(affix, Err("no sub stat roll has the id 7".to_owned()));
+        assert_eq!(harness.world.get::<Reliquary>(entity), Some(&before));
     }
 }
 
