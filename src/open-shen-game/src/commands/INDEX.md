@@ -86,6 +86,14 @@ lookup their arguments resolve through, the dispatcher every frontend awaits (`C
   and gadgets but bullets and carried equipment for `spawn`.
 - `mod.rs`: `stock_commands`, the commands no plugin gates, in name order; the `Commands` world
   resource; `AccountCall`, `Executed` and `TargetChange` re-exported from the dispatcher.
+- `player/build/builds.toml`: The artifact builds by avatar icon name, from foxievi's 7.2 build
+  document: each build's short name, heading and five `/give`-style relic lines.
+- `player/build/catalog.rs`: `Catalog`, `Character`, `Build` and `Relic` (a relic line's item,
+  level, main prop and affix ids, one per roll), parsed from `builds.toml` on first use.
+- `player/build/mod.rs`: `build <player> <avatar> [build]`, a world command of the game's own:
+  without a build it lists the avatar's, with one it gives the five artifacts, writes their stats
+  with player-core's `gm_set_rolls`, wears them in place of the worn ones, takes off any slot the
+  build leaves empty and sends the seam's `send_equip_change` for every artifact slot.
 - `player/coop.rs`: `questblock <player> unlock|normal` (coop's `unlock_quest_block` and
   `normal_quest_block`) and `mpblock <player> <seconds>` (coop's `mp_block`, 0 lifting it), world
   commands of the game's own.

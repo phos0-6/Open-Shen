@@ -101,6 +101,16 @@ Targets an online player.
 
 Permissions: `command.avatar`, `command.avatar.add`, `command.avatar.level`, `command.avatar.others`.
 
+## build
+
+List an avatar's artifact builds, or give and equip one of them.
+
+- `build <player> <avatar> [build]`
+
+Targets an online player.
+
+Permissions: `command.build`, `command.build.others`.
+
 ## chatban
 
 Keep a player out of world and private chat for some seconds, or lift it.

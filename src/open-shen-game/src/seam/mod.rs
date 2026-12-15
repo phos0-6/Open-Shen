@@ -48,6 +48,7 @@ mod widget;
 
 use open_shen_ecs::prelude::{Plugin, Registrar};
 
+pub(crate) use avatar::equip::send_equip_change;
 pub(crate) use avatar::team::set_up_current_team;
 #[cfg(feature = "feature-activity")]
 pub(crate) use dungeon::enter_activity_dungeon;

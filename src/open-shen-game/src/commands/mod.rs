@@ -68,6 +68,7 @@ pub struct Commands(pub Arc<CommandRegistry>);
 pub fn stock_commands() -> Vec<CommandDef<Handler>> {
     vec![
         server::announce(),
+        player::build::build(),
         player::give::give(),
         player::ops::godmode(),
         player::ops::heal(),

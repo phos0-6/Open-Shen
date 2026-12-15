@@ -32,8 +32,8 @@ and info hooks, and the moderation callout.
   each 7.2 `item_param_list` entry, stopping at the first refusal);
   `AvatarEquipChangeNotify` to the world for each avatar whose slot changed, the weapon's entity
   id from world-scene's `OnField`, renewed first on a weapon wear (`renew_weapon_id`), and after
-  a `WeaponSkinChanged` for a field avatar, past the response; the upgrade's fight prop maps
-  from player-core's `fight_prop_map`.
+  a `WeaponSkinChanged` for a field avatar, past the response (`send_equip_change`, also the
+  `build` command's); the upgrade's fight prop maps from player-core's `fight_prop_map`.
 - `avatar/item.rs`: The `WeaponUpgradeReq`, `CalcWeaponUpgradeReturnItemsReq`, `WeaponPromoteReq`,
   `WeaponAwakenReq`, `ReliquaryUpgradeReq`, `SetEquipLockStateReq` and `UseItemReq` handlers:
   official `isCurAvatarOnScene` (`AVATAR_NOT_ON_SCENE`), then player-core's handler, `set_lock`, or

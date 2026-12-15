@@ -118,7 +118,7 @@ fn renew_weapon(world: &mut World, avatar: Entity) {
 }
 
 /// Sends the change to every player in the world, since the scene team is shared.
-fn send_equip_change(world: &mut World, avatar: Entity, slot: EquipSlot) {
+pub(crate) fn send_equip_change(world: &mut World, avatar: Entity, slot: EquipSlot) {
     let Some(mut notify) = equip_change_notify(world, avatar, slot) else {
         return;
     };
