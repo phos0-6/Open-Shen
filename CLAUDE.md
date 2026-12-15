@@ -205,6 +205,36 @@ kullanıcıyla doğrula ve buraya yaz.
 - Notlar: dosya sonunda newline yok. Tipler (`PlayerIndex`, `ActiveTeam`, `Avatar`) mevcut
   import'lardan geliyor, `TeamEntity` tam yol ile yazılmış.
 
+### 4. Hazır artifact build'leri: `build` komutu (LunaGC CharacterBuilder'ın yerine)
+
+Commit'ler: `c79c460` (`feat(player-core)`: `gm_set_rolls`) ve `0a08753` (`feat(game)`: `build`
+komutu). Kullanıcı Windows'ta derledi ve oyunda Varka ile denedi: liste geldi, build giyildi
+(ACC-393'ün Varka kontrolü işaretli). Arlecchino/Gezgin/5 alt statlı Mizuki kontrolleri açık.
+
+- Kullanım: `build <player> <avatar>` build adlarını listeler (ör. `build @s arlecchino` ->
+  `Builds of Arlecchino: dps.`); `build <player> <avatar> <build>` buildi verir ve giydirir.
+  `target` ile hedef hatırlanıyorsa `<player>` yazılmaz: `build arlecchino dps`.
+- Veri: `src/open-shen-game/src/commands/player/build/builds.toml`. foxievi'nin 7.2 belgesinden
+  (`GI_Artifacts_7_2.docx`) üretildi: 123 karakter, 176 build, her build 5 artifact. Silah satırları
+  alınmadı. Satır biçimi `/give` ile aynı (`<item> lv<level> <main prop> <affix>[,<roll>]...`), yeni
+  build eklemek için belgeden satırı yapıştırmak yeter. Karakterler avatar satırının ikon adıyla
+  (`UI_AvatarIcon_` sonrası) eşleşir: `Qin`=Jean, `Shougun`=Raiden, `PlayerBoy`/`PlayerGirl`=Gezgin
+  (build adı element: `anemo`, `geo`, ..., `cryo-swirl`, `cryo-conduct`).
+  - Doğrulanmamış ikon adları (tahmin = İngilizce ad): Alyosha, Mitya, Odette, Sandrone, Valeriy,
+    Vesna, Vodyanitsa. Liste boş dönerse `avatars` alanını pack'teki ikon adıyla düzelt.
+- Davranış: kontroller önce (artifact satırı var mı, iki parça aynı slotta mı, çanta alır mı),
+  sonra her parça `grant` + `gm_set_rolls` + `check_wear`/`wear`. Eski artifact'ler çantaya döner,
+  buildin boş bıraktığı slot çıkarılır, 5 slot için `AvatarEquipChangeNotify` gider. Her çalıştırma
+  5 yeni artifact üretir (eski build'ler çantada birikir).
+- `gm_set_rolls` (`player-core/src/item/relic/upgrade.rs`): main prop ve affix id'lerini olduğu
+  gibi yazar, sadece tabloda var mı diye bakar; depot kontrolü yok (belgedeki 5-6 alt statlı
+  satırlar da geçer), seviye parçanın tavanında durur (belgedeki `lv23` -> +20).
+- Dosyalar: `commands/player/build/{mod.rs,catalog.rs,builds.toml}` (yeni),
+  `commands/player/mod.rs`, `commands/mod.rs` (`stock_commands`), `seam/avatar/equip.rs` ve
+  `seam/mod.rs` (`send_equip_change` `pub(crate)`), game `Cargo.toml` (`toml` normal dependency),
+  `item/relic/upgrade.rs`, `item/mod.rs`, ilgili `INDEX.md`'ler, `docs/wiki/COMMANDS.md`,
+  `docs/CATALOGUE.md` (ACC-393), `docs/CHECKLIST.md`.
+
 ## Dokunduğumuz dosyalar (merge çakışma listesi)
 
 - `CLAUDE.md`
@@ -212,10 +242,15 @@ kullanıcıyla doğrula ve buraya yaz.
 - `crates/open-shen-player-core/src/commands/mod.rs`
 - `crates/open-shen-player-core/src/commands/relic.rs` (yeni)
 - `crates/open-shen-player-core/src/item/mod.rs`
-- `crates/open-shen-player-core/src/item/relic/upgrade.rs` (sonuna eklendi)
+- `crates/open-shen-player-core/src/item/relic/upgrade.rs` (sonuna eklendi; `gm_set_rolls`
+  test modülünün önünde)
 - `crates/open-shen-resources/src/excel/avatar/mod.rs` (`AvatarSkillDepotRow`)
 - `crates/open-shen-world-ability/src/lib.rs` (`init_world` + yeni fonksiyon)
 - `crates/open-shen-world-gadget/src/lib.rs` (`init`, yorum satırı)
+- `src/open-shen-game/Cargo.toml`, `src/open-shen-game/src/commands/mod.rs`,
+  `src/open-shen-game/src/commands/player/mod.rs`, `src/open-shen-game/src/commands/player/build/`
+  (yeni), `src/open-shen-game/src/seam/mod.rs`, `src/open-shen-game/src/seam/avatar/equip.rs`
+- `docs/wiki/COMMANDS.md`, `docs/CATALOGUE.md`, `docs/CHECKLIST.md`, ilgili `INDEX.md`'ler
 
 ## Açık işler / sıradaki adımlar
 
@@ -230,6 +265,19 @@ kullanıcıyla doğrula ve buraya yaz.
 - Odette/Furina: hangi parçanın neyi çözdüğünü doğrula. Gadget hook'unu global olarak
   kapatmak yerine hedefli bir çözüm bul.
 - Hexerei id listesini pack'ten okumayı değerlendir.
+- Kapı durumu (2026-12-15, kullanıcının Windows makinesi): `cargo build` geçti.
+  - `cargo fmt --all --check` checkpoint kodunda fark buldu: `avatar/skill/mod.rs` (`open_depot`
+    döngüsü), `commands/relic.rs`, `item/relic/upgrade.rs` (`gm_rewrite`), `world-ability/src/lib.rs`
+    (`HEXEREI` dizisi, dosya sonu), `world-gadget/src/lib.rs` (yorum girintisi). `build` ve
+    `gm_set_rolls` dosyaları temiz. Düzeltme: `cargo fmt --all`, ayrı `chore` commit'i.
+  - `cargo clippy` `open-shen-client`'ta (Windows DLL, `win/reconnect.rs`, `static_detour!`)
+    `too_many_arguments` ile duruyor; upstream kodu, bizim değil. Bizim crate'ler için
+    `--exclude open-shen-client` ile çalıştırılmalı, henüz sonucu yok. `gm_rewrite` test
+    modülünden sonra durduğu için `items_after_test_module` uyarısı bekleniyor.
+  - `cargo test --workspace` henüz çalıştırılmadı.
+- `build`: Arlecchino, Gezgin ve 5 alt statlı Mizuki oyun içi kontrolleri (ACC-393) açık.
+  Doğrulanmamış ikon adlı 7 karakteri (Alyosha, Mitya, Odette, Sandrone, Valeriy, Vesna,
+  Vodyanitsa) oyunda dene.
 - Checkpoint commit'ini istenirse kurallara uygun commit'lere böl:
   `fix(world-gadget)`, `fix(player-core)`, `feat(player-core)` ve `feat(world-ability)`.
 
@@ -241,3 +289,5 @@ Yeni satırı en alta ekle: `YYYY-MM-DD: ne yapıldı (commit)`.
   `SGV_HexenzirkelLevel` desteği (`3ff83ecfa`, checkpoint).
 - 2026-12-15: Bu hafıza bölümü oluşturuldu (mimari, sistemler, komut/plugin altyapısı,
   özel geliştirmeler).
+- 2026-12-15: `build` komutu (hazır artifact build'leri, foxievi 7.2 belgesi) ve player-core
+  `gm_set_rolls` (`c79c460`, `0a08753`). Windows'ta derlendi, Varka ile oyunda çalıştı.
