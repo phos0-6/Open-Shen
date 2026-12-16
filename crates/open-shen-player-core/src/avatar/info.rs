@@ -7,6 +7,7 @@ use open_shen_proto::game::{
     AvatarSkillInfo, AvatarSkillInfoNotify, AvatarType, EntityRendererChangedInfo, PropPair,
     PropValue, SceneAvatarInfo, SceneReliquaryInfo, SceneWeaponInfo, prop_value,
 };
+use open_shen_resources::AvatarTables;
 use open_shen_types::{EntityId, LifeState, SkillDepotId, SkillId};
 
 use super::{AvatarCore, AvatarDepots, DepotState, Roster, TrialAvatar, props};
@@ -77,7 +78,7 @@ pub fn avatar_info(world: &World, avatar: Entity) -> Option<AvatarInfo> {
     let guid = world.get::<ObjectGuid>(avatar)?.0;
     let depots = world.get::<AvatarDepots>(avatar);
     let depot = depots.and_then(AvatarDepots::current_state);
-    let special_proud_skill_list = hexenzirkel_passives(world, avatar_id, depot);
+    let special_proud_skill_list = special_passives(world, avatar_id, depots);
     let mut info = AvatarInfo {
         avatar_id: avatar_id.0,
         guid: guid.0,
@@ -148,32 +149,63 @@ pub fn avatar_info(world: &World, avatar: Entity) -> Option<AvatarInfo> {
     Some(info)
 }
 
-/// The open Hexenzirkel passive, the topic's `skillId`.
+/// The open passives the client reads from `special_proud_skill_list` alone.
 ///
-/// 7.2 unlocks the talent page's extra talent, and with it the Witch's Homework checks such as the
-/// 4-piece `A Day Carved From Rising Winds` CRIT Rate, from this list alone. A passive sent here
-/// is left out of the inherent list: the 7.2 talent page fails to draw one listed in both.
-pub(crate) fn hexenzirkel_passives(
+/// Those are the depot's special opens (`LHFOOPMJHBN`: the Witch's Revelation passives such as
+/// Yae Miko's, and the Hexenzirkel ones) and the Hexenzirkel topic's `skillId`. 7.2 unlocks the
+/// talent page's extra talent from this list, and with it the `ByUnlockTalentParam` checks of the
+/// constellations it upgrades and the Witch's Homework checks such as the 4-piece
+/// `A Day Carved From Rising Winds` CRIT Rate. A passive sent here is left out of the inherent
+/// list: the 7.2 talent page fails to draw one listed in both.
+pub(crate) fn special_passives(
     world: &World,
     avatar_id: open_shen_types::AvatarId,
-    depot: Option<&DepotState>,
+    depots: Option<&AvatarDepots>,
 ) -> Vec<u32> {
-    let (Some(depot), Some(data)) = (depot, world.get_resource::<GameData>()) else {
+    let (Some(depots), Some(data)) = (depots, world.get_resource::<GameData>()) else {
+        return Vec::new();
+    };
+    let Some(depot) = depots.current_state() else {
         return Vec::new();
     };
 
-    data.0
+    let topics = data
+        .0
         .try_scene()
         .into_iter()
         .flat_map(|scene| scene.hexenzirkel_topics.iter())
-        .filter(|topic| topic.avatar_id == avatar_id && topic.skill_id != 0)
-        .map(|topic| topic.skill_id)
+        .filter(|topic| topic.avatar_id == avatar_id)
+        .map(|topic| topic.skill_id);
+    open_special_passives(data.0.avatar(), depots.current, depot, topics)
+}
+
+/// The first level of each of the depot's special opens and each of `extra`, where open.
+fn open_special_passives(
+    tables: &AvatarTables,
+    depot_id: SkillDepotId,
+    depot: &DepotState,
+    extra: impl IntoIterator<Item = u32>,
+) -> Vec<u32> {
+    let opens = tables
+        .skill_depots
+        .get(depot_id)
+        .into_iter()
+        .flat_map(|row| &row.special_proud_skill_opens)
+        .filter_map(|open| super::skill::first_level(tables, open.proud_skill_group_id))
+        .map(|proud| proud.0);
+
+    let mut passives: Vec<u32> = opens
+        .chain(extra)
+        .filter(|skill| *skill != 0)
         .filter(|skill| {
             depot
                 .inherent_proud
                 .contains(&super::skill::ProudSkillId(*skill))
         })
-        .collect()
+        .collect();
+    passives.sort_unstable();
+    passives.dedup();
+    passives
 }
 
 /// The level, exp, break level and satiation props of the avatar.
@@ -538,7 +570,9 @@ mod tests {
     use open_shen_proto::game::ActionReasonType;
 
     use open_shen_protobuf::Message;
-    use open_shen_resources::{HexenzirkelTopicRow, Table};
+    use open_shen_resources::{
+        AvatarSkillDepotRow, HexenzirkelTopicRow, InherentProudSkillOpen, ProudSkillRow, Table,
+    };
     use open_shen_types::{AvatarId, FightProp, Guid, ItemCount, ItemId};
 
     use super::*;
@@ -884,5 +918,41 @@ mod tests {
         let scene = &harness.world.get::<AvatarSceneInfo>(avatar).unwrap().0;
         assert_eq!(scene.special_proud_skill_list, [903_101]);
         assert!(scene.inherent_proud_skill_list.is_empty());
+    }
+
+    #[test]
+    fn an_open_special_passive_is_listed_once_and_a_closed_one_is_left_out() {
+        let open = |proud_skill_group_id| InherentProudSkillOpen {
+            proud_skill_group_id,
+            need_avatar_promote_level: 0,
+        };
+        let proud = |proud_skill_id, proud_skill_group_id| ProudSkillRow {
+            proud_skill_id,
+            proud_skill_group_id,
+            level: 1,
+            ..ProudSkillRow::default()
+        };
+        let depot_row = AvatarSkillDepotRow {
+            id: SkillDepotId(5801),
+            special_proud_skill_opens: vec![open(5851), open(0)],
+            ..AvatarSkillDepotRow::default()
+        };
+        let tables = AvatarTables {
+            skill_depots: Table::from_rows("depots", vec![depot_row]).unwrap(),
+            proud_skills: Table::from_rows(
+                "proud",
+                vec![proud(585_101, 5851), proud(582_101, 5821)],
+            )
+            .unwrap(),
+            ..AvatarTables::default()
+        };
+
+        let mut depot = DepotState::default();
+        assert!(open_special_passives(&tables, SkillDepotId(5801), &depot, Vec::new()).is_empty());
+
+        let opened = [585_101, 582_101].map(crate::avatar::skill::ProudSkillId);
+        depot.inherent_proud.extend(opened);
+        let passives = open_special_passives(&tables, SkillDepotId(5801), &depot, [585_101]);
+        assert_eq!(passives, [585_101]);
     }
 }

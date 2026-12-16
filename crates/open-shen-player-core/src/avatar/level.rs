@@ -405,12 +405,7 @@ fn send_proud_skill_change(world: &mut World, avatar: Entity) {
     };
     let special = world
         .get::<Avatar>(avatar)
-        .map(|row| {
-            let depot = world
-                .get::<AvatarDepots>(avatar)
-                .and_then(AvatarDepots::current_state);
-            info::hexenzirkel_passives(world, row.avatar_id, depot)
-        })
+        .map(|row| info::special_passives(world, row.avatar_id, world.get::<AvatarDepots>(avatar)))
         .unwrap_or_default();
     let notify = ProudSkillChangeNotify {
         proud_skill_list: inherent_proud(world, avatar)

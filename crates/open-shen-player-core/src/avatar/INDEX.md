@@ -56,8 +56,9 @@ the avatar save part and the avatar login notifies.
   level, weapon, worn artifacts and current depot skill levels from 017's strengthen rows) and
   `strengthen_point_data` (official `getDungeonStrengthenPointData` over a chosen team).
 - `info.rs`: `avatar_info` (prop map, fight props, life state, skill levels, inherent proud skills,
-  the open Hexenzirkel passive as `special_proud_skill_list` and left out of the inherent list
-  (`hexenzirkel_passives`; the 7.2 talent page fails on one in both), talents, core proud skill
+  the open special passives as `special_proud_skill_list` and left out of the inherent list
+  (`special_passives`: the depot's special opens, such as the Witch's Revelation passives, and the
+  Hexenzirkel topic passive; the 7.2 talent page fails on one in both), talents, core proud skill
   level, extra skill levels, the `skill_map` charges of
   `ModifySkillPoint` merged with the cooldowns of the seam's `SkillCooldowns`, the worn trace effect and weapon skin, the focus flag and anim hash, equip guids, the
   `team_resonance_list` of team's `TeamResonances`, then the game's
