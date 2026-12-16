@@ -650,6 +650,35 @@ Kod değişmedi; yalnız veri, `INDEX.md` satırı, CATALOGUE ACC-393 ve bu dosy
   ve 9-10. kat kayıtlarını silen geçici bir test GM komutu (ödüller ikinci kez gelir).
 - Kontrol edilecek: 9. ve 10. katlar 3 yıldızlı mı, ödüller (Primogem) geldi mi / postada mı.
 
+### 11. Witch's Revelation pasifleri ve güçlenmiş takımyıldızlar (ÇALIŞIYOR, 2026-12-16)
+
+- **Şikâyet:** Yae Miko'nun 6.7 (Luna VIII) "Witch's Revelation" ekleri sunucuda yok (Prydwen:
+  Stellar-Conduct'lı C1/C2/C4/C6, yeni ek pasif). Sistem 7 karakteri kapsıyor: Diona, Cyno,
+  Beidou, Wriothesley, Qiqi, Mizuki, Yae.
+- **Pack bulguları:** Yae depot `5801`'in `LHFOOPMJHBN` (özel açılış) satırı:
+  `SPECIAL_PROUD_SKILL_OPEN_CONDITION_TYPE_QUEST_FINISH`, görev `7469804`, grup `5851` ->
+  proud skill `585101` (`Yae_PermanentSkill_3`, `proudSkillType` 5, `breakLevel` 1). Diğerleri:
+  Diona 3901/3951 (7469204), Cyno 7101/7124 (7469304), Beidou 2401/2424 (7469404), Wriothesley
+  8601/8651 (7469504), Qiqi 3501/3551 (7469604), Mizuki 10901/10951 (7469704).
+  `ConfigTalent_Yae.json`'da hiç koşul yok; takımyıldız ekleri koşulsuz `ModifyAbility`. Ama
+  ability'ler `ByUnlockTalentParam "Yae_PermanentSkill_3"` ile kapılı ve bunu istemci değerlendiriyor.
+  Pack'teki koşul adları yalnız `Aquarium` ve `Hexenzirkel` (`kosullar.txt`).
+- **Sebep:** Sunucu pasifi açıyordu (madde 1b), ama istemciye `inherent_proud_skill_list`'te
+  gidiyordu. Cadılıktaki gibi istemci tip 5 pasifleri yalnız `special_proud_skill_list`'ten okuyor.
+- **Düzeltme:** `player-core/src/avatar/info.rs` `hexenzirkel_passives` -> `special_passives`:
+  depot'un bütün özel açılışlarının (grup -> 1. seviye proud skill) açık olanları + cadılık topic
+  pasifi special listeye gider ve inherent listeden çıkar. `level.rs` `ProudSkillChangeNotify`
+  da aynı fonksiyonu kullanıyor; `SceneAvatarInfo` ve `AvatarSkillDepotChangeNotify` zaten
+  `avatar_info`'dan alıyor. Görev ve 70. seviye şartı bakılmıyor (cadılıktaki gibi: açık sayılır).
+  Yan etki: Gezgin depot'larının özel açılışları (görev 603101/603201, gruplar 551...1151) da
+  special listeye geçer.
+- Testler (kullanıcının Windows makinesi): `cargo test -p open-shen-player-core special_passive`
+  1 geçti (yeni), `cargo test -p open-shen-player-core hexenzirkel` 3 geçti. clippy ve tam
+  workspace kapısı çalıştırılmadı.
+- **Oyunda doğrulandı:** Yae'nin yetenek sayfası normal, yeni pasif açık; takımyıldız metinleri
+  yeni; ulti Sesshou Sakura'ları artık yok etmiyor; karakter değiştirince pasif açık kalıyor;
+  Varka (sayfa + set kritiği) ve Gezgin sayfası bozulmadı; Wriothesley de çalışıyor.
+
 ## Dokunduğumuz dosyalar (merge çakışma listesi)
 
 - `CLAUDE.md`
@@ -744,3 +773,6 @@ Yeni satırı en alta ekle: `YYYY-MM-DD: ne yapıldı (commit)`.
   görünmemesi normal. Kullanıcı oyunda doğruladı (ACC-396). Commit bekliyor: `fix(world-ability)`.
 - 2026-12-16: Abyss kat atlama ekranında "Ödülleri Al" takılması kaydedildi (madde 10, açık):
   muhtemelen `TakeTowerSkipRewardReq` handler'ı yok; kullanıcı bekleme kararı verdi, kod değişmedi.
+- 2026-12-16: Witch's Revelation pasifleri (madde 11): depot özel açılışları
+  `special_proud_skill_list`'e (`special_passives`). Kullanıcı oyunda doğruladı (Yae, Wriothesley).
+  Commit'ler: `fix(player-core)`, `docs` (bu dosya).
