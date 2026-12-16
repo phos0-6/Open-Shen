@@ -377,7 +377,8 @@ monster weapons and the monster death pipeline.
   `MemberBuilders` hook for a client `PLATFORM_ARRIVAL` (a route point with a reach event only).
 - `src/monster/summon.rs`: The `Summon` ability action, official `summonHandler`: a monster (the
   target, else the source for an owned gadget target) with room in its `SummonSlots` tag (official
-  `summon_map_` from the config's `summonTags`) spawns the monster at the payload's pose with
+  `summon_map_` from the config's `summonTags`; a `maxNum` of 0 or none caps nothing) spawns the
+  monster at the payload's pose with
   `VISION_MEET`, at its level plus `levelDelta`, held by its authority peer, `Summoned` (tag, alive
   by owner, master and born slot) and `BanAllDrop` without `hasDrop`, in the summoner's sight group
   under `sightGroupWithOwner` and with its group vision type, elite under `isElite`;

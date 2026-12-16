@@ -113,6 +113,8 @@ pub struct ConfigSummon {
 }
 
 /// At most `max_num` living summons of `summon_tag` at once.
+///
+/// 0 caps nothing: the Perpetual Mechanical Array's tags write no `maxNum`.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
 pub struct SummonTag {

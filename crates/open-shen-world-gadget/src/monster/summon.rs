@@ -27,6 +27,7 @@ pub struct SummonSlots(BTreeMap<u32, SummonSlot>);
 
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct SummonSlot {
+    /// 0 caps nothing.
     pub max: u32,
     pub summons: BTreeSet<Entity>,
 }
@@ -54,7 +55,7 @@ impl SummonSlots {
     fn has_room(&self, tag: u32) -> bool {
         self.0
             .get(&tag)
-            .is_some_and(|slot| (slot.summons.len() as u32) < slot.max)
+            .is_some_and(|slot| slot.max == 0 || (slot.summons.len() as u32) < slot.max)
     }
 }
 
@@ -586,6 +587,18 @@ mod tests {
 
         assert_eq!(fixture.summons().len(), 1);
         assert_eq!(fixture.counts(), BTreeMap::from([(TAG, 1)]));
+    }
+
+    #[test]
+    fn a_tag_without_a_max_num_summons_without_a_cap() {
+        let mut fixture = fixture(0);
+
+        for _ in 0..3 {
+            fixture.summon(&action(|_| {}));
+        }
+
+        assert_eq!(fixture.summons().len(), 3);
+        assert_eq!(fixture.counts(), BTreeMap::from([(TAG, 3)]));
     }
 
     #[test]

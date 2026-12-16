@@ -5883,6 +5883,7 @@ Crates: world-gadget (`client.rs`, `ability/mod.rs`, `ability/kill_self.rs`, `ab
     `a_summon_takes_its_summoners_group_vision_type`,
     `the_summoners_appear_lists_every_configured_tag_with_its_count`,
     `a_full_or_unconfigured_tag_summons_nothing`,
+    `a_tag_without_a_max_num_summons_without_a_cap`,
     `summon_needs_a_monster_host_a_payload_and_a_valid_place`,
     `a_summon_without_drops_is_banned_from_them`, `an_elite_summon_spawns_elite`,
     `a_dying_summon_frees_its_slot_and_tells_the_viewers`,
@@ -5918,6 +5919,12 @@ Crates: world-gadget (`client.rs`, `ability/mod.rs`, `ability/kill_self.rs`, `ab
   - [ ] **In-game:** with the gate trace on, fight a moon slime (20012301) until it summons, then a
     Cryo Cicin Mage until hers do; each summon's `SceneEntityAppearNotify` carries `is_elite`
     false, and no summon drops anything as its HP falls or when it dies.
+  - [x] **In-game:** in the Spiral Abyss, bring the Perpetual Mechanical Array below the HP where
+    it turns immune and summons its four drones (summon tags with no `maxNum`); the drones stay
+    and take damage, and destroying the marked one ends the immunity (seen by the human
+    2026-12-17).
+  - [ ] **In-game:** keep fighting the Perpetual Mechanical Array after its first drones die; at
+    its next immune phase it summons four drones again, each taking damage.
 - [x] **WLD-266** `KillSelf` kills a creature through its HP, at once or after its duration, then
   removes it, a killed one after its `OnDie` as official; HP-less gadgets leave before the next
   action. Without a `killSelfType` it is `Normal` (official data default), so `ANY_MONSTER_DIE`
