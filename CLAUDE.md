@@ -764,9 +764,9 @@ Kod değişmedi; yalnız bu not.
 - **Denenmedi:** ölen mekaların bir sonraki bağışık fazda yeniden çağrılması (WLD-265'te
   işaretsiz kontrol). Kullanıcı çalışacağını varsayıyor: sınır yok ve ölen meka slotunu
   `on_summon_died` ile boşaltıyor. Sorun çıkarsa ilk bakılacak yer bu.
-- **Testler:** `cargo test -p open-shen-world-gadget summon` ve
-  `cargo test -p open-shen-resources summon_tags` sonucu bildirilmedi; clippy ve tam kapı
-  çalıştırılmadı.
+- **Testler (kullanıcının Windows makinesi, 2026-12-17):** `cargo build`,
+  `cargo test -p open-shen-world-gadget summon` ve `cargo test -p open-shen-resources summon_tags`
+  sorunsuz geçti (yeni test dahil; test sayıları bildirilmedi). clippy ve tam kapı çalıştırılmadı.
 - **Ders:** "Çağrılan şey görünüp kayboluyor, vurulamıyor" = sunucu muhtemelen hiç doğurmadı;
   istemci tahmini kopyayı bırakıyor. Önce `Summon`'ın sunucuda reddedilip reddedilmediğine bak.
   7.2 config'lerinde eksik alanlar (`maxNum` gibi) 0 okunur; 0'ın anlamını kontrol et.
@@ -845,7 +845,7 @@ Kod değişmedi; yalnız bu not.
 - Abyss kat atlama "Ödülleri Al" takılması (10. madde): bir sonraki sezon sıfırlamasında
   `log_packets` ile düğmenin 7.2 cmd id'sini yakala, sonra `TakeTowerSkipRewardReq` handler'ı.
 - Perpetual Mechanical Array (14. madde): ölen mekaların sonraki fazda yeniden çağrıldığını oyunda
-  dene (WLD-265'in işaretsiz kontrolü); `summon` / `summon_tags` testlerinin çıktısını gör.
+  dene (WLD-265'in işaretsiz kontrolü).
 
 ## Değişiklik günlüğü
 
@@ -883,4 +883,5 @@ Yeni satırı en alta ekle: `YYYY-MM-DD: ne yapıldı (commit)`.
   Commit'ler: `feat(game)` komut, `docs` (bu dosya).
 - 2026-12-17: Perpetual Mechanical Array'in mekaları (madde 14): `maxNum`'suz summon tag'i
   sınırsız sayılıyor. Kullanıcı oyunda doğruladı (mekalar kalıyor, işaretli meka bağışıklığı
-  bozuyor); yeniden çağırma denenmedi. Commit'ler: `fix(world-gadget)`, `docs` (bu dosya).
+  bozuyor); yeniden çağırma denenmedi. `summon` ve `summon_tags` testleri geçti. Commit'ler:
+  `fix(world-gadget)`, `docs` (bu dosya).
