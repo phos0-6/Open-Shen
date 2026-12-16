@@ -270,6 +270,30 @@ pub fn unlock_constellations(
     Ok(missing)
 }
 
+/// Locks every unlocked constellation of every depot, and returns how many.
+///
+/// Nothing is sent and the spent constellation items stay spent, so the client needs a relog.
+pub fn reset_constellations(world: &mut World, avatar: Entity) -> usize {
+    let Some(mut depots) = world.get::<AvatarDepots>(avatar).cloned() else {
+        return 0;
+    };
+
+    let locked: usize = depots
+        .depots
+        .values_mut()
+        .map(|state| std::mem::take(&mut state.talents).len())
+        .sum();
+    if locked == 0 {
+        return 0;
+    }
+
+    world.entity_mut(avatar).insert(depots);
+    props::rebuild_talent(world, avatar);
+    info::write_scene_info(world, avatar);
+
+    locked
+}
+
 /// Pays, then `add_talent`.
 pub fn unlock_talent(world: &mut World, plan: TalentPlan) {
     let TalentPlan { avatar, talent, cost } = plan;
@@ -1079,6 +1103,27 @@ mod tests {
             assert_eq!(same, Ok(Vec::new()));
             assert_eq!(third, Ok(vec![TalentId(TALENTS[1]), TalentId(TALENTS[2])]));
             assert_eq!(crate::avatar::talent_count(&harness.world, avatar), 3);
+        }
+
+        #[test]
+        fn resetting_locks_the_constellations_of_every_depot_and_their_extra_levels() {
+            let (mut harness, avatar, _) = with_avatar();
+            unlock_constellations(&mut harness.world, avatar, 2).unwrap();
+            let mut depots = harness.world.get::<AvatarDepots>(avatar).unwrap().clone();
+            let other = depots.depots.entry(SkillDepotId(42)).or_default();
+            other.talents.insert(TalentId(TALENTS[0]));
+            harness.world.entity_mut(avatar).insert(depots);
+            harness.sent();
+
+            let locked = reset_constellations(&mut harness.world, avatar);
+            let again = reset_constellations(&mut harness.world, avatar);
+
+            assert_eq!((locked, again), (3, 0));
+            let depots = harness.world.get::<AvatarDepots>(avatar).unwrap();
+            assert!(depots.depots.values().all(|state| state.talents.is_empty()));
+            let info = avatar_info(&harness.world, avatar).unwrap();
+            assert!(info.talent_id_list.is_empty());
+            assert!(info.proud_skill_extra_level_map.is_empty());
         }
 
         #[test]

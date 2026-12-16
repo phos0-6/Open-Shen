@@ -1,4 +1,4 @@
-//! `avatar` and `talent`: hand a player an avatar, level it or unlock its constellations.
+//! `avatar` and `talent`: hand a player an avatar, level it, or unlock or lock its constellations.
 
 use open_shen_commands::text::counted;
 use open_shen_commands::{
@@ -8,9 +8,11 @@ use open_shen_ecs::prelude::{Entity, GameData, World, WorldCommand, WorldExec, t
 use open_shen_proto::game::ActionReasonType;
 use open_shen_types::{AvatarId, Uid};
 
+use super::moderation::reconnect;
+use super::skill::{AVATARS, targets};
 use crate::avatar::{
     AddNotify, AvatarCore, ConstellationError, GmLevelError, ObtainOutcome, by_id, count, obtain,
-    set_level_by_gm, unlock_constellations,
+    reset_constellations, set_level_by_gm, unlock_constellations,
 };
 
 /// A 7.2 skill depot lists six talents.
@@ -40,17 +42,28 @@ pub(super) fn avatar() -> WorldCommand {
 
 pub(super) fn talent() -> WorldCommand {
     let unlock: WorldExec = unlock;
+    let reset: WorldExec = reset;
 
     command("talent", "command.talent")
-        .summary("Unlock an owned avatar's constellations up to a count, for free.")
+        .summary("Unlock or lock a player's avatar constellations, for free.")
         .target(TargetRule::Online)
         .then(
-            literal("unlock").then(
-                player().then(
-                    arg("avatar", ArgType::lookup(LookupKey::Avatar))
-                        .then(arg("count", ArgType::int(0, MAX_CONSTELLATIONS)).runs(unlock)),
+            literal("reset")
+                .summary(
+                    "Lock every constellation of the active avatar, team or every avatar, then \
+                     reconnect the client.",
+                )
+                .then(player().then(arg("avatars", ArgType::choice(&AVATARS)).runs(reset))),
+        )
+        .then(
+            literal("unlock")
+                .summary("Unlock an owned avatar's constellations up to a count.")
+                .then(
+                    player().then(
+                        arg("avatar", ArgType::lookup(LookupKey::Avatar))
+                            .then(arg("count", ArgType::int(0, MAX_CONSTELLATIONS)).runs(unlock)),
+                    ),
                 ),
-            ),
         )
 }
 
@@ -160,6 +173,43 @@ fn unlock(world: &mut World, player: Entity, args: &Args) -> Result<Reply, Failu
             id = id.0,
             uid,
             count
+        ));
+
+    Ok(Reply::success(line))
+}
+
+/// Locks them all, then reconnects the client: it shows constellations only from a login.
+fn reset(world: &mut World, player: Entity, args: &Args) -> Result<Reply, Failure> {
+    let uid = target_uid(world, player)?;
+    let targets = targets(world, player, args.str("avatars")?);
+    if targets.is_empty() {
+        return Err(Failure::not_found(format!(
+            "Player {uid} has no owned avatar there."
+        )));
+    }
+
+    let (mut locked, mut avatars) = (0, 0);
+    for &avatar in &targets {
+        let locked_here = reset_constellations(world, avatar);
+        locked += locked_here;
+        avatars += i64::from(locked_here > 0);
+    }
+
+    if locked == 0 {
+        return Err(Failure::refused(format!(
+            "No avatar of player {uid} there has a constellation unlocked."
+        )));
+    }
+
+    reconnect(world, uid);
+    let line = Text::new()
+        .plain("Locked ")
+        .counted(locked as i64, "constellation", "constellations")
+        .plain(" of ")
+        .counted(avatars, "avatar", "avatars")
+        .append(text!(
+            " of player {uid:player}, and told the client to reconnect.",
+            uid
         ));
 
     Ok(Reply::success(line))
@@ -338,5 +388,37 @@ mod tests {
                 .unwrap_err()
                 .ends_with("does not own avatar 10000901.")
         );
+    }
+
+    fn reset_args(avatars: &str) -> Args {
+        std::iter::once(("avatars", ArgValue::Choice(avatars.into()))).collect()
+    }
+
+    fn reconnects(harness: &mut Harness) -> usize {
+        let sent = harness.world.resource_mut::<Outbox>().take();
+        sent.iter()
+            .filter(|sent| matches!(sent.packet, Packet::ClientReconnectNotify(_)))
+            .count()
+    }
+
+    #[test]
+    fn talent_reset_locks_every_constellation_there_and_reconnects_the_client() {
+        let mut harness = with_other();
+        let other = by_id(&harness.world, harness.player, OTHER_AVATAR).unwrap();
+        unlock_constellations(&mut harness.world, other, 2).unwrap();
+        harness.sent();
+
+        let reset_all = ran(&mut harness, reset, &reset_args("all"));
+        let reconnected = reconnects(&mut harness);
+        let again = ran(&mut harness, reset, &reset_args("all"));
+
+        let reply = "Locked 2 constellations of 1 avatar of player 10001, and told the client to \
+                     reconnect.";
+        assert_eq!(reset_all, Ok(reply.to_owned()));
+        assert_eq!(crate::avatar::talent_count(&harness.world, other), 0);
+        assert_eq!(reconnected, 1);
+        let none = "No avatar of player 10001 there has a constellation unlocked.";
+        assert_eq!(again, Err(none.to_owned()));
+        assert_eq!(reconnects(&mut harness), 0);
     }
 }

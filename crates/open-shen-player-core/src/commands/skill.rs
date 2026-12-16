@@ -11,7 +11,7 @@ use crate::avatar::{SkillSlot, avatars, by_id, set_skill_level_by_gm};
 
 /// 7.2's `CONST_VALUE_ACTIVE_SKILL_MAX_LEVEL`; the row itself is checked again on each skill.
 const MAX_LEVEL: i64 = 10;
-const AVATARS: [&str; 3] = ["active", "team", "all"];
+pub(super) const AVATARS: [&str; 3] = ["active", "team", "all"];
 const SKILLS: [&str; 7] = ["1", "2", "3", "na", "e", "q", "all"];
 
 pub(super) fn skill() -> WorldCommand {
@@ -48,7 +48,7 @@ fn slot_name(slot: SkillSlot) -> &'static str {
 }
 
 /// Owned avatars only: a trial avatar in the team is left out.
-fn targets(world: &World, player: Entity, choice: &str) -> Vec<Entity> {
+pub(super) fn targets(world: &World, player: Entity, choice: &str) -> Vec<Entity> {
     let team = world.get::<ActiveTeam>(player);
     let picked = match choice {
         "active" => team.map(|team| vec![team.current]).unwrap_or_default(),

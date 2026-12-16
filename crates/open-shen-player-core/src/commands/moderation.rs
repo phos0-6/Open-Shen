@@ -7,6 +7,7 @@ use open_shen_ecs::prelude::{
     Entity, Recipient, WallClock, World, WorldCommand, WorldExec, send, target_uid,
 };
 use open_shen_proto::game::ClientReconnectNotify;
+use open_shen_types::Uid;
 
 use crate::basic::ChatBlock;
 
@@ -22,6 +23,15 @@ pub(super) fn chatban() -> WorldCommand {
                 .then(arg("seconds", ArgType::duration(1, i64::from(u32::MAX))).runs(ban))
                 .then(literal("off").value().runs(lift)),
         )
+}
+
+/// Tells the player's client to log out and back in by itself.
+pub(super) fn reconnect(world: &mut World, uid: Uid) {
+    send(
+        world,
+        Recipient::Player(uid),
+        ClientReconnectNotify::default(),
+    );
 }
 
 pub(super) fn relog() -> WorldCommand {
@@ -64,11 +74,7 @@ fn lift(world: &mut World, player: Entity, _: &Args) -> Result<Reply, Failure> {
 /// The client logs out and back in by itself.
 fn send_back(world: &mut World, player: Entity, _: &Args) -> Result<Reply, Failure> {
     let uid = target_uid(world, player)?;
-    send(
-        world,
-        Recipient::Player(uid),
-        ClientReconnectNotify::default(),
-    );
+    reconnect(world, uid);
 
     Ok(Reply::success(text!(
         "Told the client of player {uid:player} to reconnect, so it logs in again by itself.",

@@ -750,13 +750,14 @@ Permissions: `command.suite`, `command.suite.others`.
 
 ## talent
 
-Unlock an owned avatar's constellations up to a count, for free.
+Unlock or lock a player's avatar constellations, for free.
 
-- `talent unlock <player> <avatar> <count>`
+- `talent reset <player> <avatars>`: Lock every constellation of the active avatar, team or every avatar, then reconnect the client.
+- `talent unlock <player> <avatar> <count>`: Unlock an owned avatar's constellations up to a count.
 
 Targets an online player.
 
-Permissions: `command.talent`, `command.talent.unlock`, `command.talent.others`.
+Permissions: `command.talent`, `command.talent.reset`, `command.talent.unlock`, `command.talent.others`.
 
 ## talk
 

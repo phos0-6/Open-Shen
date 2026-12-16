@@ -55,7 +55,7 @@ pub use skill::gm::{GmSkillError, SkillSlot, set_skill_level_by_gm};
 pub use skill::{
     ConstellationError, DepotState, ProudSkillId, SkillPlan, TalentId, TalentPlan,
     check_skill_upgrade, check_unlock_talent, constellation_talents, extra_levels,
-    unlock_constellations, unlock_talent, upgrade_skill,
+    reset_constellations, unlock_constellations, unlock_talent, upgrade_skill,
 };
 pub use skin::fashion::{
     CostumeId, CostumePlan, FlycloakId, FlycloakPlan, change_costume, check_change_costume,

@@ -1667,6 +1667,11 @@ Crates: game (`commands/`). Plans: 034, 035, 064. Milestones: M2, M4, M8.
   - unit-tested: game `every_listed_name_reads_as_its_element`; player-core `the_traveler_is_the_owned_master_avatar_and_takes_an_element_off_the_field`
   - [x] **In-game:** with the Traveler on the field, run `element @s electro`; the Traveler's skills and talent page turn Electro at once, its burst energy is empty, and running it again is refused as Electro already (seen by the human 2026-12-17).
   - [x] **In-game:** with the Traveler out of the team, run `element @s hydro`, then put the Traveler in the team; it is Hydro (seen by the human 2026-12-17).
+- [x] **ACC-399** `talent reset <player> <active|team|all>` locks every unlocked constellation, of every skill depot, of the active avatar, the team or every owned avatar, free and without giving the constellation items back, then sends `ClientReconnectNotify` so the client logs in again and shows it. Nothing unlocked there is refused, and nothing is sent.
+  - crates: player-core (`commands/avatar.rs`, `avatar/skill/mod.rs`)
+  - unit-tested: player-core `talent_reset_locks_every_constellation_there_and_reconnects_the_client`, `resetting_locks_the_constellations_of_every_depot_and_their_extra_levels`
+  - [x] **In-game:** with a C6 avatar active, run `talent reset @s active`; the client reconnects, and after the login the avatar shows no constellation unlocked, its C3 and C5 talent levels drop back by 3, and the other avatars keep theirs (seen by the human 2026-12-17).
+  - [x] **In-game:** run `talent reset @s all`, log in again, then unlock a constellation with an item; it unlocks as a fresh C1 (seen by the human 2026-12-17).
 
 ### 1.41 World and combat commands
 Crates: game (`commands/`), world-combat, world-scene, world-group. Plans: 034, 035, 046. Milestones: M2, M3, M5.

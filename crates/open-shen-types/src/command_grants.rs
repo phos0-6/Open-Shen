@@ -86,7 +86,7 @@ pub const SPLIT_COMMANDS: &[SplitCommand] = &[
     split("command.sceneplay", &["battle", "close", "open"]),
     split("command.serverbuff", &["add", "del"]),
     split("command.spawn", &["gadget", "monster"]),
-    split("command.talent", &["unlock"]),
+    split("command.talent", &["reset", "unlock"]),
     split("command.talk", &["finish"]),
     split("command.team", &["set"]),
     server_wide("command.time", &["reset", "set", "shift"]),

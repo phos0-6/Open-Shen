@@ -180,7 +180,8 @@ the avatar save part and the avatar login notifies.
   `Talent`) with the `AvatarSkillUpgradeReq` handler (official `upgradeAvatarSkill`),
   `check_unlock_talent` and `unlock_talent` with the
   `UnlockAvatarTalentReq` handler (official `unlockTalent`), `constellation_talents` and
-  `unlock_constellations` (official GM `TALENT UNLOCK` by count, free), `extra_levels` (the
+  `unlock_constellations` (official GM `TALENT UNLOCK` by count, free), `reset_constellations`
+  (every depot's talents locked, nothing sent, items not given back), `extra_levels` (the
   `AddTalentExtraLevel` bonus by proud skill group, official `findTalent` slots, from the
   talents, inherent proud skills and lent team talents of `extra_configs`), then the new
   talent's `ProudSkillExtraLevelNotify` and `AvatarSkillMaxChargeCountNotify` in mixin order.
