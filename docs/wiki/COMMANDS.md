@@ -196,6 +196,16 @@ Targets an online player.
 
 Permissions: `command.dynamicgroup`, `command.dynamicgroup.reg`, `command.dynamicgroup.others`.
 
+## element
+
+Move a player's Traveler to another element, as a Statue of The Seven does.
+
+- `element <player> <element>`
+
+Targets an online player.
+
+Permissions: `command.element`, `command.element.others`.
+
 ## energy
 
 Fill the elemental burst energy of a player's field team.

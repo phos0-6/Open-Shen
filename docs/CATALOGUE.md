@@ -1662,6 +1662,11 @@ Crates: game (`commands/`). Plans: 034, 035, 064. Milestones: M2, M4, M8.
 - [x] **ACC-397** `give <player> weapons all <weapon_level> <weapon_rank>` gives one of every named 3 to 5 star weapon in the pack (rows sharing a name once, by the lowest id) at that level and refinement, after one bag check for all of them; a weapon whose rows cannot take the level or rank is left out and named in the reply, and an offline target is refused.
   - unit-tested: game `every_weapon_keeps_named_three_to_five_stars_once_by_their_lowest_id`, `give_weapons_all_asks_for_every_weapon_at_a_level_and_rank`
   - [x] **In-game:** run `give @s weapons all 90 5`; the reply names how many weapons were given, the bag holds every 3, 4 and 5 star weapon at 90/90 and refinement 5, and no 1 or 2 star or unnamed test weapon appears.
+- [x] **ACC-398** `element <player> <anemo|geo|electro|dendro|hydro|pyro|cryo>` moves the player's Traveler (the owned `AVATAR_IDENTITY_MASTER` avatar), on the field or not, to that element's candidate skill depot as a statue does, past the statue's scene and area checks: the old element's energy is zeroed first, and `AvatarSkillDepotChangeNotify` goes out. The Traveler's current element, or one without a candidate depot in the pack, is refused.
+  - crates: game (`commands/player/element.rs`), player-core (`avatar/skill/depot.rs`)
+  - unit-tested: game `every_listed_name_reads_as_its_element`; player-core `the_traveler_is_the_owned_master_avatar_and_takes_an_element_off_the_field`
+  - [x] **In-game:** with the Traveler on the field, run `element @s electro`; the Traveler's skills and talent page turn Electro at once, its burst energy is empty, and running it again is refused as Electro already (seen by the human 2026-12-17).
+  - [x] **In-game:** with the Traveler out of the team, run `element @s hydro`, then put the Traveler in the team; it is Hydro (seen by the human 2026-12-17).
 
 ### 1.41 World and combat commands
 Crates: game (`commands/`), world-combat, world-scene, world-group. Plans: 034, 035, 046. Milestones: M2, M3, M5.

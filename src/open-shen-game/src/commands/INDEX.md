@@ -97,6 +97,9 @@ lookup their arguments resolve through, the dispatcher every frontend awaits (`C
 - `player/coop.rs`: `questblock <player> unlock|normal` (coop's `unlock_quest_block` and
   `normal_quest_block`) and `mpblock <player> <seconds>` (coop's `mp_block`, 0 lifting it), world
   commands of the game's own.
+- `player/element.rs`: `element <player> <element>`, a world command of the game's own: the
+  player's Traveler, field or not, moved to that element's candidate depot with player-core's
+  `check_avatar_element` and `change_element`, its old energy zeroed first.
 - `player/give.rs`: `give <player> <item> [count]` with the named weapon `lv` and `r`, `mail <player> <title> <body>
   [<item_id>:<count>...]` with the named `limit`, `recharge <player> mcoin|card <product> |
   battle-pass`: their op builders.

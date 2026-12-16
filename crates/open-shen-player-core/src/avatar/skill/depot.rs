@@ -5,7 +5,7 @@ use open_shen_proto::game::{AvatarSkillDepotChangeNotify, Retcode};
 use open_shen_resources::{AvatarIdentityType, AvatarTables, WorldAreaType};
 use open_shen_types::{ElementType, Guid, SceneId, SceneType, SkillDepotId};
 
-use crate::avatar::{AvatarCore, AvatarDepots, info, props};
+use crate::avatar::{AvatarCore, AvatarDepots, avatars, info, props};
 use crate::event::{PlayerEventKind, emit_player};
 use crate::scene_progress::is_area_unlocked;
 use crate::team::facts::WorldFacts;
@@ -77,6 +77,27 @@ pub fn check_change_element_to(
         .get::<ActiveTeam>(player)
         .ok_or(Retcode::FAIL)?
         .current;
+
+    check_avatar_element(world, avatar, element)
+}
+
+/// The player's owned `AVATAR_IDENTITY_MASTER` avatar, on the field or not.
+pub fn traveler(world: &World, player: Entity) -> Option<Entity> {
+    let data = world.resource::<GameData>().0.clone();
+    avatars(world, player).into_iter().find(|avatar| {
+        world
+            .get::<Avatar>(*avatar)
+            .and_then(|found| data.avatar().avatars.get(found.avatar_id))
+            .is_some_and(|row| row.avatar_identity_type == AvatarIdentityType::Master)
+    })
+}
+
+/// The checks of an element or depot change, on any avatar with candidate depots.
+pub fn check_avatar_element(
+    world: &World,
+    avatar: Entity,
+    element: ElementType,
+) -> Result<DepotPlan, Retcode> {
     let avatar_id = world.get::<Avatar>(avatar).ok_or(Retcode::FAIL)?.avatar_id;
     let current = world
         .get::<AvatarDepots>(avatar)
@@ -215,7 +236,7 @@ mod tests {
     use crate::avatar::{AddNotify, WorldAvatarView, by_id, obtain};
     use crate::basic::born::set_born_data;
     use crate::basic::testing::{
-        AETHER, AETHER_WIND_DEPOT, CAND_DEPOT_AVATAR, Harness, TALENTS, UID,
+        AETHER, AETHER_WIND_DEPOT, CAND_DEPOT_AVATAR, Harness, OTHER_AVATAR, TALENTS, UID,
     };
     use crate::scene_progress::tests::{DUNGEON, OTHER_WORLD, TEYVAT};
     use crate::scene_progress::unlock_area;
@@ -397,6 +418,29 @@ mod tests {
         assert_eq!(notifies[0].0, Recipient::Player(UID));
         assert_eq!(notifies[0].1.skill_depot_id, AETHER_WIND_DEPOT.0);
         assert_eq!(again, Err(Retcode::SKILL_DEPOT_IS_THE_SAME));
+    }
+
+    #[test]
+    fn the_traveler_is_the_owned_master_avatar_and_takes_an_element_off_the_field() {
+        let (mut harness, aether) = born();
+        let player = harness.player;
+        let reason = ActionReasonType::ADD_AVATAR;
+        obtain(
+            &mut harness.world,
+            player,
+            OTHER_AVATAR,
+            reason,
+            AddNotify::Skip,
+        );
+        let other = by_id(&harness.world, player, OTHER_AVATAR).unwrap();
+
+        let found = traveler(&harness.world, player);
+        let wind = check_avatar_element(&harness.world, aether, ElementType::Wind);
+        let none = check_avatar_element(&harness.world, other, ElementType::Wind);
+
+        assert_eq!(found, Some(aether));
+        assert_eq!(wind.map(|plan| plan.avatar()), Ok(aether));
+        assert_eq!(none, Err(Retcode::FAIL));
     }
 
     #[test]

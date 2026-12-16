@@ -168,7 +168,9 @@ the avatar save part and the avatar login notifies.
   owner, then `ElementChanged` with
   the old and new depot's element), `DepotPlan` (the caller zeroes the energy first); the 7.2 `unlocked_skill_depot_id_list` in the notify, `AvatarInfo` and
   `AvatarSceneInfo` names every depot the avatar has used; `element` (official
-  `getCurElementType` of any avatar entity, a copy included).
+  `getCurElementType` of any avatar entity, a copy included); `traveler` (the owned
+  `AVATAR_IDENTITY_MASTER` avatar) and `check_avatar_element` (the same checks on any avatar, on
+  the field or not).
 - `skill/gm.rs`: `SkillSlot` (normal attack, elemental skill, burst), `set_skill_level_by_gm` and
   `GmSkillError`: any level up to `CONST_VALUE_ACTIVE_SKILL_MAX_LEVEL` that has a proud skill row,
   lower ones included, free and past the ascension, with `AvatarSkillChangeNotify`.

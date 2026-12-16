@@ -69,6 +69,7 @@ pub fn stock_commands() -> Vec<CommandDef<Handler>> {
     vec![
         server::announce(),
         player::build::build(),
+        player::element::element(),
         player::give::give(),
         player::ops::godmode(),
         player::ops::heal(),
