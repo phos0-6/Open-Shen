@@ -579,6 +579,44 @@ Kod değişmedi; yalnız veri, `INDEX.md` satırı, CATALOGUE ACC-393 ve bu dosy
   spec'e `Build(...)` satırı ekle, `gen.py` ile üret, `validate.py` ile kontrol et. Pack tabloları
   `pack/7.2/ExcelBinOutput`'tan alınır (Reliquary*, AvatarExcelConfigData).
 
+### 9. Moonsign seviyesi: `SGV_MoonPhaseLevel` (ÇALIŞIYOR, 2026-12-16)
+
+- **Şikâyet:** Night of the Sky's Unveiling 4'lüsünün krit oranı statlara yansımıyordu.
+  Blizzard Strayer de soruldu: onun kriti vuruş anında hesaplanıyor (sadece dinleyici
+  `Relic_CriticUpAgainstIceAndFrozen_Handler` var, karaktere modifier eklenmiyor), statlarda
+  görünmemesi resmî oyunda da normal. Değişiklik gerekmedi.
+- **Set iç adları (dikkat, kolay karışıyor):** Night of the Sky's Unveiling = `Relic_6.0_Carry`
+  (paramList 4 sn, 0.15, 0.30, 0.10 Lunar hasarı), Silken Moon's Serenade = `Relic_6.0_Support`
+  (8 sn, 60/120 EM, 0.10). `Relic_NyxTime_4` Night değil, **Scroll of the Hero of Cinder City**
+  (0.12/15/0.28/20, `NyxState` = Gece Ruhu). İlk teşhiste bu karıştırıldı.
+- **Sebep:** İstemci Moonsign seviyesini takım entity'sindeki sunucu global değeri
+  `SGV_MoonPhaseLevel`'dan okuyor (pack'te `ConfigAbility_Team.json` `TeamAbility_MoonPhase` ve
+  `ConfigAbility_LevelBuff_V2.json` de bunu kullanıyor). Sunucu yalnız
+  `TeamMoonPhaseChangeNotify` gönderiyor, bu değeri hiç yazmıyordu. Lunar tepkide setin %10 Lunar
+  hasar takım buff'ı (`UNIQUE_Relic_6.0_Carry_CommonTeamBuff`) geliyordu, krit kısmı gelmiyordu.
+  Cadılıktaki `SGV_HexenzirkelLevel` ile aynı tür sorun (madde 3).
+- **Düzeltme:** `world-ability/src/lib.rs` `set_hexerei_level` (her `team_updated`'te) artık
+  `SGV_MoonPhaseLevel`'ı da yazıyor. `moon_phase_level` -> `moonsign_level`: aktif takımda pack'te
+  feature tag 2001 (`MOON_PHASE_CONST_VALUE_FEATURE_TAG_ID`) olan karakter sayısı, en fazla 2
+  (1 = Nascent Gleam, 2 = Ascendant Gleam). Liste kodda sabit değil. Upstream'in
+  `player-core/team/counters.rs` notify'ı sayıyı kırpmadan gönderiyor; dokunulmadı.
+- **Oyunda doğrulandı (CATALOGUE ACC-396):** Zibai + Columbina: Lunar tepkide krit +%30; Zibai tek
+  Moonsign (Xingqiu, Chongyun, Heizou): +%15; relog'suz Columbina geri gelince +%30; Aino'da
+  Silken Moon 60/120 EM. Test takımı: Zibai (Night 4'lü), Linnea, Columbina, Xilonen.
+- **Teşhis yöntemi (tekrar kullanılabilir):** `invoke/meta.rs` `modifier_change`'e geçici log:
+  config adında `Relic` geçen ya da `Critical` özelliği olan her modifier için config ifadesi,
+  sunucunun hesapladığı değer (`evaluated`) ve istemcinin gönderdiği değer (`sent`). Bir buff hiç
+  loglanmıyorsa istemci koşulu sağlanmıyor demektir (çoğunlukla eksik bir SGV); loglanıp
+  `evaluated` boş/0 ise sunucu değeri okuyamıyor demektir.
+- **Yan bulgular (çözülmedi):** Sunucu `Actor_ElemReactMoon*Delta` (Lunar tepki hasarı) gibi
+  özellikleri `modifier/props.rs`'te tanımıyor, atlıyor; hasarı istemci hesapladığı için şimdilik
+  etkisiz. `SetMaxMoonOvergrowPoint`, `ChangeResourceGlobalValue`,
+  `RecordElementReactionInfoMixin` sunucuda uygulanmamış (relayed only).
+- Testler (kullanıcının Windows makinesi, 2026-12-16): `cargo test -p open-shen-world-ability`
+  512 + 2 geçti (yeni `the_moonsign_level_counts_moonsign_avatars_up_to_ascendant_gleam` dahil),
+  `cargo clippy -p open-shen-world-ability --all-targets -- -D warnings` temiz. Tam workspace kapısı
+  çalıştırılmadı.
+
 ## Dokunduğumuz dosyalar (merge çakışma listesi)
 
 - `CLAUDE.md`
@@ -604,6 +642,8 @@ Kod değişmedi; yalnız veri, `INDEX.md` satırı, CATALOGUE ACC-393 ve bu dosy
   `src/excel/scene.rs`, `crates/open-shen-player-core/src/avatar/{info,mod,level}.rs`,
   `src/avatar/skill/depot.rs`, `src/avatar/INDEX.md`, `src/scene_progress/mod.rs`,
   `src/team/counters.rs` (7. madde)
+- `crates/open-shen-world-ability/src/lib.rs` (`moon_phase_level`, `moonsign_level`, test modülü),
+  `crates/open-shen-world-ability/INDEX.md`, `docs/CATALOGUE.md` ACC-396 (9. madde)
 
 ## Açık işler / sıradaki adımlar
 
@@ -612,7 +652,8 @@ Kod değişmedi; yalnız veri, `INDEX.md` satırı, CATALOGUE ACC-393 ve bu dosy
   (sahne 20354) çıkmıyor; kullanıcı için öncelik değil.
 - `gm_rewrite`'ı `item/relic/upgrade.rs`'te test modülünün üstüne taşı (`items_after_test_module`).
 - Kapıyı çalıştır (`fmt`, `clippy -D warnings`, `test`). Şu an çalıştırıldığı bilinmiyor.
-  Muhtemel sorunlar: gadget'taki yorum girintisi, world-ability'de dosya sonu newline.
+  Muhtemel sorun: gadget'taki yorum girintisi. (world-ability'deki `HEXEREI` dizisinin biçimi ve
+  dosya sonu newline'ı 9. maddede düzeltildi.)
 - `relic` için `locales/` altına Fluent metinleri gerekebilir. Komut ağacı değiştiği için
   `docs/wiki/COMMANDS.md`'yi yeniden üret.
 - İlgili `INDEX.md`'leri güncelle: `player-core` (`src/commands/`, `relic.rs`),
@@ -625,7 +666,8 @@ Kod değişmedi; yalnız veri, `INDEX.md` satırı, CATALOGUE ACC-393 ve bu dosy
 - Kapı durumu (2026-12-15, kullanıcının Windows makinesi): `cargo build` geçti.
   - `cargo fmt --all --check` checkpoint kodunda fark buldu: `avatar/skill/mod.rs` (`open_depot`
     döngüsü), `commands/relic.rs`, `item/relic/upgrade.rs` (`gm_rewrite`), `world-ability/src/lib.rs`
-    (`HEXEREI` dizisi, dosya sonu), `world-gadget/src/lib.rs` (yorum girintisi). `build` ve
+    (`HEXEREI` dizisi ve dosya sonu, ikisi de 9. maddede düzeltildi), `world-gadget/src/lib.rs`
+    (yorum girintisi). `build` ve
     `gm_set_rolls` dosyaları temiz. Düzeltme: `cargo fmt --all`, ayrı `chore` commit'i.
   - `cargo clippy` `open-shen-client`'ta (Windows DLL, `win/reconnect.rs`, `static_detour!`)
     `too_many_arguments` ile duruyor; upstream kodu, bizim değil. Bizim crate'ler için
@@ -662,3 +704,6 @@ Yeni satırı en alta ekle: `YYYY-MM-DD: ne yapıldı (commit)`.
 - 2026-12-16: `builds.toml` baştan araştırılıp üretildi (madde 8): 123 karakter, 456 build, ID'ler
   pack'le doğrulandı, Sandrone ikonu `MarionetteNew`. Ara patch ve tam patch oyunda denendi,
   kullanıcı doğruladı. Commit'ler: `feat(game)` builds.toml, `docs` (bu dosya, CATALOGUE, CHECKLIST).
+- 2026-12-16: Moonsign seviyesi `SGV_MoonPhaseLevel` (madde 9): Night of the Sky's Unveiling
+  kriti ve Silken Moon EM'si artık Moonsign seviyesine göre geliyor. Blizzard Strayer'ın statlarda
+  görünmemesi normal. Kullanıcı oyunda doğruladı (ACC-396). Commit bekliyor: `fix(world-ability)`.

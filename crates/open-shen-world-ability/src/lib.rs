@@ -18,6 +18,7 @@ use open_shen_proto::game::{
     AbilityInvocationFixedNotify, AbilityInvocationsNotify, ClientAbilitiesInitFinishCombineNotify,
     ClientAbilityChangeNotify, ClientAbilityInitFinishNotify,
 };
+use open_shen_resources::FeatureTagGroups;
 use open_shen_world_combat::CombatSet;
 use open_shen_world_scene::info::{EntityInfoFn, InfoHooks, ResonanceResend};
 
@@ -145,8 +146,8 @@ fn init_world(world: &mut World, _: &WorldInit) {
 
 fn set_hexerei_level(world: &mut World) {
     const HEXEREI: [u32; 12] = [
-        10000020, 10000022, 10000029, 10000031, 10000038, 10000041,
-        10000043, 10000123, 10000128, 10000129, 10000131, 10000132,
+        10000020, 10000022, 10000029, 10000031, 10000038, 10000041, 10000043, 10000123, 10000128,
+        10000129, 10000131, 10000132,
     ];
     let teams: Vec<_> = world
         .query::<(Entity, &open_shen_world_scene::team::entities::TeamEntity)>()
@@ -170,6 +171,80 @@ fn set_hexerei_level(world: &mut World) {
                     .is_some_and(|avatar| HEXEREI.contains(&avatar.avatar_id.0))
             })
             .count();
+        let moon_phase = moon_phase_level(world, &active.avatars);
         values::set_server_global_value(world, team, "SGV_HexenzirkelLevel", count as f32);
+        values::set_server_global_value(world, team, "SGV_MoonPhaseLevel", moon_phase);
+    }
+}
+
+/// 0 for a test pack without the ability area.
+fn moon_phase_level(world: &World, avatars: &[Entity]) -> f32 {
+    let Some(data) = world.get_resource::<GameData>() else {
+        return 0.0;
+    };
+    let Some(ability) = data.0.try_ability() else {
+        return 0.0;
+    };
+
+    let avatar_ids = avatars
+        .iter()
+        .filter_map(|avatar| world.get::<Avatar>(*avatar))
+        .map(|avatar| avatar.avatar_id.0);
+
+    moonsign_level(&ability.feature_tags, avatar_ids)
+}
+
+/// The party's moonsign: 1 (Nascent Gleam) with one moonsign avatar, 2 (Ascendant Gleam) past it.
+///
+/// An avatar's feature tag group id is its avatar id; tag 2001 is
+/// `MOON_PHASE_CONST_VALUE_FEATURE_TAG_ID`.
+fn moonsign_level(
+    feature_tags: &FeatureTagGroups,
+    avatar_ids: impl IntoIterator<Item = u32>,
+) -> f32 {
+    const MOON_PHASE_FEATURE_TAG: u32 = 2001;
+    const ASCENDANT_GLEAM: usize = 2;
+
+    let count = avatar_ids
+        .into_iter()
+        .filter(|id| feature_tags.tags(*id).contains(&MOON_PHASE_FEATURE_TAG))
+        .count();
+
+    count.min(ASCENDANT_GLEAM) as f32
+}
+
+#[cfg(test)]
+mod tests {
+    use open_shen_resources::{FeatureTagGroupRow, FeatureTagGroups};
+
+    use super::moonsign_level;
+
+    const MOONSIGN: u32 = 10000130;
+    const OTHER_MOONSIGN: u32 = 10000133;
+    const THIRD_MOONSIGN: u32 = 10000134;
+    const NOT_MOONSIGN: u32 = 10000025;
+
+    fn feature_tags() -> FeatureTagGroups {
+        let row = |group_id, tag_ids| FeatureTagGroupRow { group_id, tag_ids };
+        let rows = vec![
+            row(MOONSIGN, vec![2001]),
+            row(OTHER_MOONSIGN, vec![1051, 2001]),
+            row(THIRD_MOONSIGN, vec![2001]),
+            row(NOT_MOONSIGN, vec![1051]),
+        ];
+
+        FeatureTagGroups::from_rows("test", rows).unwrap()
+    }
+
+    #[test]
+    fn the_moonsign_level_counts_moonsign_avatars_up_to_ascendant_gleam() {
+        let tags = feature_tags();
+        let level = |team: &[u32]| moonsign_level(&tags, team.iter().copied());
+
+        assert_eq!(level(&[]), 0.0);
+        assert_eq!(level(&[NOT_MOONSIGN]), 0.0);
+        assert_eq!(level(&[MOONSIGN, NOT_MOONSIGN]), 1.0);
+        assert_eq!(level(&[MOONSIGN, OTHER_MOONSIGN]), 2.0);
+        assert_eq!(level(&[MOONSIGN, OTHER_MOONSIGN, THIRD_MOONSIGN]), 2.0);
     }
 }

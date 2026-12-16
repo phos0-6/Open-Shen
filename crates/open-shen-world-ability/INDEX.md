@@ -198,7 +198,9 @@ authorities read.
   `is_ignore_auth`, nor for the scene entity), then dispatched when `is_ignore_auth` or
   `can_handle`: to `exec` with a `local_id`, else to `meta`.
 - `src/lib.rs`: Module list, re-exports, `PLUGIN` (with world-combat's; grants sync before
-  `CombatSet::Recalc` and world-scene's `ResonanceResend`) and the `InfoHooks` it registers.
+  `CombatSet::Recalc` and world-scene's `ResonanceResend`) and the `InfoHooks` it registers; on
+  each team update the team entity's `SGV_HexenzirkelLevel` and `SGV_MoonPhaseLevel`
+  (`set_hexerei_level`, `moonsign_level`: moon phase avatars by feature tag 2001, at most 2).
 - `src/modifier/mod.rs`: `AppliedModifier` (with `added_by`, the player whose invoke added it),
   `Modifiers` keyed by scope and id, `AbilityConfig` (the modifier id bound, official 2000 by
   default, and the `use_server_override_map` switch, off),

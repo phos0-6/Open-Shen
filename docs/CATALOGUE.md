@@ -1378,6 +1378,12 @@ Crates: player-core (`team/resonance.rs`, `team/counters.rs`, `team/talents.rs`)
   - [x] **In-game:** with two moon phase avatars in the team, enter a scene; the gate trace shows `TeamMoonPhaseChangeNotify` on 29960 with type 10000 and a non-zero level, never not-in-version, and the party's moonsign shows.
   - [x] **In-game:** with Venti and Klee (two Hexenzirkel topic avatars) in the team, enter a scene; the gate trace shows `TeamHexenzirkelChangeNotify` on 25838 with `hexenzirkel_level` 2 in its info, never not-in-version, and the party's Hexenzirkel indicator shows. Swap Klee out; the next notify carries 1.
   - [ ] **In-game:** in co-op, the host and guest each hold two moon phase avatars (and two Hexenzirkel avatars); the gate trace shows each player's notify and the party indicators show whether the real client counts only the player's own team or the other player's avatars too; the server counts the own team only.
+- [x] **ACC-396** On every team update each team entity holds the party's moonsign as the server global value `SGV_MoonPhaseLevel`: 1 (Nascent Gleam) with one moon phase avatar in the active team, 2 (Ascendant Gleam) with two or more, else 0. Moonsign abilities the client runs read it, such as the crit rate of Night of the Sky's Unveiling (`Relic_6.0_Carry`) and the team Elemental Mastery of Silken Moon's Serenade (`Relic_6.0_Support`).
+  - crates: world-ability (`lib.rs`)
+  - unit-tested: world-ability `the_moonsign_level_counts_moonsign_avatars_up_to_ascendant_gleam`
+  - see also: ACC-191
+  - [x] **In-game:** with Zibai wearing four Night of the Sky's Unveiling pieces beside Columbina (two moon phase avatars), trigger a Lunar reaction with Zibai and open her attributes page within 4 s; CRIT Rate shows 30% higher. With Zibai the only moon phase avatar (Xingqiu, Chongyun, Heizou) it shows 15% higher, and swapping Columbina back in without a relog brings back 30% (seen by the human 2026-12-16).
+  - [x] **In-game:** with Aino wearing four Silken Moon's Serenade pieces, deal elemental damage with her and open another party member's attributes page; Elemental Mastery shows 60 higher with one moon phase avatar and 120 with two (seen by the human 2026-12-16).
 
 ### 1.35 Waypoints, areas, world scenes and forces
 Crates: player-core (`scene_progress/mod.rs`), game (seam `scene/mod.rs`, `facts.rs`, console `unlockmap`). Plans: 057, 032, 034. Milestones: M4, M5.
