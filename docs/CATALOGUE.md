@@ -1659,9 +1659,9 @@ Crates: game (`commands/`). Plans: 034, 035, 064. Milestones: M2, M4, M8.
   - unit-tested: player-core `the_level_takes_the_lowest_ascension_that_reaches_it_and_the_rank_counts_from_one`, `a_level_or_rank_past_the_rows_or_an_item_that_is_no_weapon_is_refused`; game `a_weapon_level_on_an_item_that_is_no_weapon_is_refused_before_the_grant`
   - [ ] **In-game:** run `give @s 11509 lv90 r5`; the bag shows the weapon at level 90/90, refinement 5, and its stat and passive match a fully raised copy. Then `give @s 11509 lv80`; it shows 80/80 at refinement 1.
   - [ ] **In-game:** run `give @s 202 1000 lv20`; the reply refuses it as not a weapon and the Mora count is unchanged. With the target offline, `give @<uid> 11509 lv90` is refused as offline.
-- [ ] **ACC-397** `give <player> weapons all <weapon_level> <weapon_rank>` gives one of every named 3 to 5 star weapon in the pack (rows sharing a name once, by the lowest id) at that level and refinement, after one bag check for all of them; a weapon whose rows cannot take the level or rank is left out and named in the reply, and an offline target is refused.
+- [x] **ACC-397** `give <player> weapons all <weapon_level> <weapon_rank>` gives one of every named 3 to 5 star weapon in the pack (rows sharing a name once, by the lowest id) at that level and refinement, after one bag check for all of them; a weapon whose rows cannot take the level or rank is left out and named in the reply, and an offline target is refused.
   - unit-tested: game `every_weapon_keeps_named_three_to_five_stars_once_by_their_lowest_id`, `give_weapons_all_asks_for_every_weapon_at_a_level_and_rank`
-  - [ ] **In-game:** run `give @s weapons all 90 5`; the reply names how many weapons were given, the bag holds every 3, 4 and 5 star weapon at 90/90 and refinement 5, and no 1 or 2 star or unnamed test weapon appears.
+  - [x] **In-game:** run `give @s weapons all 90 5`; the reply names how many weapons were given, the bag holds every 3, 4 and 5 star weapon at 90/90 and refinement 5, and no 1 or 2 star or unnamed test weapon appears.
 
 ### 1.41 World and combat commands
 Crates: game (`commands/`), world-combat, world-scene, world-group. Plans: 034, 035, 046. Milestones: M2, M3, M5.

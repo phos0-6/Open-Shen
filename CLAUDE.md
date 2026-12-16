@@ -736,7 +736,7 @@ Kod değişmedi; yalnız bu not.
     bu yüzden 248 - 244 = 4).
   - İstenirse filtre daraltılabilir: en yüksek `unlock_max_level` < 90 olanları baştan atlamak ya
     da bu id'leri listeden çıkarmak. Kullanıcı şimdilik sorun görmedi.
-- ACC-397 kutusu işaretlenmedi: çantanın tamamı (90/90, r5, 1-2★ yok) ayrıca kontrol edilmedi.
+- Kullanıcı çantayı da kontrol etti (2026-12-16): sorun yok. ACC-397 işaretlendi, CHECKLIST'ten çıktı.
 
 ## Dokunduğumuz dosyalar (merge çakışma listesi)
 
