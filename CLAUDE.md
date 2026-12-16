@@ -679,6 +679,35 @@ Kod değişmedi; yalnız veri, `INDEX.md` satırı, CATALOGUE ACC-393 ve bu dosy
   yeni; ulti Sesshou Sakura'ları artık yok etmiyor; karakter değiştirince pasif açık kalıyor;
   Varka (sayfa + set kritiği) ve Gezgin sayfası bozulmadı; Wriothesley de çalışıyor.
 
+### 12. Disenchantment in Deep Shadow kritiği statlarda görünmüyor (HATA DEĞİL, 2026-12-16)
+
+Kod değişmedi; yalnız bu not.
+
+- **Şikâyet:** 4'lünün "Superconduct etkisindeki düşmana saldırıda o saldırının kritik oranı
+  +%16" kısmı stat ekranına yansımıyor. Kullanıcı bunu stat ekranından anladı.
+- **Sonuç:** Kritik vuruş anında istemcide hesaplanıyor, karaktere kalıcı modifier eklenmiyor;
+  resmî oyunda da stat ekranında görünmez (Blizzard Strayer ile aynı, madde 9). Superconduct
+  hasarı +%80 de görünmez.
+- **Set iç adı:** `Relic_6.6_Superconductor`, tek modifier'ı `UNIQUE_Relic_Superconductor_Handler`
+  (özellikleri `Actor_ElemReactSConductDelta`, `Actor_ElemReactStarSConductElectricDelta`,
+  `Actor_ElemReactStarSConductIceDelta`; sunucu bunları tanımıyor, hasarı istemci hesaplıyor).
+  Heart of the Furnace = `Relic_7.0_StarSupport_4`.
+- **Teşhis (madde 9'daki geçici log, `disenchantment-diag.patch`, sonra geri alındı):**
+  `modifier_change`'de config/modifier adında `relic`, `superconduct`, `stellar`, `polestar`,
+  `critical` geçen her modifier loglandı. Set modifier'ı girişte ve sahaya dönüşte ekleniyor,
+  hiç `failed:` satırı yok (sunucu reddetmiyor), setten kritik modifier'ı hiç gelmiyor.
+- **Stellar-Conduct notu:** Takımda Stellar tetikleyici varsa düşmana normal Superconduct yerine
+  `TeamAbility_StarSuperconductor.StarSuperconductor_Debuff` (`Actor_PhysicalSubHurtDelta` -0.4)
+  ve `StarSuperconductor_Flag_Handler` ekleniyor. Setin bunu "Superconduct etkisinde" sayıp
+  saymadığı config'le doğrulanmadı (`ConfigAbility_Relic*.json` içindeki set bloğu ve
+  `TeamAbility_StarSuperconductor` bloğu bakılacak yer). Buildler seti Stellar-Conduct
+  karakterlerine önerdiği için sayıyor olmalı.
+- **Doğrulama testi (yapılmadı):** alt statında kritik olmayan, düşük kritikli bir buildle
+  Stellar-Conduct/Superconduct etkisindeki düşmana 20-30 vuruş; kritik sıklığı stat ekranındaki
+  orandan ~%16 fazlaysa çalışıyor. Artmıyorsa yukarıdaki config bloklarına bak.
+- **Ders:** Bir set "statlarda görünmüyor" diye gelirse önce efektin kalıcı buff mı yoksa vuruş anı
+  koşulu mu olduğuna bak; vuruş anı efektleri hiçbir zaman stat ekranında çıkmaz.
+
 ## Dokunduğumuz dosyalar (merge çakışma listesi)
 
 - `CLAUDE.md`
@@ -776,3 +805,6 @@ Yeni satırı en alta ekle: `YYYY-MM-DD: ne yapıldı (commit)`.
 - 2026-12-16: Witch's Revelation pasifleri (madde 11): depot özel açılışları
   `special_proud_skill_list`'e (`special_passives`). Kullanıcı oyunda doğruladı (Yae, Wriothesley).
   Commit'ler: `fix(player-core)`, `docs` (bu dosya).
+- 2026-12-16: Disenchantment in Deep Shadow kritiğinin statlarda görünmemesi incelendi (madde 12):
+  vuruş anı efekti, hata değil. Kod değişmedi; Stellar-Conduct'ın koşulu sayıp saymadığı ve
+  oyun içi kritik sıklığı testi açık.
