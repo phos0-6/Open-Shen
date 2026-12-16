@@ -738,6 +738,39 @@ Kod değişmedi; yalnız bu not.
     da bu id'leri listeden çıkarmak. Kullanıcı şimdilik sorun görmedi.
 - Kullanıcı çantayı da kontrol etti (2026-12-16): sorun yok. ACC-397 işaretlendi, CHECKLIST'ten çıktı.
 
+### 14. Perpetual Mechanical Array'in mekaları kayboluyordu (ÇALIŞIYOR, 2026-12-17)
+
+- **Şikâyet:** Abyss 12-3 ikinci yarıdaki Perpetual Mechanical Array belli bir canın altında
+  bağışık olup 4 meka (drone) çağırıyor; işaretli olan kesilince bağışıklık bozuluyor ve defansı
+  düşüyor. Sunucumuzda mekalar birkaç saniye görünüp yok oluyordu ve vurulamıyordu.
+- **Teşhis (geçici log patch'leri `summon-diag.patch`, `summon-diag2.patch`, sonra geri
+  alındı):** `Summon` action'ı, çağrılan/çağıran monster ölümleri (sebebiyle), sahne dışı
+  monster'lar ve monster `SceneEntityDisappearNotify`'ları `SUMMON-DIAG` önekiyle loglandı.
+  Sonuç: boss (`ConfigMonster_Apparatus_Perpetual.json`) 4 tag'i (`24020102`, `24020203`,
+  `24020302`, `24020402`) çağırmaya çalışıyor, sunucu dördünü de reddediyordu (`summon refused`).
+  Mekaları yalnız istemci bir an gösteriyordu; sunucuda var olmadıkları için vurulamıyorlardı.
+  Aynı logda Gecko (`26302103`, `"maxNum": 3`) 3 çağırma yaptı, onlar ~10 sn sonra kendi
+  `KillSelf`'leriyle öldü; bu normal, ilgisiz.
+- **Sebep:** Perpetual'ın 8 `summonTags` satırının (Drone/Flora/Insecta/Nettler, Normal ve
+  Enhanced) hiçbirinde `maxNum` yok. `SummonTag.max_num` 0 okunuyordu ve `has_room` bunu
+  "en fazla 0" sayıyordu.
+- **Düzeltme:** `world-gadget/src/monster/summon.rs` `has_room`: `max == 0` sınırsız (aynı
+  crate'teki balık havuzlarının "0 = sınırsız" kuralı gibi). Listede olmayan tag yine reddedilir.
+  Bu yorum çıkarım; resmî sunucunun kodu görülmedi. Test
+  `a_tag_without_a_max_num_summons_without_a_cap`; `resources` `SummonTag` açıklaması, INDEX ve
+  CATALOGUE WLD-265.
+- **Oyunda doğrulandı (WLD-265):** mekalar kalıyor ve hasar alıyor; işaretli olanı kesince
+  bağışıklık bozuluyor ve defans düşüyor.
+- **Denenmedi:** ölen mekaların bir sonraki bağışık fazda yeniden çağrılması (WLD-265'te
+  işaretsiz kontrol). Kullanıcı çalışacağını varsayıyor: sınır yok ve ölen meka slotunu
+  `on_summon_died` ile boşaltıyor. Sorun çıkarsa ilk bakılacak yer bu.
+- **Testler:** `cargo test -p open-shen-world-gadget summon` ve
+  `cargo test -p open-shen-resources summon_tags` sonucu bildirilmedi; clippy ve tam kapı
+  çalıştırılmadı.
+- **Ders:** "Çağrılan şey görünüp kayboluyor, vurulamıyor" = sunucu muhtemelen hiç doğurmadı;
+  istemci tahmini kopyayı bırakıyor. Önce `Summon`'ın sunucuda reddedilip reddedilmediğine bak.
+  7.2 config'lerinde eksik alanlar (`maxNum` gibi) 0 okunur; 0'ın anlamını kontrol et.
+
 ## Dokunduğumuz dosyalar (merge çakışma listesi)
 
 - `CLAUDE.md`
@@ -767,6 +800,9 @@ Kod değişmedi; yalnız bu not.
   `crates/open-shen-world-ability/INDEX.md`, `docs/CATALOGUE.md` ACC-396 (9. madde)
 - `give.rs`, `admin/exec.rs`, `admin.proto`, `schema.lock`, `router.rs`, `COMMANDS.md`,
   `CATALOGUE.md` ACC-397, `CHECKLIST.md` (13. madde)
+- `crates/open-shen-world-gadget/src/monster/summon.rs` (`has_room`, test),
+  `crates/open-shen-world-gadget/INDEX.md`, `crates/open-shen-resources/src/binout/entity/mod.rs`
+  (`SummonTag` açıklaması), `docs/CATALOGUE.md` WLD-265 (14. madde)
 
 ## Açık işler / sıradaki adımlar
 
@@ -808,6 +844,8 @@ Kod değişmedi; yalnız bu not.
   `fix(world-gadget)`, `fix(player-core)`, `feat(player-core)` ve `feat(world-ability)`.
 - Abyss kat atlama "Ödülleri Al" takılması (10. madde): bir sonraki sezon sıfırlamasında
   `log_packets` ile düğmenin 7.2 cmd id'sini yakala, sonra `TakeTowerSkipRewardReq` handler'ı.
+- Perpetual Mechanical Array (14. madde): ölen mekaların sonraki fazda yeniden çağrıldığını oyunda
+  dene (WLD-265'in işaretsiz kontrolü); `summon` / `summon_tags` testlerinin çıktısını gör.
 
 ## Değişiklik günlüğü
 
@@ -843,3 +881,6 @@ Yeni satırı en alta ekle: `YYYY-MM-DD: ne yapıldı (commit)`.
 - 2026-12-16: `give <player> weapons all <level> <rank>` (madde 13): bütün 3-5 yıldızlı silahlar.
   Kullanıcı derledi, testler geçti; oyunda 244/248 silah verildi, atlananlar madde 13'te.
   Commit'ler: `feat(game)` komut, `docs` (bu dosya).
+- 2026-12-17: Perpetual Mechanical Array'in mekaları (madde 14): `maxNum`'suz summon tag'i
+  sınırsız sayılıyor. Kullanıcı oyunda doğruladı (mekalar kalıyor, işaretli meka bağışıklığı
+  bozuyor); yeniden çağırma denenmedi. Commit'ler: `fix(world-gadget)`, `docs` (bu dosya).
