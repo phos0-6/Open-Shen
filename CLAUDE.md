@@ -617,6 +617,39 @@ Kod değişmedi; yalnız veri, `INDEX.md` satırı, CATALOGUE ACC-393 ve bu dosy
   `cargo clippy -p open-shen-world-ability --all-targets -- -D warnings` temiz. Tam workspace kapısı
   çalıştırılmadı.
 
+### 10. Abyss kat atlama ekranında "Ödülleri Al" tepki vermiyor (AÇIK, 2026-12-16)
+
+- **Belirti:** Yeni sezonda Abyss'e ilk girişte "Hiçlik Ayı Kulesi - Özet" ekranı geldi
+  (geçen sezon: 12. kat 3. oda, 36 yıldız; "Bu sezon 9. ve 10. Katı atlayıp ödüllerini
+  alabilirsin"). "Ödülleri Al"a basınca hiçbir şey olmadı, istemci bu ekranda takıldı.
+  Relog sonrası ekran bir daha gelmedi, Abyss doğrudan açıldı.
+- **Muhtemel sebep (doğrulanmadı):** `feature-tower/src/record/skip.rs`
+  (`try_skip_floor_and_grant_reward`) ilk `TowerAllDataReq` (`is_interact`) cevabında 9. ve 10.
+  katı 3 yıldızla dolduruyor, ödülleri **hemen** veriyor ve `skip_floor_state = HAS_REWARD`
+  gönderiyor. 7.2 istemcisi `HAS_REWARD`'u "alınacak ödül var" diye okuyup bu ekranı açıyor,
+  düğme de ayrı bir istek gönderiyor (base adı `TakeTowerSkipRewardReq`, base cmd 2323/2324).
+  Sunucuda handler yok; `docs/agents/062_FEATURE_ACTIVITY.md` bu mesajın 7.2 cmd id'si
+  bilinmediği için bırakıldığını yazıyor. İstek gate'te "unknown cmd" ya da oyunda
+  "no handler for" olarak düşüyor (ikisi de `debug!`), cevap gelmeyince istemci bekliyor.
+  Destekleyen not: `docs/agents/009_PROTO_V72.md` "Spiral Abyss floor skip": resmî 7.2 cevapları
+  atlayan cevapta bile `skip_floor_granted_reward_item_map`'i boş gönderiyor, yani resmî akışta
+  ödül muhtemelen bu ayrı istekle veriliyor.
+- **Relog neden düzeltti:** ilk ziyaret kaydedildi (`summary.interacted`, `first_interact_done`),
+  sonraki cevaplar `TAKEN_REWARD` gönderiyor, istemci ekranı açmıyor. Ekran ayda bir, yeni
+  sezonun ilk girişinde çıkar.
+- **Karar (kullanıcı):** şimdilik beklenecek; bir sonraki Abyss sıfırlamasında log açıkken
+  düğmenin cmd id'si yakalanacak.
+- **Log yakalama:** config `[gate]` bölümüne `log_packets = true`; `.bat`'ta
+  `set RUST_LOG=info,open_shen_gate=debug,open_shen_game=debug,open_shen_feature_tower=debug`.
+  Düğmeye basınca `undecodable client packet` (cmd_id + hex), `dropped ... UnknownCmdId` ya da
+  `no handler for` satırını ara. İş bitince `log_packets`'i kapat (çok kalabalık).
+- **Çözüm seçenekleri:** (a) önerilen: 7.2 cmd id'sini bulup `TakeTowerSkipRewardReq` handler'ı
+  yazmak (ödüller orada verilir ve cevapta listelenir; ilk ziyaret yalnız yıldızları doldurur);
+  (b) hızlı: ilk ziyarette de `TAKEN_REWARD` göndermek (ekran hiç açılmaz, özet görünmez).
+  Beklemeden yeniden üretmek gerekirse: kayıttaki özeti "okunmadı" yapan, ilk ziyaret bayrağını
+  ve 9-10. kat kayıtlarını silen geçici bir test GM komutu (ödüller ikinci kez gelir).
+- Kontrol edilecek: 9. ve 10. katlar 3 yıldızlı mı, ödüller (Primogem) geldi mi / postada mı.
+
 ## Dokunduğumuz dosyalar (merge çakışma listesi)
 
 - `CLAUDE.md`
@@ -683,6 +716,8 @@ Kod değişmedi; yalnız veri, `INDEX.md` satırı, CATALOGUE ACC-393 ve bu dosy
   Ayrıntı ve yapılacaklar: yukarıdaki "5–6 için doğrulama durumu" ve "sorun giderme rehberi".
 - Checkpoint commit'ini istenirse kurallara uygun commit'lere böl:
   `fix(world-gadget)`, `fix(player-core)`, `feat(player-core)` ve `feat(world-ability)`.
+- Abyss kat atlama "Ödülleri Al" takılması (10. madde): bir sonraki sezon sıfırlamasında
+  `log_packets` ile düğmenin 7.2 cmd id'sini yakala, sonra `TakeTowerSkipRewardReq` handler'ı.
 
 ## Değişiklik günlüğü
 
@@ -707,3 +742,5 @@ Yeni satırı en alta ekle: `YYYY-MM-DD: ne yapıldı (commit)`.
 - 2026-12-16: Moonsign seviyesi `SGV_MoonPhaseLevel` (madde 9): Night of the Sky's Unveiling
   kriti ve Silken Moon EM'si artık Moonsign seviyesine göre geliyor. Blizzard Strayer'ın statlarda
   görünmemesi normal. Kullanıcı oyunda doğruladı (ACC-396). Commit bekliyor: `fix(world-ability)`.
+- 2026-12-16: Abyss kat atlama ekranında "Ödülleri Al" takılması kaydedildi (madde 10, açık):
+  muhtemelen `TakeTowerSkipRewardReq` handler'ı yok; kullanıcı bekleme kararı verdi, kod değişmedi.
