@@ -456,7 +456,6 @@ Setup batches first, then the rest by sub-area.
 - [ ] **ACC 1.20** Obtaining characters (1 test): ACC-126
 - [ ] **ACC 1.21** Character level, ascension and levels 95 to 100 (1 test): ACC-307
 - [ ] **ACC 1.22** Talents and constellations (1 test): ACC-137, ACC-138
-- [ ] **ACC 1.23** Equipping weapons and artifacts (2 tests): ACC-393
 - [ ] **ACC 1.24** Character stats and the character screen (4 tests): ACC-146, ACC-296
 - [ ] **ACC 1.26** Outfits, gliders, weapon skins and trace effects (4 tests): ACC-156, ACC-158, ACC-265, ACC-285
 - [ ] **ACC 1.27** Friendship (1 test): ACC-160, ACC-336

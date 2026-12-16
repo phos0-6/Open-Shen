@@ -221,14 +221,15 @@ komutu). Kullanıcı Windows'ta derledi ve oyunda Varka ile denedi: liste geldi,
 - Kullanım: `build <player> <avatar>` build adlarını listeler (ör. `build @s arlecchino` ->
   `Builds of Arlecchino: dps.`); `build <player> <avatar> <build>` buildi verir ve giydirir.
   `target` ile hedef hatırlanıyorsa `<player>` yazılmaz: `build arlecchino dps`.
-- Veri: `src/open-shen-game/src/commands/player/build/builds.toml`. foxievi'nin 7.2 belgesinden
-  (`GI_Artifacts_7_2.docx`) üretildi: 123 karakter, 176 build, her build 5 artifact. Silah satırları
-  alınmadı. Satır biçimi `/give` ile aynı (`<item> lv<level> <main prop> <affix>[,<roll>]...`), yeni
-  build eklemek için belgeden satırı yapıştırmak yeter. Karakterler avatar satırının ikon adıyla
-  (`UI_AvatarIcon_` sonrası) eşleşir: `Qin`=Jean, `Shougun`=Raiden, `PlayerBoy`/`PlayerGirl`=Gezgin
-  (build adı element: `anemo`, `geo`, ..., `cryo-swirl`, `cryo-conduct`).
-  - Doğrulanmamış ikon adları (tahmin = İngilizce ad): Alyosha, Mitya, Odette, Sandrone, Valeriy,
-    Vesna, Vodyanitsa. Liste boş dönerse `avatars` alanını pack'teki ikon adıyla düzelt.
+- Veri: `src/open-shen-game/src/commands/player/build/builds.toml`. İlk sürüm foxievi'nin 7.2
+  belgesindendi (123 karakter, 176 build); 2026-12-16'da baştan araştırılıp yeniden üretildi:
+  123 karakter, 456 build (bkz. madde 8). Satır biçimi `/give` ile aynı
+  (`<item> lv<level> <main prop> <affix>[,<roll>]...`, `lv` ikinci kelime olmak zorunda).
+  Karakterler avatar satırının ikon adıyla (`UI_AvatarIcon_` sonrası) eşleşir: `Qin`=Jean,
+  `Shougun`=Raiden, `MarionetteNew`=Sandrone, `PlayerBoy`/`PlayerGirl`=Gezgin (build adı element:
+  `anemo`, `geo`, ..., `cryo-swirl`, `cryo-conduct`, `cryo-tenacity`). Bütün ikon adları pack'in
+  `AvatarExcelConfigData`'sıyla doğrulandı.
+  - Ad araması tam ad ister: `build @s "Kamisato Ayaka" dps` ya da id (`10000002`); `ayaka` tutmaz.
 - Davranış: kontroller önce (artifact satırı var mı, iki parça aynı slotta mı, çanta alır mı),
   sonra her parça `grant` + `gm_set_rolls` + `check_wear`/`wear`. Eski artifact'ler çantaya döner,
   buildin boş bıraktığı slot çıkarılır, 5 slot için `AvatarEquipChangeNotify` gider. Her çalıştırma
@@ -543,6 +544,41 @@ bu dosya güncellendi. Kullanıcı derleyip oyunda tekrar doğruladı.
 - Patch'ler artımlı hazırlandı: geçici `GIT_INDEX_FILE` ile HEAD + önceki patch'ler
   `git apply --cached`, sonra `git diff`; her patch `git apply --check` ile doğrulandı.
 
+### 8. Artifact build veritabanı baştan yazıldı (`builds.toml`, 2026-12-16)
+
+Kod değişmedi; yalnız veri, `INDEX.md` satırı, CATALOGUE ACC-393 ve bu dosya.
+
+- Sonuç: 123 karakter, 456 build (orijinal 176). Orijinal adların 172'si korundu ve yenilendi;
+  4'ü kaldırıldı: Candace `bloom`/`dps`, Ifa `dps`, Lan Yan `driver` (hiçbir kaynakta karşılığı yok).
+  284 build eklendi. Karakter başına 2-9 build.
+- Her parça oyunda düşebilecek gibi: 4 alt stat, hiçbiri ana statla aynı değil, +20'de 9 roll
+  (4★ Instructor/The Exile +16'da 8), tek alt statta en fazla 6 roll, alt statlar en yüksek kademe
+  (`5010G4`). Eski dosyada 512 böyle hata vardı (ana statı tekrarlayan alt stat, 10-13 roll, 5-6 alt stat).
+- Kaynaklar: Icy Veins'in 7.2 karakter sayfaları (birincil), açılmayanlar için KQM; 7.x setleri
+  (Heart of the Furnace, Scarlet Proof, Disenchantment, Night of the Sky's Unveiling, Silken,
+  Aubade, A Day Carved, Celestial Gift) ve Stellar/Lunar mekanikleri araştırıldı.
+- ID kuralı (kullanıcı onayladı): önce pack'te var mı (ve +20 5★ mı); pack'te olanlar çakışırsa
+  JSON (`builds(1).json`, Grasscutter topluluğu) kazanır, foxievi'nin "Artifact Set Commands"
+  belgesi sonra; Open-Shen'de oyunda doğrulanmış ID'ye dokunulmaz (A Day Carved `445x4`, Varka).
+  Bir set ve slot için iki geçerli aile var: normal satır (`71544`, alt stat deposu 501) ve özel
+  `23xxx`/`24xxx` satırı (`23454`); ikisi de aynı set. 129 çakışma kaydedildi (122 JSON, 5 doğrulanmış,
+  2 toml). Elenenler: `57354` (3★, eski Sucrose build'i), `23737`/`23740` (Reverie'nin 4★ satırları),
+  `23514` (gizli 5★ Instructor satırı; JSON onu yanlışlıkla Deepwood yerine yazmış).
+- Ana stat ID'leri: çiçek 10001, tüy 10003; diğerleri JSON ailesi (10002/10004/15006/10007/10008,
+  30960 CR, 30950 CD, 30940 iyileştirme, 15008-15015 element). Hepsi pack'te.
+- Oyunda doğrulandı (2026-12-16, ara patch): `2345x` Blizzard parçaları 4'lü bonusla, `2382x`
+  Celestial Gift, 4★ Instructor +16'da duruyor, Sandrone listeleniyor. Tam patch de oyunda denendi
+  ve çalıştı: Arlecchino'nun 6 build'i listeleniyor, `dps` giyiliyor; Eula `pale-bloodstained` iki
+  2'li bonusu gösteriyor; Gezgin `anemo` giyiliyor; her parça +20 ve 4 alt statlı. ACC-393'ün bütün
+  kontrolleri işaretli, CHECKLIST satırı silindi. `cargo test -p open-shen-game build` çıktısı
+  bildirilmedi.
+- Araçlar ve notlar depoda değil, kullanıcıya zip olarak verildi (`buildwork`): `scripts/pack.py`
+  (pack tabloları), `ids.py` (set/slot başına ID seçimi, `out/conflicts.tsv`), `gen.py` (spec ->
+  TOML, roll dağıtımı), `validate.py` (parser + pack kontrolleri), `summary.py`; `specs/*.py`
+  (build tanımları), `research/batch01-08.md` (her build'in gerekçesi). Yeni build eklemek:
+  spec'e `Build(...)` satırı ekle, `gen.py` ile üret, `validate.py` ile kontrol et. Pack tabloları
+  `pack/7.2/ExcelBinOutput`'tan alınır (Reliquary*, AvatarExcelConfigData).
+
 ## Dokunduğumuz dosyalar (merge çakışma listesi)
 
 - `CLAUDE.md`
@@ -596,9 +632,11 @@ bu dosya güncellendi. Kullanıcı derleyip oyunda tekrar doğruladı.
     `--exclude open-shen-client` ile çalıştırılmalı, henüz sonucu yok. `gm_rewrite` test
     modülünden sonra durduğu için `items_after_test_module` uyarısı bekleniyor.
   - `cargo test --workspace` henüz çalıştırılmadı.
-- `build`: Arlecchino, Gezgin ve 5 alt statlı Mizuki oyun içi kontrolleri (ACC-393) açık.
-  Doğrulanmamış ikon adlı 7 karakteri (Alyosha, Mitya, Odette, Sandrone, Valeriy, Vesna,
-  Vodyanitsa) oyunda dene.
+- `build`: oyun içi kontroller tamam (ACC-393). Açık kalanlar: `cargo test -p open-shen-game build`
+  çıktısını gör; Keqing'in Icy Veins sayfası eski (Night build'i foxievi'den), Barbara, Collei,
+  Ningguang, Razor, Tartaglia ve Gezgin'in Cryo dışı elementleri KQM/genel bilgiye dayanıyor;
+  bunlar güncel bir kaynakla tekrar gözden geçirilebilir. İsteğe bağlı: ad aramasına kısa adlar
+  (`ayaka`, `raiden`) eklemek, bu bir kod değişikliği.
 - `skill` ve `give lv/r`: testlerin çoğu çalıştırılmadı, oyun içi kontroller işaretlenmedi.
   Ayrıntı ve yapılacaklar: yukarıdaki "5–6 için doğrulama durumu" ve "sorun giderme rehberi".
 - Checkpoint commit'ini istenirse kurallara uygun commit'lere böl:
@@ -621,3 +659,6 @@ Yeni satırı en alta ekle: `YYYY-MM-DD: ne yapıldı (commit)`.
 - 2026-12-15: Cadılık pasifleri ve cadılık setlerinin görev şartlı etkisi (7. madde):
   `Hexenzirkel` koşullu talent satırları, `special_proud_skill_list` (AvatarInfo, SceneAvatarInfo,
   AvatarSkillDepotChangeNotify). Kullanıcı Windows'ta derledi ve oyunda doğruladı.
+- 2026-12-16: `builds.toml` baştan araştırılıp üretildi (madde 8): 123 karakter, 456 build, ID'ler
+  pack'le doğrulandı, Sandrone ikonu `MarionetteNew`. Ara patch ve tam patch oyunda denendi,
+  kullanıcı doğruladı. Commit'ler: `feat(game)` builds.toml, `docs` (bu dosya, CATALOGUE, CHECKLIST).
