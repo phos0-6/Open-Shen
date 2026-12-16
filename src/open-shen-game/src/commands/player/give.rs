@@ -24,12 +24,18 @@ pub(in crate::commands) fn give() -> CommandDef<Handler> {
     let rank = param("r", "rank", ArgType::int(1, MAX_WEAPON_RANK))
         .summary("A weapon's refinement rank, 1 to 5; the target must be online.");
 
+    let every_weapon = literal("weapons").then(literal("all").then(
+        arg("weapon_level", ArgType::int(1, MAX_WEAPON_LEVEL)).then(
+            arg("weapon_rank", ArgType::int(1, MAX_WEAPON_RANK)).runs(Handler::Op(all_weapons_op)),
+        ),
+    ));
+
     command("give", "command.give")
         .alias("g")
         .summary("Give an item to a player.")
         .target(TargetRule::Player)
         .then(
-            player().then(
+            player().then(every_weapon).then(
                 arg("item", ArgType::lookup(LookupKey::Item))
                     .optional(arg("count", ArgType::int(1, MAX_COUNT)))
                     .param(level)
@@ -91,6 +97,16 @@ fn give_op(args: &Args) -> Result<AdminOp, Failure> {
         items: vec![line.into()],
         weapon_level: args.u32_or("level", 0)?,
         weapon_rank: args.u32_or("rank", 0)?,
+        ..GrantItemsOp::default()
+    })))
+}
+
+/// One of every 3 to 5 star weapon, picked on the game from its pack.
+fn all_weapons_op(args: &Args) -> Result<AdminOp, Failure> {
+    Ok(stock_op(admin_op::Op::GrantItems(GrantItemsOp {
+        weapon_level: args.u32("weapon_level")?,
+        weapon_rank: args.u32("weapon_rank")?,
+        all_weapons: true,
         ..GrantItemsOp::default()
     })))
 }
@@ -219,6 +235,25 @@ mod tests {
         assert_eq!(made("give @s 11509"), (0, 0));
         assert!(refused(give(), "give @s 11509 r6").starts_with("Error: "));
         assert!(refused(give(), "give @s 11509 lv0").starts_with("Error: "));
+    }
+
+    #[test]
+    fn give_weapons_all_asks_for_every_weapon_at_a_level_and_rank() {
+        let made = |line| match op(give(), line) {
+            admin_op::Op::GrantItems(grant) => (
+                grant.all_weapons,
+                grant.items.len(),
+                grant.weapon_level,
+                grant.weapon_rank,
+            ),
+            other => panic!("{line} built {other:?}"),
+        };
+
+        assert_eq!(made("give @s weapons all 90 5"), (true, 0, 90, 5));
+        assert_eq!(made("give @s 11509"), (false, 1, 0, 0));
+        assert!(refused(give(), "give @s weapons all 90").starts_with("Error: "));
+        assert!(refused(give(), "give @s weapons all 90 6").starts_with("Error: "));
+        assert!(refused(give(), "give @s weapons all 0 1").starts_with("Error: "));
     }
 
     #[test]

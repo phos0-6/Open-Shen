@@ -1,6 +1,6 @@
 //! `exec`: one admin op on a player entity, handed to the crate that owns it.
 
-use std::collections::{HashMap, VecDeque};
+use std::collections::{HashMap, HashSet, VecDeque};
 use std::fmt::{self, Display};
 use std::time::Duration;
 
@@ -28,7 +28,7 @@ use open_shen_player_quest::{
 use open_shen_proto::game::{
     ActionReasonType, GadgetBornType, MonsterBornType, Retcode as ProtoRetcode, VisionType,
 };
-use open_shen_resources::Lang;
+use open_shen_resources::{Lang, NameKind};
 use open_shen_transport::admin::{
     AdminError, AdminOp, CustomOp, GodmodeOp, GrantItemsOp, GrantProductOp, QuestAction,
     QuestContentList, QuestOp, QuestStepState, SetPropOp, SpawnKind, SpawnOp, TeleportOp,
@@ -209,6 +209,10 @@ fn give(
     op: &GrantItemsOp,
     locale: Locale,
 ) -> Result<Vec<Text>, ExecError> {
+    if op.all_weapons {
+        return give_every_weapon(world, player, op.weapon_level, op.weapon_rank);
+    }
+
     let items: Vec<ItemCount> = op.items.iter().cloned().map(ItemCount::from).collect();
     let weapons = weapon_inits(world, op, &items)?;
     check_grant(world, player, &items, GM_REASON)
@@ -228,6 +232,79 @@ fn give(
         .unwrap_or_default();
 
     Ok(gave(&items, &lost, uid, locale))
+}
+
+/// One of every 3 to 5 star weapon at `level` and `rank`, the bag check first.
+///
+/// A weapon whose rows can't take the level or rank is left out and named in the reply.
+fn give_every_weapon(
+    world: &mut World,
+    player: Entity,
+    level: u32,
+    rank: u32,
+) -> Result<Vec<Text>, ExecError> {
+    let data = world.resource::<GameData>().0.clone();
+    let rows = data
+        .weapon()
+        .weapons
+        .iter()
+        .map(|row| (row.id, row.rank_level));
+    let names = data.names();
+    let picked = every_weapon(rows, |id| names.name(NameKind::Item, Lang::En, id.0));
+
+    let mut items = Vec::with_capacity(picked.len());
+    let mut inits = Vec::with_capacity(picked.len());
+    let mut skipped = Vec::new();
+    for item in picked {
+        match gm_weapon_init(&data, item, Some(level), Some(rank)) {
+            Ok(init) => {
+                items.push(ItemCount { item, count: 1 });
+                inits.push(init);
+            }
+            Err(error) => skipped.push(weapon_refusal(item, &error)),
+        }
+    }
+
+    if items.is_empty() {
+        return Err(ExecError::Custom(format!(
+            "No weapon takes level {level} and rank {rank}."
+        )));
+    }
+
+    check_grant(world, player, &items, GM_REASON)
+        .map_err(|retcode| ExecError::Rejected(Retcode(retcode.0)))?;
+    grant_weapons(world, player, &items, &inits);
+
+    let uid = world
+        .get::<PlayerUid>(player)
+        .map(|uid| uid.0)
+        .unwrap_or_default();
+    let mut lines = vec![Text::new().plain(format!(
+        "Gave {} weapons at level {level} and rank {rank} to player {uid}.",
+        items.len()
+    ))];
+    lines.extend(skipped.into_iter().map(|line| Text::new().plain(line)));
+
+    Ok(lines)
+}
+
+/// Each named 3 to 5 star weapon once, by id: rows sharing a name keep the lowest id.
+fn every_weapon<'a>(
+    rows: impl Iterator<Item = (ItemId, u32)>,
+    name: impl Fn(ItemId) -> Option<&'a str>,
+) -> Vec<ItemId> {
+    const STARS: std::ops::RangeInclusive<u32> = 3..=5;
+
+    let mut weapons: Vec<ItemId> = rows
+        .filter(|(_, stars)| STARS.contains(stars))
+        .map(|(id, _)| id)
+        .collect();
+    weapons.sort_unstable_by_key(|id| id.0);
+
+    let mut seen = HashSet::new();
+    weapons.retain(|id| name(*id).is_some_and(|name| seen.insert(name)));
+
+    weapons
 }
 
 /// One init per line, `None` when the op sets neither a weapon level nor a rank.
@@ -1345,6 +1422,31 @@ mod tests {
         assert_eq!(ran, Err(ExecError::Rejected(Retcode::FAIL)));
         let count = open_shen_player_core::item::count(&world, player, ItemId(999_999));
         assert_eq!(count, 0);
+    }
+
+    #[test]
+    fn every_weapon_keeps_named_three_to_five_stars_once_by_their_lowest_id() {
+        let rows = [
+            (ItemId(11509), 5),
+            (ItemId(11101), 1),
+            (ItemId(11201), 2),
+            (ItemId(11301), 3),
+            (ItemId(11422), 4),
+            (ItemId(11420), 4),
+            (ItemId(19999), 4),
+        ];
+        let name = |id: ItemId| match id.0 {
+            11509 => Some("Mistsplitter Reforged"),
+            11101 => Some("Dull Blade"),
+            11201 => Some("Silver Sword"),
+            11301 => Some("Cool Steel"),
+            11420 | 11422 => Some("Prized Isshin Blade"),
+            _ => None,
+        };
+
+        let picked = every_weapon(rows.into_iter(), name);
+
+        assert_eq!(picked, [11301, 11420, 11509].map(ItemId));
     }
 
     #[test]

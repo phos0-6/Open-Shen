@@ -22,6 +22,7 @@ message GrantItemsOp {
   repeated open_shen.common.ItemCount items = 1;
   uint32 weapon_level = 2; // 0: a new weapon's level
   uint32 weapon_rank = 3; // refinement as players count it, 1 to 5; 0: a new weapon's
+  bool all_weapons = 4; // one of every 3 to 5 star weapon in the game's pack; items unread
 }
 
 // scene_id 0: the current scene; born: the scene's born point, x, y and z unread

@@ -612,6 +612,7 @@ message GrantItemsOp
   field 1 items open_shen.common.ItemCount repeated
   field 2 weapon_level uint32 implicit
   field 3 weapon_rank uint32 implicit
+  field 4 all_weapons bool implicit
 message GrantProductOp
   field 1 kind ProductKind implicit
   field 2 config_id uint32 implicit
