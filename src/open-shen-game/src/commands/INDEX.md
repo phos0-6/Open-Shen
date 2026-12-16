@@ -86,8 +86,8 @@ lookup their arguments resolve through, the dispatcher every frontend awaits (`C
   and gadgets but bullets and carried equipment for `spawn`.
 - `mod.rs`: `stock_commands`, the commands no plugin gates, in name order; the `Commands` world
   resource; `AccountCall`, `Executed` and `TargetChange` re-exported from the dispatcher.
-- `player/build/builds.toml`: The artifact builds by avatar icon name, from foxievi's 7.2 build
-  document: each build's short name, heading and five `/give`-style relic lines.
+- `player/build/builds.toml`: The artifact builds by avatar icon name, researched for 7.2 with ids
+  checked against the pack: each build's short name, heading and five `/give`-style relic lines.
 - `player/build/catalog.rs`: `Catalog`, `Character`, `Build` and `Relic` (a relic line's item,
   level, main prop and affix ids, one per roll), parsed from `builds.toml` on first use.
 - `player/build/mod.rs`: `build <player> <avatar> [build]`, a world command of the game's own:
