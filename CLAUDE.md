@@ -771,6 +771,55 @@ Kod değişmedi; yalnız bu not.
   istemci tahmini kopyayı bırakıyor. Önce `Summon`'ın sunucuda reddedilip reddedilmediğine bak.
   7.2 config'lerinde eksik alanlar (`maxNum` gibi) 0 okunur; 0'ın anlamını kontrol et.
 
+### 15. Gezgin'in elementi: `element <player> <element>` (ÇALIŞIYOR, 2026-12-17)
+
+- Kullanım: `element @s electro`. Seçenekler `anemo geo electro dendro hydro pyro cryo`
+  (`ElementType`: Wind, Rock, Electric, Grass, Water, Fire, Ice). İzin `command.element`
+  (`.others`).
+- Davranış: heykeldeki değişimin aynısı, sahne/bölge kontrolü olmadan. Oyuncunun sahip olduğu
+  `AVATAR_IDENTITY_MASTER` avatarı (Gezgin) bulunur, takımda olması gerekmez. Önce eski elementin
+  enerjisi sıfırlanır (`world-combat` `zero_energy`), sonra `change_element`
+  (`AvatarSkillDepotChangeNotify`, yetenekler, pasifler). Aynı element ya da pack'te depot'u olmayan
+  element reddedilir.
+- Dosyalar: `src/open-shen-game/src/commands/player/element.rs` (yeni, game komutu,
+  `Handler::World`; `zero_energy` world-combat'ta olduğu için player-core'a değil buraya),
+  `commands/player/mod.rs`, `commands/mod.rs` (`stock_commands`, `build` ile `give` arası),
+  game `commands/INDEX.md`; player-core `avatar/skill/depot.rs`: `traveler` ve
+  `check_avatar_element` (`check_change_element_to` artık bunu çağırıyor), `avatar/mod.rs`
+  re-export, `avatar/INDEX.md`. CATALOGUE ACC-398, `COMMANDS.md`.
+- Testler: game `every_listed_name_reads_as_its_element`, player-core
+  `the_traveler_is_the_owned_master_avatar_and_takes_an_element_off_the_field`.
+
+### 16. Takımyıldız sıfırlama: `talent reset <player> <active|team|all>` (ÇALIŞIYOR, 2026-12-17)
+
+- Kullanım: `talent reset @s team`. `active` = alandaki karakter, `team` = takım, `all` = sahip
+  olunan bütün karakterler (deneme karakterleri hariç; `skill` komutunun `targets`'ı). Kullanıcı
+  `<komut_adi> <kullanıcı> <alan>` biçimini istemişti; mevcut `talent unlock`'un yanına alt komut
+  olarak kondu. İzin `command.talent.reset` (`command_grants.rs` `split("command.talent",
+  &["reset", "unlock"])`).
+- Davranış: her depot'un (Gezgin'de her elementin) bütün takımyıldızları kilitlenir
+  (`reset_constellations`, `avatar/skill/mod.rs`: `DepotState.talents` boşaltılır,
+  `rebuild_talent`, `write_scene_info`, hiç notify yok). Eşyalar geri verilmez. En az biri
+  kilitlendiyse istemciye `ClientReconnectNotify` gider (`moderation.rs` `reconnect`, `relog` de
+  bunu kullanıyor); istemci tekrar giriş yapınca durumu doğru gösterir. Hiçbir şey açık değilse
+  reddedilir ve relog gönderilmez. Cevap: "Locked N constellations of M avatars ...".
+- Dosyalar: player-core `commands/avatar.rs` (`reset`, test), `commands/moderation.rs`
+  (`reconnect`), `commands/skill.rs` (`AVATARS`, `targets` artık `pub(super)`),
+  `avatar/skill/mod.rs` (`reset_constellations`, test), `avatar/mod.rs` re-export, `INDEX.md`'ler,
+  `open-shen-types/src/command_grants.rs`. CATALOGUE ACC-399, `COMMANDS.md`.
+- Testler: `talent_reset_locks_every_constellation_there_and_reconnects_the_client`,
+  `resetting_locks_the_constellations_of_every_depot_and_their_extra_levels`.
+
+### 15–16 için doğrulama
+
+- Kullanıcının Windows makinesinde (2026-12-17): patch uygulandı, derlendi, test komutları
+  (`traveler`, `reset`, `element`, `command_reference`) sorunsuz geçti (sayılar bildirilmedi).
+  clippy ve tam kapı çalıştırılmadı.
+- Oyunda doğrulandı (ACC-398, ACC-399, dört kontrol de işaretli): Gezgin alandayken `electro`
+  hemen geçiyor, enerji boş, tekrar yazınca reddediliyor; takım dışındayken `hydro` çalışıyor;
+  C6 karakterde `talent reset @s active` sonrası relog, takımyıldız yok, C3/C5 +3 düştü, diğerleri
+  etkilenmedi; `all` sonrası eşyayla açılan takımyıldız C1.
+
 ## Dokunduğumuz dosyalar (merge çakışma listesi)
 
 - `CLAUDE.md`
@@ -803,6 +852,12 @@ Kod değişmedi; yalnız bu not.
 - `crates/open-shen-world-gadget/src/monster/summon.rs` (`has_room`, test),
   `crates/open-shen-world-gadget/INDEX.md`, `crates/open-shen-resources/src/binout/entity/mod.rs`
   (`SummonTag` açıklaması), `docs/CATALOGUE.md` WLD-265 (14. madde)
+- `src/open-shen-game/src/commands/player/element.rs` (yeni), `commands/player/mod.rs`,
+  `commands/mod.rs`, game `commands/INDEX.md`, player-core `avatar/skill/depot.rs`,
+  `avatar/mod.rs`, `avatar/INDEX.md` (15. madde)
+- player-core `commands/{avatar,moderation,skill}.rs`, `avatar/skill/mod.rs`, `avatar/mod.rs`,
+  `INDEX.md`, `avatar/INDEX.md`, `open-shen-types/src/command_grants.rs` (16. madde)
+- `docs/CATALOGUE.md` ACC-398/399, `docs/wiki/COMMANDS.md` (15–16. madde)
 
 ## Açık işler / sıradaki adımlar
 
@@ -885,3 +940,7 @@ Yeni satırı en alta ekle: `YYYY-MM-DD: ne yapıldı (commit)`.
   sınırsız sayılıyor. Kullanıcı oyunda doğruladı (mekalar kalıyor, işaretli meka bağışıklığı
   bozuyor); yeniden çağırma denenmedi. `summon` ve `summon_tags` testleri geçti. Commit'ler:
   `fix(world-gadget)`, `docs` (bu dosya).
+- 2026-12-17: `element <player> <element>` (madde 15) ve `talent reset <player>
+  <active|team|all>` (madde 16). Kullanıcı derledi, testler geçti, oyunda dört kontrol de
+  doğrulandı (ACC-398, ACC-399). Commit'ler: `feat(game)` element, `feat(player-core)` talent
+  reset, `docs` (bu dosya).
