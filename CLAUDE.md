@@ -708,6 +708,36 @@ Kod değişmedi; yalnız bu not.
 - **Ders:** Bir set "statlarda görünmüyor" diye gelirse önce efektin kalıcı buff mı yoksa vuruş anı
   koşulu mu olduğuna bak; vuruş anı efektleri hiçbir zaman stat ekranında çıkmaz.
 
+### 13. Bütün silahlar: `give <player> weapons all <level> <rank>` (ÇALIŞIYOR, 2026-12-16)
+
+- Kullanım: `give @s weapons all 90 5`. İkisi de zorunlu; seviye 1-100 (silahın satırları
+  ayrıca bakılır), rank 1-5. Oyuncu online olmalı.
+- Seçim (`admin/exec.rs` `every_weapon`): pack'teki silah satırlarından 3-5 yıldızlı ve İngilizce
+  adı (`NameKind::Item`) olanlar; aynı adı taşıyanlardan en küçük id'li tek biri (ör. Prized
+  Isshin Blade varyantları). 1-2 yıldız ve adsız test silahları girmez.
+- Akış: `give.rs` yeni dal (`weapons` ve `all` literal'leri, literal'ler aramadan önce gelir) ->
+  `GrantItemsOp.all_weapons = true` (admin.proto alan 4, `schema.lock` elle) + `weapon_level`/
+  `weapon_rank` -> router offline ise `PlayerOffline` -> oyunda `give_every_weapon`: her silah için
+  `gm_weapon_init`; seviye/rank'i almayan silah atlanır ve cevapta adıyla yazılır -> tek
+  `check_grant` (çanta hepsini almazsa hiçbiri verilmez) -> `grant_weapons`. Cevap tek satır:
+  "Gave N weapons at level L and rank R to player U." + atlananlar.
+- Yan etki: madde 6'daki gibi `grant_equipment` yolu; eşya alındı popup'ı çıkmayabilir.
+- Testler (çalıştırılmadı): game `every_weapon_keeps_named_three_to_five_stars_once_by_their_lowest_id`,
+  `give_weapons_all_asks_for_every_weapon_at_a_level_and_rank`; `cargo test -p open-shen-transport
+  schema` (`schema.lock`), `command_reference` (`COMMANDS.md` elle yazıldı, satır sırası tutmazsa
+  `OPEN_SHEN_BLESS_COMMANDS=1` ile yeniden üret). CATALOGUE ACC-397.
+- Testler kullanıcının Windows makinesinde geçti (2026-12-16; hangi komutların çalıştırıldığı
+  ayrıca yazılmadı).
+- **Oyunda sonuç:** `give phoss weapons all 90 5` -> 244 silah; `... 90 1` -> 248 silah. Cevapta
+  atlananlar (hata değil, satırların sınırı):
+  - En fazla seviye 70: `11507`, `12505`, `12506`, `13506`, `14503`, `15504`, `15505`, `15506`
+    (5★ id aralığı; promote satırları 70'te bitiyor, muhtemelen oynanamayan/eski satırlar).
+  - Refinement yalnız 1: `11412`, `11416`, `11419`, `15415` (affix'siz 4★'lar; `r1` ile verildiler,
+    bu yüzden 248 - 244 = 4).
+  - İstenirse filtre daraltılabilir: en yüksek `unlock_max_level` < 90 olanları baştan atlamak ya
+    da bu id'leri listeden çıkarmak. Kullanıcı şimdilik sorun görmedi.
+- ACC-397 kutusu işaretlenmedi: çantanın tamamı (90/90, r5, 1-2★ yok) ayrıca kontrol edilmedi.
+
 ## Dokunduğumuz dosyalar (merge çakışma listesi)
 
 - `CLAUDE.md`
@@ -735,6 +765,8 @@ Kod değişmedi; yalnız bu not.
   `src/team/counters.rs` (7. madde)
 - `crates/open-shen-world-ability/src/lib.rs` (`moon_phase_level`, `moonsign_level`, test modülü),
   `crates/open-shen-world-ability/INDEX.md`, `docs/CATALOGUE.md` ACC-396 (9. madde)
+- `give.rs`, `admin/exec.rs`, `admin.proto`, `schema.lock`, `router.rs`, `COMMANDS.md`,
+  `CATALOGUE.md` ACC-397, `CHECKLIST.md` (13. madde)
 
 ## Açık işler / sıradaki adımlar
 
@@ -808,3 +840,6 @@ Yeni satırı en alta ekle: `YYYY-MM-DD: ne yapıldı (commit)`.
 - 2026-12-16: Disenchantment in Deep Shadow kritiğinin statlarda görünmemesi incelendi (madde 12):
   vuruş anı efekti, hata değil. Kod değişmedi; Stellar-Conduct'ın koşulu sayıp saymadığı ve
   oyun içi kritik sıklığı testi açık.
+- 2026-12-16: `give <player> weapons all <level> <rank>` (madde 13): bütün 3-5 yıldızlı silahlar.
+  Kullanıcı derledi, testler geçti; oyunda 244/248 silah verildi, atlananlar madde 13'te.
+  Commit'ler: `feat(game)` komut, `docs` (bu dosya).
