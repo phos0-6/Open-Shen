@@ -18,7 +18,8 @@ use open_shen_proto::game::{
     AbilityInvocationFixedNotify, AbilityInvocationsNotify, ClientAbilitiesInitFinishCombineNotify,
     ClientAbilityChangeNotify, ClientAbilityInitFinishNotify,
 };
-use open_shen_resources::FeatureTagGroups;
+use open_shen_resources::{FeatureTagGroups, HexenzirkelTopicRow, Table};
+use open_shen_types::AvatarId;
 use open_shen_world_combat::CombatSet;
 use open_shen_world_scene::info::{EntityInfoFn, InfoHooks, ResonanceResend};
 
@@ -141,14 +142,11 @@ fn init_world(world: &mut World, _: &WorldInit) {
     hooks.joining.push(grant::area::drop_on_scene_change);
     hooks.joining.push(grant::zone::drop_on_scene_change);
     hooks.team_updated.push(grant::tell_field_grants);
-    hooks.team_updated.push(set_hexerei_level);
+    hooks.team_updated.push(set_team_counter_values);
 }
 
-fn set_hexerei_level(world: &mut World) {
-    const HEXEREI: [u32; 12] = [
-        10000020, 10000022, 10000029, 10000031, 10000038, 10000041, 10000043, 10000123, 10000128,
-        10000129, 10000131, 10000132,
-    ];
+/// The party's Hexenzirkel and moonsign levels, on the team entity where the client reads them.
+fn set_team_counter_values(world: &mut World) {
     let teams: Vec<_> = world
         .query::<(Entity, &open_shen_world_scene::team::entities::TeamEntity)>()
         .iter(world)
@@ -162,19 +160,42 @@ fn set_hexerei_level(world: &mut World) {
         let Some(active) = world.get::<ActiveTeam>(player) else {
             continue;
         };
-        let count = active
-            .avatars
-            .iter()
-            .filter(|avatar| {
-                world
-                    .get::<Avatar>(**avatar)
-                    .is_some_and(|avatar| HEXEREI.contains(&avatar.avatar_id.0))
-            })
-            .count();
+
+        let hexenzirkel = hexenzirkel_level(world, &active.avatars);
         let moon_phase = moon_phase_level(world, &active.avatars);
-        values::set_server_global_value(world, team, "SGV_HexenzirkelLevel", count as f32);
+        values::set_server_global_value(world, team, "SGV_HexenzirkelLevel", hexenzirkel);
         values::set_server_global_value(world, team, "SGV_MoonPhaseLevel", moon_phase);
     }
+}
+
+/// 0 for a test pack without the scene area.
+fn hexenzirkel_level(world: &World, avatars: &[Entity]) -> f32 {
+    let Some(data) = world.get_resource::<GameData>() else {
+        return 0.0;
+    };
+    let Some(scene) = data.0.try_scene() else {
+        return 0.0;
+    };
+
+    let avatar_ids = avatars
+        .iter()
+        .filter_map(|avatar| world.get::<Avatar>(*avatar))
+        .map(|avatar| avatar.avatar_id);
+
+    hexenzirkel_members(&scene.hexenzirkel_topics, avatar_ids)
+}
+
+/// How many of the party the pack's Hexenzirkel topic list names: every member has a topic row.
+fn hexenzirkel_members(
+    topics: &Table<HexenzirkelTopicRow>,
+    avatar_ids: impl IntoIterator<Item = AvatarId>,
+) -> f32 {
+    let count = avatar_ids
+        .into_iter()
+        .filter(|id| topics.contains(*id))
+        .count();
+
+    count as f32
 }
 
 /// 0 for a test pack without the ability area.
@@ -215,14 +236,18 @@ fn moonsign_level(
 
 #[cfg(test)]
 mod tests {
-    use open_shen_resources::{FeatureTagGroupRow, FeatureTagGroups};
+    use open_shen_resources::{FeatureTagGroupRow, FeatureTagGroups, HexenzirkelTopicRow, Table};
+    use open_shen_types::AvatarId;
 
-    use super::moonsign_level;
+    use super::{hexenzirkel_members, moonsign_level};
 
     const MOONSIGN: u32 = 10000130;
     const OTHER_MOONSIGN: u32 = 10000133;
     const THIRD_MOONSIGN: u32 = 10000134;
     const NOT_MOONSIGN: u32 = 10000025;
+    const VARKA: AvatarId = AvatarId(10000128);
+    const NICOLE: AvatarId = AvatarId(10000131);
+    const NOT_HEXENZIRKEL: AvatarId = AvatarId(10000002);
 
     fn feature_tags() -> FeatureTagGroups {
         let row = |group_id, tag_ids| FeatureTagGroupRow { group_id, tag_ids };
@@ -246,5 +271,17 @@ mod tests {
         assert_eq!(level(&[MOONSIGN, NOT_MOONSIGN]), 1.0);
         assert_eq!(level(&[MOONSIGN, OTHER_MOONSIGN]), 2.0);
         assert_eq!(level(&[MOONSIGN, OTHER_MOONSIGN, THIRD_MOONSIGN]), 2.0);
+    }
+
+    #[test]
+    fn the_hexenzirkel_level_counts_the_party_members_with_a_topic_row() {
+        let topic = |avatar_id| HexenzirkelTopicRow { avatar_id, skill_id: 0 };
+        let topics = Table::from_rows("topics", vec![topic(VARKA), topic(NICOLE)]).unwrap();
+        let level = |team: &[AvatarId]| hexenzirkel_members(&topics, team.iter().copied());
+
+        assert_eq!(level(&[]), 0.0);
+        assert_eq!(level(&[NOT_HEXENZIRKEL]), 0.0);
+        assert_eq!(level(&[VARKA, NOT_HEXENZIRKEL]), 1.0);
+        assert_eq!(level(&[VARKA, NICOLE, NOT_HEXENZIRKEL]), 2.0);
     }
 }
