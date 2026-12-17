@@ -45,8 +45,12 @@ kaldığımız yeri bul. Kullanıcıyla Türkçe konuş; depoya yazılan her şe
   kullanıcıya hangisini kuracağı açıkça söylenir (2026-12-17'de soruldu).
 - Push (sandbox): oturuma depo `add_repo` ile **push** yetkisiyle eklenir, sığ klon
   `/home/claude/open-shen`'e alınır, commit'ler `format-patch`/`am` ile oraya taşınıp
-  `git -c push.negotiate=true push origin work/current-state` ile gönderilir. Commit yazarı
-  önceki commit'lerdeki gibi `Claude <noreply@anthropic.com>`.
+  `git -c push.negotiate=true push origin work/current-state` ile gönderilir. Merge içeren
+  geçmişte `format-patch` merge'ü taşıyamaz; o zaman tam klondan doğrudan push edilir (madde 18).
+  Commit yazarı önceki commit'lerdeki gibi `Claude <noreply@anthropic.com>`.
+- Çok commit'li / submodule ilerleten işler (upstream merge) patch yerine **git bundle** ile verilir
+  (madde 18 "Bu turdan öğrenilenler").
+- GitHub'daki yedek dal: `backup/7.2-before-upstream` (`70f6db1`, upstream merge'ü öncesi).
 - Commit biçimi `.claude/rules/commits.md`
   (`<type>(<scope>): <açıklama>`, scope = crate adı, ör. `fix(player-core): ...`).
 - Her değişiklikten sonra bu dosyanın "Değişiklik günlüğü"ne bir satır ekle.
@@ -173,7 +177,7 @@ itibaren her iş kurallara uygun `feat`/`fix`/`refactor` + `docs` commit'leriyle
 | 14 | Perpetual Mechanical Array mekaları | çalışıyor (WLD-265), yeniden çağırma denenmedi |
 | 15, 16 | `element`, `talent reset` | çalışıyor (ACC-398/399) |
 | 17 | 7.3 hazırlığı: şifreli kolonlar, cadılık listesi pack'ten | çalışıyor (ACC-400) |
-| 18 | Upstream v0.1.6 merge + temizlik | çalışıyor (7.2'de testler ve oyun kontrolleri geçti) |
+| 18 | Upstream v0.1.6 merge + temizlik | çalışıyor, yüklendi (2026-12-17) |
 | - | Kasvetli Taarruz (Stygian Onslaught) | rafta ("Açık işler") |
 
 ### 1. Odette ve Furina yetenek sorunu
@@ -947,7 +951,7 @@ karakteri gelince elle eklenmesi gerekiyordu.
 `tests/load.rs`; world-ability `src/lib.rs`, `INDEX.md`; `docs/CATALOGUE.md` ACC-400 (bölüm 1.34,
 ACC-396'nın altında); bu dosya. CHECKLIST'e satır eklenip doğrulanınca geri çıkarıldı (net değişiklik yok).
 
-### 18. Upstream v0.1.6 merge ve küçük temizlik (ÇALIŞIYOR, 2026-12-17)
+### 18. Upstream v0.1.6 merge ve küçük temizlik (ÇALIŞIYOR, YÜKLENDİ, 2026-12-17)
 
 **Güvenlik önlemleri (kullanıcı istedi, "kafam rahat olsun"):**
 - GitHub'da yedek dal **`backup/7.2-before-upstream`** -> `70f6db1` (madde 17'nin son hâli, merge
@@ -1023,6 +1027,45 @@ commit'leri `work/current-state`'e, upstream'in `main`'ini `main`'e push'lar; PC
   çalışıyor; WLD-263 yeni kontrolünün tek oyunculu kısmı (Furina'nın Salon üyeleri değişimden sonra
   saldırıyor) işaretlendi, co-op kısmı ayrı ve işaretsiz.
 
+**Yükleme (kullanıcı "yükle" dedi, 2026-12-17 22:37):**
+- GitHub `main`: `cfa932429` (upstream v0.1.5) -> `9fdc74e6d` (upstream v0.1.6), ileri sarma; bizim
+  hiçbir değişikliğimiz yok, `main` hâlâ upstream'in kopyası.
+- GitHub `work/current-state`: `70f6db1` -> test dalının son hâli, ileri sarma. İlk ebeveyn zinciri:
+  `d3976ba91` merge (`Merge upstream v0.1.6 into work/current-state`), `7981d519e`
+  refactor(player-core) `gm_rewrite`, `29ee356ea` refactor(world-gadget) ölü hook, `c50d09578`
+  chore(player-core) rustfmt, `c073636a3` fix(world-gadget) WLD-263 testi, `cf6c4b3a2` docs
+  (INDEX'ler, CMB-88, WLD-263), `a98a40a07` docs (madde 18), `8e5dd4c0e` docs (PC sonuçları),
+  `66d20f17c` docs (`COMMANDS.md` `relic`), ardından bu notun commit'i.
+- GitHub `backup/7.2-before-upstream` -> `70f6db1` olduğu gibi duruyor (silinmedi).
+- Push bundle'daki commit'lerle aynı hash'lerle yapıldı; bu yüzden PC'deki `test/upstream-0.1.6`
+  dalı GitHub'daki `work/current-state`'in atası, `git pull` ileri sarar.
+
+**PC eşitleme (push'tan sonra, kullanıcıya verildi):**
+```powershell
+cd C:\Users\Boem\Desktop\Open-Shen
+git restore docs/wiki/COMMANDS.md          # bless'in yerel kopyası; aynısı GitHub'da
+Remove-Item commands.patch, upstream-0.1.6.bundle
+git switch work/current-state
+git pull                                   # 70f6db1'den ileri sarar
+git submodule update --init --recursive
+git branch -d test/upstream-0.1.6
+git log --oneline -1                       # GitHub'daki son commit
+```
+Derleme gerekmez: kod test dalıyla aynı (yalnız `CLAUDE.md` farklı).
+
+**Bu turdan öğrenilenler:**
+- Upstream merge'ü gibi çok commit'li ve submodule ilerleten işler **patch ile değil git bundle
+  ile** verilir; kullanıcı ayrı bir test dalında dener, `work/current-state` değişmez, hash'ler aynı
+  kaldığı için push sonrası `git pull` ileri sarar. Bundle hazırlama:
+  `git bundle create x.bundle <dal> ^<kullanıcının HEAD'i> ^<origin/main>`, kontrol için temiz bir
+  klonda `git bundle verify` + `git fetch x.bundle <dal>:<dal>`.
+- Merge commit adı sandbox'taki geçici dal adını taşımasın: `git commit-tree <tree> -p <bizim> -p
+  upstream/main -m "Merge upstream vX into work/current-state"`, üstündeki commit'ler cherry-pick.
+- Riskli işten önce GitHub'da yedek dal (`backup/...`) ve kullanıcının `data` kopyası.
+- Tam paket testleri (filtresiz) kırmızı upstream testleri yakalar (WLD-263 testi 2 gün kırmızıydı);
+  büyük işlerden sonra bizim paketlerin hepsini filtresiz çalıştır. Windows'ta `schema.lock`
+  testleri satır sonu yüzünden hep kırmızı.
+
 **Ön test listesi (yapıldı):**
 - `cargo build`; `cargo test -p open-shen-world-gadget switched_out`;
   `cargo test -p open-shen-resources`, `-p open-shen-world-ability`, `-p open-shen-player-core`
@@ -1065,7 +1108,8 @@ commit'leri `work/current-state`'e, upstream'in `main`'ini `main`'e push'lar; PC
 
 **Adımlar (sırayla; her adım yine patch -> kullanıcı testi -> "yükle"):**
 1. ~~Madde 17~~ (bitti, 2026-12-17).
-2. **Upstream'i al (hâlâ 7.2'de):** (madde 18; sandbox'ta yapıldı, PC'de test ediliyor)
+2. ~~**Upstream'i al (hâlâ 7.2'de)**~~ (madde 18, bitti ve yüklendi 2026-12-17; aşağıdaki
+   komutlar bir sonraki upstream sürümü için de geçerli, bundle yöntemiyle):
    ```sh
    git remote add upstream https://github.com/KingRainbow44/Open-Shen.git   # yoksa
    git fetch upstream
@@ -1149,8 +1193,11 @@ commit'leri `work/current-state`'e, upstream'in `main`'ini `main`'e push'lar; PC
 
 ## Açık işler / sıradaki adımlar
 
-**Sıradaki iş (2026-12-17):** madde 18 doğrulandı; `COMMANDS.md` (`relic`) commit'i ve "yükle"
-(`main` -> upstream v0.1.6, `work/current-state` -> test dalı). Ardından 7.3 planı adım 3 (upstream'in 7.3 pack'ini beklemek).
+**Sıradaki iş (2026-12-17):** madde 18 bitti ve yüklendi. 7.3 planı adım 3: upstream'in 7.3
+pack'ini (R2/R3) ve oyun içi 7.3 doğrulamasını (V1) beklemek; o sırada `git fetch upstream` ile
+`upstream/main`'i ara ara kontrol et (`git log --oneline main..upstream/main`). Bekleme sırasında
+yapılabilecek küçük işler: Abyss "Ödülleri Al" (sezon sıfırlamasında), Perpetual yeniden çağırma
+kontrolü, `skill`/`give lv r` oyun kontrolleri (ACC-394/395), Kasvetli Taarruz (rafta). Ardından 7.3 planı adım 3 (upstream'in 7.3 pack'ini beklemek).
 
 - Cadılık (7. madde) testleri: temizlikteki `info.rs` testi, `fmt --check` ve paket clippy'si
   kullanıcı PC'sinde çalıştırılmadı (bkz. 7a "Test durumu"). Nicole görevi 76159'un oda kapısı
@@ -1269,3 +1316,7 @@ Yeni satırı en alta ekle: `YYYY-MM-DD: ne yapıldı (commit)`.
   silindi, rustfmt farkları temizlendi, kırmızı WLD-263 testi düzeltildi, CMB-88/WLD-263 ve
   INDEX'ler. Kullanıcıya git bundle olarak verildi; PC'de testler, clippy ve oyun kontrolleri
   geçti (Windows'ta `schema.lock` testi satır sonu yüzünden kırmızı, beklenen).
+- 2026-12-17: Madde 18 yüklendi: `main` upstream v0.1.6'ya (`9fdc74e6d`), `work/current-state` merge
+  ve temizlik commit'leriyle ileri sarıldı; `backup/7.2-before-upstream` korundu. PC testleri
+  (Windows `schema.lock` satır sonu hariç) ve oyun kontrolleri geçti; WLD-263 tek oyunculu kontrol
+  işaretli. Hafızaya bundle yöntemi, PC eşitleme ve sıradaki iş yazıldı.
