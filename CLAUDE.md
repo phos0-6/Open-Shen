@@ -173,7 +173,7 @@ itibaren her iş kurallara uygun `feat`/`fix`/`refactor` + `docs` commit'leriyle
 | 14 | Perpetual Mechanical Array mekaları | çalışıyor (WLD-265), yeniden çağırma denenmedi |
 | 15, 16 | `element`, `talent reset` | çalışıyor (ACC-398/399) |
 | 17 | 7.3 hazırlığı: şifreli kolonlar, cadılık listesi pack'ten | çalışıyor (ACC-400) |
-| 18 | Upstream v0.1.6 merge + temizlik | test ediliyor (bundle, `test/upstream-0.1.6`) |
+| 18 | Upstream v0.1.6 merge + temizlik | çalışıyor (7.2'de testler ve oyun kontrolleri geçti) |
 | - | Kasvetli Taarruz (Stygian Onslaught) | rafta ("Açık işler") |
 
 ### 1. Odette ve Furina yetenek sorunu
@@ -947,7 +947,7 @@ karakteri gelince elle eklenmesi gerekiyordu.
 `tests/load.rs`; world-ability `src/lib.rs`, `INDEX.md`; `docs/CATALOGUE.md` ACC-400 (bölüm 1.34,
 ACC-396'nın altında); bu dosya. CHECKLIST'e satır eklenip doğrulanınca geri çıkarıldı (net değişiklik yok).
 
-### 18. Upstream v0.1.6 merge ve küçük temizlik (TEST EDİLİYOR, 2026-12-17)
+### 18. Upstream v0.1.6 merge ve küçük temizlik (ÇALIŞIYOR, 2026-12-17)
 
 **Güvenlik önlemleri (kullanıcı istedi, "kafam rahat olsun"):**
 - GitHub'da yedek dal **`backup/7.2-before-upstream`** -> `70f6db1` (madde 17'nin son hâli, merge
@@ -1005,7 +1005,25 @@ Geri dönüş: `git switch work/current-state` (o dal hiç değişmedi). "Yükle
 commit'leri `work/current-state`'e, upstream'in `main`'ini `main`'e push'lar; PC
 `git switch work/current-state && git pull` ile hizalanır (hash'ler aynı olduğu için ileri sarar).
 
-**PC'de yapılacak testler (bekliyor):**
+**PC sonuçları (2026-12-17, bundle `test/upstream-0.1.6` üzerinde, 7.2 istemci):**
+- `cargo build` geçti (5 dk 31 sn; `on_avatar_hidden` uyarısı gitti, yalnız upstream'in bootstrap
+  uyarısı kaldı). `cargo test`: world-gadget `switched_out` 3/3; resources 1299 + gerçek pack 151
+  (`OPEN_SHEN_TEST_PACK`, ~8 dk); world-ability 513 + 2; player-core 1164 geçti, 1 kırmızı:
+  `proto::tests::schema_matches_the_lock_file`. **Sebep Windows satır sonu:** depoda `* text=auto`,
+  `git ls-files --eol` -> `i/lf w/crlf`; test diskteki CRLF dosyayı üretilen LF metinle harfiyen
+  karşılaştırıyor. Dosyaya ne biz ne upstream dokundu. **Windows'ta bütün `schema.lock` testleri
+  böyle kırmızı çıkar; beklenen, `OPEN_SHEN_BLESS_LOCK` çalıştırılmaz.**
+- `cargo clippy -p open-shen-resources -p open-shen-world-ability -p open-shen-world-gadget -p
+  open-shen-player-core --all-targets -- -D warnings` tamamen temiz (`items_after_test_module` gitti).
+- `OPEN_SHEN_BLESS_COMMANDS=1 cargo test -p open-shen -p open-shen-game command_reference` geçti,
+  `COMMANDS.md` yeniden üretildi (`relic` girdi; ayrı `docs` commit'i). Upstream'in
+  `open-shen` `tests/deploy_files.rs`'inde Windows'ta 3 "never used" uyarısı (bizimle ilgisiz).
+- Oyunda doğrulandı: giriş normal; madde 7/9/11/13-17 kontrolleri (cadılık pasif ve set kritiği,
+  Moonsign, Yae, `build`, `give weapons all`, `element`, `talent reset`, Takım Bonusu > Cadılık)
+  çalışıyor; WLD-263 yeni kontrolünün tek oyunculu kısmı (Furina'nın Salon üyeleri değişimden sonra
+  saldırıyor) işaretlendi, co-op kısmı ayrı ve işaretsiz.
+
+**Ön test listesi (yapıldı):**
 - `cargo build`; `cargo test -p open-shen-world-gadget switched_out`;
   `cargo test -p open-shen-resources`, `-p open-shen-world-ability`, `-p open-shen-player-core`
   (`OPEN_SHEN_TEST_PACK` verilerek); `OPEN_SHEN_BLESS_COMMANDS=1 cargo test -p open-shen -p
@@ -1131,8 +1149,8 @@ commit'leri `work/current-state`'e, upstream'in `main`'ini `main`'e push'lar; PC
 
 ## Açık işler / sıradaki adımlar
 
-**Sıradaki iş (2026-12-17):** madde 18'in PC testleri (bundle, `test/upstream-0.1.6`), sonra
-`COMMANDS.md` (`relic`) commit'i ve "yükle". Ardından 7.3 planı adım 3 (upstream'in 7.3 pack'ini beklemek).
+**Sıradaki iş (2026-12-17):** madde 18 doğrulandı; `COMMANDS.md` (`relic`) commit'i ve "yükle"
+(`main` -> upstream v0.1.6, `work/current-state` -> test dalı). Ardından 7.3 planı adım 3 (upstream'in 7.3 pack'ini beklemek).
 
 - Cadılık (7. madde) testleri: temizlikteki `info.rs` testi, `fmt --check` ve paket clippy'si
   kullanıcı PC'sinde çalıştırılmadı (bkz. 7a "Test durumu"). Nicole görevi 76159'un oda kapısı
@@ -1253,4 +1271,5 @@ Yeni satırı en alta ekle: `YYYY-MM-DD: ne yapıldı (commit)`.
 - 2026-12-17: Madde 18: GitHub'da `backup/7.2-before-upstream` yedek dalı (`70f6db1`); upstream
   v0.1.6 merge'ü (tek çakışma bir `INDEX.md` satırı), `gm_rewrite` taşındı, gadget'taki ölü hook
   silindi, rustfmt farkları temizlendi, kırmızı WLD-263 testi düzeltildi, CMB-88/WLD-263 ve
-  INDEX'ler. Kullanıcıya git bundle olarak verildi; PC testleri bekliyor, push yok.
+  INDEX'ler. Kullanıcıya git bundle olarak verildi; PC'de testler, clippy ve oyun kontrolleri
+  geçti (Windows'ta `schema.lock` testi satır sonu yüzünden kırmızı, beklenen).

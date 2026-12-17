@@ -5821,9 +5821,11 @@ Crates: world-gadget (`client.rs`, `ability/mod.rs`, `ability/kill_self.rs`, `ab
     `switching_runs_the_avatar_hidden_hooks_on_the_old_avatar`,
     `a_same_scene_transfer_runs_the_avatar_hidden_hooks_on_the_current_avatar`,
     `a_same_scene_transfer_emits_neither_left_nor_entered_scene`
-  - [ ] **In-game:** cast Furina's elemental skill, then switch to another avatar; her Salon
-    Members keep attacking while she is off the field. In co-op the guest sees them stay too, and
-    the guest's gate trace shows no `EvtLocalGadgetOwnerLeaveSceneNotify` for her at the switch.
+  - [x] **In-game:** cast Furina's elemental skill, then switch to another avatar; her Salon
+    Members keep attacking while she is off the field (seen by the human 2026-12-17).
+  - [ ] **In-game:** in co-op, the host casts Furina's elemental skill and switches to another
+    avatar; the guest sees the Salon Members stay, and the guest's gate trace shows no
+    `EvtLocalGadgetOwnerLeaveSceneNotify` for her at the switch.
   - [ ] **In-game:** in co-op, the host casts a skill whose `EvtCreateGadgetNotify` the gate trace
     shows with `sight_group_with_owner` set, then walks the avatar out of the guest's view and
     back; the gadget leaves and reappears on the guest's screen together with the avatar.
