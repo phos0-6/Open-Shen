@@ -901,6 +901,31 @@ Kod değişmedi; yalnız bu not.
   `log_packets` ile düğmenin 7.2 cmd id'sini yakala, sonra `TakeTowerSkipRewardReq` handler'ı.
 - Perpetual Mechanical Array (14. madde): ölen mekaların sonraki fazda yeniden çağrıldığını oyunda
   dene (WLD-265'in işaretsiz kontrolü).
+- **Kasvetli Taarruz (Stygian Onslaught) oynanabilir değil (RAFTA, 2026-12-17).** Kullanıcı
+  "düşündüğümden uğraştırıcı" deyip erteledi; kod değişmedi.
+  - Upstream modu `ley_line` adıyla büyük ölçüde yazmış: `feature-activity/src/activities/ley_line.rs`,
+    game seam `activity/ley_line.rs`, plan `docs/agents/083_FEATURE_LEY_LINE.md`, CATALOGUE FUT-12,
+    sunucu verisi `docs/agents/079_SERVER_DATA.md` "Stygian Onslaught bosses and rewards". Sezon,
+    zorluk kilitleri, takım onayı (20391 -> 28510), zindana giriş, bitiş (26544), rekorlar, popüler
+    liste (8055), artifact alanı seçimi/ödülü (7624/5027/22026), arkadaş profili hazır.
+  - Belirti: sayfa "Bozukluk Bastırıldı" + "X天X小时后再次解锁" gösteriyor (istemci aktif sezon
+    görmüyor). Pack'te 5269013 sezonu 2026-11-11 10:00 – 2026-12-23 09:59:59, yani sunucuya göre
+    açık olmalı. Sebep teşhis edilmedi. Adaylar: `time shift`/`time set` ile kaymış saat
+    (`time reset`), pack'te 7.2.0 overlay'i ve etkinlik 5269'un koşul grubu 526901 eksik
+    (CHECKLIST L25-2), 5269'un takvim satırı açılmıyor, giriş görevi 71670.
+    İlk adım: `RUST_LOG=info,open_shen_feature_activity=debug,open_shen_game=debug` ile giriş
+    logu, pack'te `526901` araması, kullanıcıya time komutu ve 71670 sorulacak (sorulmadı).
+  - Asıl engel: savaş sahnelerinde (30002–30004, zindan 20000–20002) yalnız konum var; boss
+    canavarı, challenge ve tetikleyici resmî sunucu verisi. Upstream bunu isteğe bağlı
+    `Server/LeyLineFight.json`'dan okuyor (`resources/src/server/challenge/ley_line.rs`
+    `LeyLineFightRow`: schedule, difficulty, level, levelConfig, scene, dungeon, monsters
+    {round, wave, group, config, monster, level, affixes}, challenges, galleryIds); dosya yok, bu
+    yüzden zindan boş ve dövüş bitmiyor. Plan: dosyayı kendimiz yazmak. `LeyLineLevelConfig`
+    (87 boss) ad ve canavar ikonu taşıyor -> ikondan monster id; seviye `LeyLineLevel.reviseLevel`
+    (39/69/89/99/104/109); konum sahne grubundan; süre bossu öldürme challenge'ından. Üst
+    zorlukların güçlendirmeleri tahmin olur. Önce bu sezonun 3 bossu, tek zorluk, tek oyunculu.
+  - Ayrıca: zindandaki çık düğmesi bir şey göndermiyor (sunucu 21710 dövüş bağlamını hiç
+    göndermiyor; 083 açık soru 14). Relog ile çıkılıyor. Co-op ve arkadaş rekorları yok.
 
 ## Değişiklik günlüğü
 
@@ -944,3 +969,6 @@ Yeni satırı en alta ekle: `YYYY-MM-DD: ne yapıldı (commit)`.
   <active|team|all>` (madde 16). Kullanıcı derledi, testler geçti, oyunda dört kontrol de
   doğrulandı (ACC-398, ACC-399). Commit'ler: `feat(game)` element, `feat(player-core)` talent
   reset, `docs` (bu dosya).
+- 2026-12-17: Kasvetli Taarruz (Stygian Onslaught) incelendi ve rafa kaldırıldı ("Açık işler"):
+  sayfa kapalı görünüyor (sebep bilinmiyor), boss verisi (`Server/LeyLineFight.json`) yok. Kod
+  değişmedi; yalnız bu dosya.
