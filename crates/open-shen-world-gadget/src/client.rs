@@ -362,21 +362,14 @@ pub(crate) fn on_avatar_left(world: &mut World, avatar: Entity) {
     world.entity_mut(avatar).remove::<LocalGadgetOwner>();
 }
 
-/// The flag is never cleared, so each switch-out tells.
-pub(crate) fn on_avatar_hidden(world: &mut World, avatar: Entity) {
-    let Some(owner) = world.get::<LocalGadgetOwner>(avatar).copied() else {
-        return;
-    };
-    notify_owner_left(&mut world.resource_mut::<Outbox>(), owner.scene, owner.id);
-}
-
 /// Runs from the entity disappear.
 fn owner_left_scene(mut world: DeferredWorld, context: HookContext) {
     let Some(owner) = world.get::<LocalGadgetOwner>(context.entity).copied() else {
         return;
     };
 
-    // A hidden avatar told the scene when it was hidden, and is off the scene since.
+    // A switched-out avatar's local gadgets, such as summons, outlive the switch, so only an
+    // avatar in view tells the scene its gadgets leave.
     if world.get::<Visibility>(context.entity) == Some(&Visibility::Hidden) {
         return;
     }
