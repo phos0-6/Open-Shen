@@ -71,7 +71,9 @@ fn sub(word: &str) -> Result<(FightProp, Option<u32>), Failure> {
     };
 
     let rolls = rolls.parse().map_err(|_| {
-        Failure::invalid(format!("\"{word}\" is not a sub stat. Write it as cr or cr:3."))
+        Failure::invalid(format!(
+            "\"{word}\" is not a sub stat. Write it as cr or cr:3."
+        ))
     })?;
 
     Ok((stat(name)?, Some(rolls)))
@@ -97,7 +99,10 @@ fn run(world: &mut World, player: Entity, args: &Args) -> Result<Reply, Failure>
     let uid = target_uid(world, player)?;
     let data = world.resource::<GameData>().0.clone();
     if data.item().reliquaries.get(item).is_none() {
-        return Err(Failure::not_found(format!("Item {} is not an artifact.", item.0)));
+        return Err(Failure::not_found(format!(
+            "Item {} is not an artifact.",
+            item.0
+        )));
     }
 
     let reason = ActionReason::new(ActionReasonType::GM);

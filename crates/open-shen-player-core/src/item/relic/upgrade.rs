@@ -420,7 +420,10 @@ pub fn gm_rewrite(
         .get(before.item_id)
         .ok_or("the artifact has no row")?;
     if level == 0 || level > row.max_level {
-        return Err(format!("this artifact reaches at most +{}", row.max_level - 1));
+        return Err(format!(
+            "this artifact reaches at most +{}",
+            row.max_level - 1
+        ));
     }
 
     let main_id = super::main_depot(&data, row.main_prop_depot_id)
@@ -448,7 +451,9 @@ pub fn gm_rewrite(
     let mut rolls: Vec<u32> = subs.iter().map(|(_, n)| n.unwrap_or(1).max(1)).collect();
     let spent: u32 = rolls.iter().sum();
     if spent > total {
-        return Err(format!("{spent} rolls were asked for, but only {total} exist at this level"));
+        return Err(format!(
+            "{spent} rolls were asked for, but only {total} exist at this level"
+        ));
     }
 
     let free: Vec<usize> = subs
@@ -473,7 +478,13 @@ pub fn gm_rewrite(
         }
     }
 
-    let after = Reliquary { level, exp: 0, main_prop: main_id, append_props, ..before.clone() };
+    let after = Reliquary {
+        level,
+        exp: 0,
+        main_prop: main_id,
+        append_props,
+        ..before.clone()
+    };
     store_upgraded(world, player, entity, &before, &after);
 
     Ok(())
