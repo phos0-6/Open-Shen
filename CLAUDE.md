@@ -50,7 +50,12 @@ kaldığımız yeri bul. Kullanıcıyla Türkçe konuş; depoya yazılan her şe
   Commit yazarı önceki commit'lerdeki gibi `Claude <noreply@anthropic.com>`.
 - Çok commit'li / submodule ilerleten işler (upstream merge) patch yerine **git bundle** ile verilir
   (madde 18 "Bu turdan öğrenilenler").
-- GitHub'daki yedek dal: `backup/7.2-before-upstream` (`70f6db1`, upstream merge'ü öncesi).
+- **KESİN KURAL: `backup/7.2-before-upstream` dalına kullanıcı açıkça söylemeden ASLA dokunulmaz**
+  (kullanıcının isteği, 2026-12-17). Push, force-push, silme, yeniden adlandırma, rebase, merge,
+  başka bir commit'e taşıma yok; GitHub'da da PC'de de. "Yükle" demek bu dala izin değildir; izin
+  yalnız bu dalın adını anan açık bir talimattır. Dal `70f6db1`'i gösterir (madde 17'nin son hâli,
+  upstream v0.1.6 merge'ünden önceki 7.2 durumu) ve geri dönüş noktasıdır: dönmek gerekirse dal
+  değiştirilmez, ondan **okunur** (ör. PC'de `git switch -c <yeni-dal> origin/backup/7.2-before-upstream`).
 - Commit biçimi `.claude/rules/commits.md`
   (`<type>(<scope>): <açıklama>`, scope = crate adı, ör. `fix(player-core): ...`).
 - Her değişiklikten sonra bu dosyanın "Değişiklik günlüğü"ne bir satır ekle.
@@ -1320,3 +1325,5 @@ Yeni satırı en alta ekle: `YYYY-MM-DD: ne yapıldı (commit)`.
   ve temizlik commit'leriyle ileri sarıldı; `backup/7.2-before-upstream` korundu. PC testleri
   (Windows `schema.lock` satır sonu hariç) ve oyun kontrolleri geçti; WLD-263 tek oyunculu kontrol
   işaretli. Hafızaya bundle yöntemi, PC eşitleme ve sıradaki iş yazıldı.
+- 2026-12-17: Kullanıcının isteğiyle kesin kural eklendi: `backup/7.2-before-upstream` dalına
+  kullanıcı açıkça söylemeden asla dokunulmaz ("Depolar ve akış").
