@@ -399,6 +399,86 @@ pub fn gm_set_rolls(
     Ok(())
 }
 
+/// GM: sets an artifact's level, main stat and sub stats, then syncs it like an upgrade.
+///
+/// `level` starts at 1, shown as +0. Each sub stat is its best roll; `rolls` is how many of
+/// the artifact's rolls go into it, and the rolls left over are shared among the ones without.
+pub fn gm_rewrite(
+    world: &mut World,
+    player: Entity,
+    guid: Guid,
+    level: u32,
+    main: FightProp,
+    subs: &[(FightProp, Option<u32>)],
+) -> Result<(), String> {
+    let (entity, before) =
+        owned_relic(world, player, guid).ok_or("the artifact is not in the bag")?;
+    let data = world.resource::<GameData>().0.clone();
+    let row = data
+        .item()
+        .reliquaries
+        .get(before.item_id)
+        .ok_or("the artifact has no row")?;
+    if level == 0 || level > row.max_level {
+        return Err(format!("this artifact reaches at most +{}", row.max_level - 1));
+    }
+
+    let main_id = super::main_depot(&data, row.main_prop_depot_id)
+        .into_iter()
+        .find(|prop| prop.prop_type == main)
+        .map(|prop| prop.id)
+        .ok_or("this artifact piece cannot have that main stat")?;
+
+    let depot = affix_depot(&data, row.append_prop_depot_id);
+    let mut best = Vec::new();
+    for (index, (prop, _)) in subs.iter().enumerate() {
+        if *prop == main || subs[..index].iter().any(|(other, _)| other == prop) {
+            return Err("a sub stat repeats the main stat or another sub stat".to_owned());
+        }
+
+        let top = depot
+            .iter()
+            .filter(|affix| affix.prop_type == *prop)
+            .max_by(|a, b| a.prop_value.total_cmp(&b.prop_value))
+            .ok_or("an artifact of this kind cannot roll one of those sub stats")?;
+        best.push(top.id);
+    }
+
+    let total = subs.len() as u32 + (level - 1) / 4;
+    let mut rolls: Vec<u32> = subs.iter().map(|(_, n)| n.unwrap_or(1).max(1)).collect();
+    let spent: u32 = rolls.iter().sum();
+    if spent > total {
+        return Err(format!("{spent} rolls were asked for, but only {total} exist at this level"));
+    }
+
+    let free: Vec<usize> = subs
+        .iter()
+        .enumerate()
+        .filter(|(_, (_, n))| n.is_none())
+        .map(|(index, _)| index)
+        .collect();
+    let left = total - spent;
+    if left > 0 && free.is_empty() {
+        return Err(format!("{left} more rolls are needed at this level"));
+    }
+
+    for turn in 0..left as usize {
+        rolls[free[turn % free.len()]] += 1;
+    }
+
+    let mut append_props = best.clone();
+    for (index, id) in best.iter().enumerate() {
+        for _ in 1..rolls[index] {
+            append_props.push(*id);
+        }
+    }
+
+    let after = Reliquary { level, exp: 0, main_prop: main_id, append_props, ..before.clone() };
+    store_upgraded(world, player, entity, &before, &after);
+
+    Ok(())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -610,84 +690,4 @@ mod tests {
         assert_eq!(affix, Err("no sub stat roll has the id 7".to_owned()));
         assert_eq!(harness.world.get::<Reliquary>(entity), Some(&before));
     }
-}
-
-/// GM: sets an artifact's level, main stat and sub stats, then syncs it like an upgrade.
-///
-/// `level` starts at 1, shown as +0. Each sub stat is its best roll; `rolls` is how many of
-/// the artifact's rolls go into it, and the rolls left over are shared among the ones without.
-pub fn gm_rewrite(
-    world: &mut World,
-    player: Entity,
-    guid: Guid,
-    level: u32,
-    main: FightProp,
-    subs: &[(FightProp, Option<u32>)],
-) -> Result<(), String> {
-    let (entity, before) =
-        owned_relic(world, player, guid).ok_or("the artifact is not in the bag")?;
-    let data = world.resource::<GameData>().0.clone();
-    let row = data
-        .item()
-        .reliquaries
-        .get(before.item_id)
-        .ok_or("the artifact has no row")?;
-    if level == 0 || level > row.max_level {
-        return Err(format!("this artifact reaches at most +{}", row.max_level - 1));
-    }
-
-    let main_id = super::main_depot(&data, row.main_prop_depot_id)
-        .into_iter()
-        .find(|prop| prop.prop_type == main)
-        .map(|prop| prop.id)
-        .ok_or("this artifact piece cannot have that main stat")?;
-
-    let depot = affix_depot(&data, row.append_prop_depot_id);
-    let mut best = Vec::new();
-    for (index, (prop, _)) in subs.iter().enumerate() {
-        if *prop == main || subs[..index].iter().any(|(other, _)| other == prop) {
-            return Err("a sub stat repeats the main stat or another sub stat".to_owned());
-        }
-
-        let top = depot
-            .iter()
-            .filter(|affix| affix.prop_type == *prop)
-            .max_by(|a, b| a.prop_value.total_cmp(&b.prop_value))
-            .ok_or("an artifact of this kind cannot roll one of those sub stats")?;
-        best.push(top.id);
-    }
-
-    let total = subs.len() as u32 + (level - 1) / 4;
-    let mut rolls: Vec<u32> = subs.iter().map(|(_, n)| n.unwrap_or(1).max(1)).collect();
-    let spent: u32 = rolls.iter().sum();
-    if spent > total {
-        return Err(format!("{spent} rolls were asked for, but only {total} exist at this level"));
-    }
-
-    let free: Vec<usize> = subs
-        .iter()
-        .enumerate()
-        .filter(|(_, (_, n))| n.is_none())
-        .map(|(index, _)| index)
-        .collect();
-    let left = total - spent;
-    if left > 0 && free.is_empty() {
-        return Err(format!("{left} more rolls are needed at this level"));
-    }
-
-    for turn in 0..left as usize {
-        rolls[free[turn % free.len()]] += 1;
-    }
-
-    let mut append_props = best.clone();
-    for (index, id) in best.iter().enumerate() {
-        for _ in 1..rolls[index] {
-            append_props.push(*id);
-        }
-    }
-
-    let after = Reliquary { level, exp: 0, main_prop: main_id, append_props, ..before.clone() };
-    store_upgraded(world, player, entity, &before, &after);
-
-    Ok(())
 }
