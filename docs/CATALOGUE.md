@@ -5800,8 +5800,8 @@ Crates: world-gadget (`client.rs`, `ability/mod.rs`, `ability/kill_self.rs`, `ab
   8 and 1817, the bool set for a `V2` or `V3` `life_by_owner_type`, which official 3.4 does not
   read); the owner-left notify's `life_by_owners` stays empty as official 3.4 sends it; the owner
   lookup finds no hidden avatar; the dungeon revise level is WLD-302's; an avatar owner switched
-  out, or hidden by a same-scene re-entry, tells the scene each time and a hidden one leaving says
-  nothing more; a same-scene re-entry destroys no client gadget (official 3.4 destroys them only
+  out, or hidden by a same-scene re-entry, keeps its by-owner gadgets (summons outlive the switch)
+  and a hidden one leaving the scene says nothing; a same-scene re-entry destroys no client gadget (official 3.4 destroys them only
   on a scene change); a client gadget of a monster or gadget owner is held by the owner's holder
   unless the 7.2 create sets `is_peer_id_from_player` (914), which the appear echoes; an
   `EvtDestroyServerGadgetNotify` (7.2 29377) kills a gadget whose config sets `canRemoveByClient`
@@ -5813,7 +5813,7 @@ Crates: world-gadget (`client.rs`, `ability/mod.rs`, `ability/kill_self.rs`, `ab
     `a_sight_group_gadget_is_seen_exactly_with_its_owner`,
     `a_sight_group_gadget_owned_by_a_member_joins_the_members_group`,
     `a_sight_group_gadget_without_an_owner_is_seen_by_range`,
-    `a_switched_out_avatar_owner_tells_the_scene_each_time_it_leaves_view`,
+    `a_switched_out_avatar_owner_keeps_its_gadgets_each_time_it_leaves_view`,
     `a_switched_out_avatar_owner_leaving_the_scene_stays_silent`,
     `a_removable_gadget_the_client_destroys_dies_then_leaves`,
     `a_removable_gadget_without_hp_leaves_with_die`,
@@ -5821,10 +5821,9 @@ Crates: world-gadget (`client.rs`, `ability/mod.rs`, `ability/kill_self.rs`, `ab
     `switching_runs_the_avatar_hidden_hooks_on_the_old_avatar`,
     `a_same_scene_transfer_runs_the_avatar_hidden_hooks_on_the_current_avatar`,
     `a_same_scene_transfer_emits_neither_left_nor_entered_scene`
-  - [x] **In-game:** in co-op, the host casts a skill whose client gadget lives by its owner, then
-    switches to another avatar; the guest's gate trace shows `EvtLocalGadgetOwnerLeaveSceneNotify`
-    naming the old avatar right after its `REPLACE` disappear, and the gadget vanishes on the
-    guest's screen too.
+  - [ ] **In-game:** cast Furina's elemental skill, then switch to another avatar; her Salon
+    Members keep attacking while she is off the field. In co-op the guest sees them stay too, and
+    the guest's gate trace shows no `EvtLocalGadgetOwnerLeaveSceneNotify` for her at the switch.
   - [ ] **In-game:** in co-op, the host casts a skill whose `EvtCreateGadgetNotify` the gate trace
     shows with `sight_group_with_owner` set, then walks the avatar out of the guest's view and
     back; the gadget leaves and reappears on the guest's screen together with the avatar.
@@ -8784,7 +8783,7 @@ Crates: world-ability (`instance/mod.rs`, `grant/mod.rs`, `grant/team.rs`, `invo
   - [ ] **In-game:** with two clients in one world, run `hideandseek start @s 1001039`; once the play hands out its skills, the server log shows the hide and seek abilities' `HideAndSeek_Skill_Init` running in the gallery's control group, and no "ability lua call AbilityGroupSourceGroup has no script to run" debug line.
   - [ ] **In-game:** log in fresh and enter the big world; normal attack, skill and burst work on every team avatar, the server log has no `AbilityInvocationFailNotify` or no-ability-config warning for `GrapplingHookSkill_Ability`, and at a Sumeru grappling point the hook prompt appears and works.
   - [x] **In-game:** with quest 35721 running (`quest clear @<uid> 357`, then `quest accept @<uid> 35721` if it did not come back), `tp @<uid> 2252 216 -888 3` to the domain entrance by the Mondstadt fountain (scene 3 point 67), enter Stormterror's domain (dungeon 2004) and left-click at Dvalin; the Traveler fires wind blades that hit its weak points instead of plunging.
-- [x] **CMB-88** Talents: `ModifyAbility` specials land in the server override map (those under 7.2's unnamed `Hexenzirkel` condition left out), `UnlockTalentParam` in the talent params; under `[game.ability] use_server_override_map` (off) the server's overrides win.
+- [x] **CMB-88** Talents: `ModifyAbility` specials land in the server override map (those under the `Hexenzirkel` condition only for a member of the pack's Hexenzirkel topics, ACC-400), `UnlockTalentParam` in the talent params; under `[game.ability] use_server_override_map` (off) the server's overrides win.
   - unit-tested: world-ability `a_talent_modify_ability_resolves_percent_params`, `a_modify_ability_with_the_unnamed_condition_is_left_out`, `an_ability_granted_after_init_gets_only_the_server_talent_override`, `a_talent_change_refreshes_only_the_server_overrides`, `a_talent_removed_off_scene_rebuilds_the_server_overrides`, `a_talent_change_in_scene_only_overwrites_the_server_overrides`, `an_unlock_talent_param_lands_in_talent_params`, `a_talent_change_after_init_refreshes_the_owner`, `server_overrides_sync_over_the_client_ones_only_under_the_switch`
   - [ ] **In-game:** with `[game.ability] use_server_override_map = true`, unlock Bennett's second constellation through admin commands and drop him below 70% HP; Energy Recharge on the attributes page rises by 30%.
   - [ ] **In-game:** unlock a constellation through admin commands while that avatar is on the field, then use its skill and burst; both play and hit, and the server log has no `AbilityInvocationFailNotify`.
