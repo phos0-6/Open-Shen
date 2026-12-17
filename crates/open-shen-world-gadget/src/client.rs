@@ -1385,13 +1385,13 @@ mod tests {
     }
 
     #[test]
-    fn a_switched_out_avatar_owner_tells_the_scene_each_time_it_leaves_view() {
+    fn a_switched_out_avatar_owner_keeps_its_gadgets_each_time_it_leaves_view() {
         let mut field = field();
-        let avatar = field.avatar_owned_arrow();
+        field.avatar_owned_arrow();
 
         hide_avatar(&mut field.harness.world, field.avatar, REPLACE);
         field.harness.settle();
-        assert_eq!(field.owner_left(), [avatar]);
+        assert!(field.owner_left().is_empty());
 
         set_visibility(
             &mut field.harness.world,
@@ -1401,7 +1401,7 @@ mod tests {
         );
         hide_avatar(&mut field.harness.world, field.avatar, REPLACE);
         field.harness.settle();
-        assert_eq!(field.owner_left(), [avatar]);
+        assert!(field.owner_left().is_empty());
     }
 
     #[test]
