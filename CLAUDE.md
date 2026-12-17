@@ -34,7 +34,19 @@ kaldığımız yeri bul. Kullanıcıyla Türkçe konuş; depoya yazılan her şe
   2. Kullanıcı patch'i kendi Windows PC'sinde (`C:\Users\Boem\Desktop\Open-Shen`) uygular,
      derler ve oyunda test eder. Kullanıcının PC'si test cihazıdır; sandbox'ta derleme yapılamıyor.
   3. Ancak düzgün çalıştığı doğrulanır **ve** kullanıcı "yükle" derse Claude commit'ler ve push'lar.
+  4. Push'tan sonra kullanıcı PC'sini eşitler: patch'li çalışma kopyasını atıp GitHub'dan çeker
+     (`git restore .` + `git clean -n` ile kalan yeni dosyalara bakıp `git clean -f`, sonra
+     `git pull`). Push'lanan sürüm, PC'deki patch'e ek olarak oyun içi işaretleri ve hafıza
+     notlarını da taşır; bu yüzden PC'deki kopya üstüne commit atılmaz.
   Patch dosyaları ve yedekler (`*.patch`, `calisan-hal.patch`) commit'e girmez.
+- Patch hazırlama (sandbox): `git diff <taban> --output=x.patch`, sonra tabanın temiz bir
+  kopyasında `git apply --check x.patch`. Kullanıcı önce `git status` (temiz) ve
+  `git rev-parse --short HEAD` (taban) ile doğrular. Aynı adla ikinci bir patch verilirse
+  kullanıcıya hangisini kuracağı açıkça söylenir (2026-12-17'de soruldu).
+- Push (sandbox): oturuma depo `add_repo` ile **push** yetkisiyle eklenir, sığ klon
+  `/home/claude/open-shen`'e alınır, commit'ler `format-patch`/`am` ile oraya taşınıp
+  `git -c push.negotiate=true push origin work/current-state` ile gönderilir. Commit yazarı
+  önceki commit'lerdeki gibi `Claude <noreply@anthropic.com>`.
 - Commit biçimi `.claude/rules/commits.md`
   (`<type>(<scope>): <açıklama>`, scope = crate adı, ör. `fix(player-core): ...`).
 - Her değişiklikten sonra bu dosyanın "Değişiklik günlüğü"ne bir satır ekle.
@@ -137,9 +149,30 @@ Hepsinin oyuncu tarafı `crates/open-shen-player-core/` içinde; dünya tarafı 
 
 ## Özel geliştirmelerimiz
 
-Hepsi `work/current-state` dalında, tek commit içinde: `3ff83ecfa` ("checkpoint: preserve
-current Open-Shen development", 2026-12-15). 8 dosya, +243/-3 satır. Bu commit commit
-kurallarına uymuyor ve INDEX/test/dokümantasyon güncellemeleri yok (bkz. "Açık işler").
+Hepsi `work/current-state` dalında (`git log --oneline main..work/current-state`). Madde 1-3
+ilk checkpoint commit'inde: `3ff83ecfa` ("checkpoint: preserve current Open-Shen development",
+2026-12-15; commit kurallarına uymuyor, INDEX/test/doküman eksikleri "Açık işler"de). Madde 4'ten
+itibaren her iş kurallara uygun `feat`/`fix`/`refactor` + `docs` commit'leriyle geldi.
+
+Özet (ayrıntı aşağıdaki maddelerde):
+
+| # | Konu | Durum |
+|---|---|---|
+| 1 | Odette/Furina: summon'lar ve special proud skill açılışı | çalışıyor, gadget hook'u kaba çözüm |
+| 2 | `relic` komutu | çalışıyor, `COMMANDS.md`'de yok |
+| 3 | Cadılık `SGV_HexenzirkelLevel` | çalışıyor (madde 17'de pack'e bağlandı) |
+| 4, 8 | `build` komutu ve 456 build | çalışıyor (ACC-393) |
+| 5, 6 | `skill`, `give ... lv r` | çalışıyor, oyun içi kontroller işaretsiz (ACC-394/395) |
+| 7, 7a | Cadılık pasifleri ve set kritiği | çalışıyor |
+| 9 | Moonsign `SGV_MoonPhaseLevel` | çalışıyor (ACC-396) |
+| 10 | Abyss "Ödülleri Al" takılması | açık, sezon sıfırlamasında log |
+| 11 | Witch's Revelation pasifleri | çalışıyor |
+| 12 | Disenchantment kritiği statlarda yok | hata değil |
+| 13 | `give weapons all` | çalışıyor (ACC-397) |
+| 14 | Perpetual Mechanical Array mekaları | çalışıyor (WLD-265), yeniden çağırma denenmedi |
+| 15, 16 | `element`, `talent reset` | çalışıyor (ACC-398/399) |
+| 17 | 7.3 hazırlığı: şifreli kolonlar, cadılık listesi pack'ten | çalışıyor (ACC-400) |
+| - | Kasvetli Taarruz (Stygian Onslaught) | rafta ("Açık işler") |
 
 ### 1. Odette ve Furina yetenek sorunu
 
@@ -160,9 +193,8 @@ kullanıcıyla doğrula ve buraya yaz.
     de bozuk (`  //info_hooks...`), `cargo fmt` bundan şikâyet edebilir.
 - **b) "Special" proud skill'ler hiç açılmıyordu.**
   - `crates/open-shen-resources/src/excel/avatar/mod.rs`, `AvatarSkillDepotRow`:
-    `#[serde(rename = "LHFOOPMJHBN")] pub special_proud_skill_opens: Vec<InherentProudSkillOpen>`.
-    Alan adı 7.2 Excel'inde obfuscated (`LHFOOPMJHBN`). Pack/istemci sürümü değişirse bu isim de
-    değişebilir.
+    `pub special_proud_skill_opens: Vec<InherentProudSkillOpen>`. Alan adı 7.2 Excel'inde
+    obfuscated (`LHFOOPMJHBN`); madde 17'den beri düz ad `specialProudSkillOpens` + `alias`.
   - `crates/open-shen-player-core/src/avatar/skill/mod.rs`, `open_depot`: inherent proud
     skill döngüsü artık `row.inherent_proud_skill_opens.iter().chain(&row.special_proud_skill_opens)`
     üzerinden dönüyor. Promote seviyesi yetince bu pasifler de açılıyor.
@@ -205,7 +237,8 @@ kullanıcıyla doğrula ve buraya yaz.
   karakterlerini sayar ve takım entity'sine `SGV_HexenzirkelLevel` server global value'sunu
   (`values::set_server_global_value`) bu sayı olarak yazar. Karakterlerin "takımda N Hexerei
   varsa" pasifleri bu değeri okuyor.
-- Hexerei avatar id listesi kodda sabit (`HEXEREI` dizisi, 12 id):
+- (Madde 17'de değişti: liste artık pack'teki topic tablosundan, fonksiyonun adı
+  `set_team_counter_values`.) Eski sabit liste (`HEXEREI` dizisi, 12 id):
   `10000020, 10000022, 10000029, 10000031, 10000038, 10000041, 10000043, 10000123, 10000128,
   10000129, 10000131, 10000132`. Yeni bir Hexerei karakteri gelirse buraya eklenmeli. Daha iyisi
   listeyi pack'ten (karakter tag'i / tablo) okumaktır.
@@ -820,6 +853,168 @@ Kod değişmedi; yalnız bu not.
   C6 karakterde `talent reset @s active` sonrası relog, takımyıldız yok, C3/C5 +3 düştü, diğerleri
   etkilenmedi; `all` sonrası eşyayla açılan takımyıldız C1.
 
+### 17. 7.3'e hazırlık: şifreli kolonlar ve pack'ten cadılık listesi (ÇALIŞIYOR, 2026-12-17)
+
+**Neden yapıldı.** Kullanıcı 7.3'e geçmeyi düşünüyor; upstream geçişi yarıladı (aşağıda "7.3
+geçiş planı"). İstemci her sürümde Excel/BinOutput'taki şifreli (obfuscated) alan adlarını yeniden
+üretiyor. Pack aracı (`Open-Shen/resources`, `src/names/`) yalnız bildiği anahtarları düz ada
+çeviriyor; bilinmeyenler şifreli kalıyor ve sunucu onları o sürümün şifreli adıyla okuyordu. Serde
+`default` ile okunan bu iki kolon 7.3 pack'inde **hata vermeden boş** gelirdi:
+
+| Kolon | Rust alanı | Kimin | Boş kalırsa |
+|---|---|---|---|
+| `LHFOOPMJHBN` | `AvatarSkillDepotRow.special_proud_skill_opens` | bizim (madde 1b) | Odette/Furina, cadılık ve Witch's Revelation pasifleri (madde 1b, 7, 11) uyarısız kaybolur |
+| `LFHPNLONGMK` | `TalentMixin::ModifyAbility.condition` | upstream'in | `None` olur, `Hexenzirkel` koşullu satırlar **herkese** uygulanır (ters yönde hata) |
+
+Ayrıca `world-ability`'deki cadılık listesi (`HEXEREI`, 12 id) kodda sabitti; yeni bir cadılık
+karakteri gelince elle eklenmesi gerekiyordu.
+
+**Yapılan:**
+- **Düz ad + `alias` (upstream'in yöntemi; örnek upstream commit `4c2a4172b`,
+  `ReunionPrivilegeRow.daily_num`: `rename = "FCCFLHEPDOE"` -> `alias`).** Alanlar artık
+  `specialProudSkillOpens` ve `condition` adıyla okunuyor, 7.2'nin şifreli adı `alias`. Pack aracı
+  bir gün bu kolonları düz ada çevirirse kod değişmeden çalışır; 7.3'te yeni şifreli ad bulununca
+  ikinci bir `alias` eklemek yeter.
+  - `resources/src/excel/avatar/mod.rs` (`AvatarSkillDepotRow`), `resources/src/binout/talent.rs`
+    (`TalentMixin::ModifyAbility`, yeni `OpenConfigTable::has_conditions`).
+- **Açılışta uyarı:** `resources/src/load.rs` `load_from` -> `check_unnamed_columns` ->
+  `empty_unnamed_columns`. Avatar alanı yüklüyken:
+  - depot tablosu doluyken hiçbir depot'ta özel açılış yoksa: `SPECIAL_PASSIVES_COLUMN`;
+  - cadılık topic tablosu doluyken hiçbir `ModifyAbility`'de koşul yoksa: `HEXENZIRKEL_CONDITION_COLUMN`.
+  - Log: `WARN open_shen_resources::load: resources: no row fills <kolon>; the client version may
+    have renamed it`. Sunucu yine açılır (hata değil, uyarı).
+- **Gerçek pack tuzak testi:** `resources/tests/load.rs`
+  `the_real_pack_fills_the_special_passives_and_the_hexenzirkel_condition`: Yae depot `5801`'in
+  özel açılışlarında grup `5851` var mı ve en az bir `ModifyAbility` koşullu mu.
+- **Cadılık sayısı pack'ten:** `world-ability/src/lib.rs` `set_hexerei_level` ->
+  `set_team_counter_values` (her `team_updated`'te hem `SGV_HexenzirkelLevel` hem
+  `SGV_MoonPhaseLevel`); `hexenzirkel_level` (GameData/scene yoksa 0) ->
+  `hexenzirkel_members(topics, avatar_ids)`: aktif takımda `HexenzirkelTopicExcelConfigData`'da
+  satırı olan avatar sayısı. 7.2'de topic tablosunun 12 avatarı eski `HEXEREI` dizisiyle birebir
+  aynı (madde 7a `hex5.txt`), davranış değişmedi.
+
+**Tasarım kararları (neden başka yol değil):**
+- Upstream'in hazır listesi `TeamCounterAvatars` (player-core `team/counters.rs`, ACC-191) kullanılmadı:
+  world-ability player-core'a bağımlı değil ve iki crate kardeş (ikisi de `ecs` seam'ine dayanıyor).
+  Bağımlılık eklemek yerine aynı kaynak (topic tablosu) okundu; `grant/mod.rs` `hexenzirkel_member`
+  da aynı kaynağı okuyor.
+- Yapıya göre otomatik bulma (bilinmeyen anahtarlar arasında `proudSkillGroupId` taşıyan diziyi ya da
+  değeri `Hexenzirkel` olan alanı aramak) yapılmadı: `#[serde(flatten)]`/özel deserializer gerekirdi,
+  sandbox'ta derlenemeyen kodda risk; upstream da `alias` yolunu kullanıyor.
+- Uyarı hata değil: 7.3 pack'i bir kolonu gerçekten kaldırırsa sunucu yine açılmalı.
+
+**Bilinen sınırlar (7.3'te akılda tut):**
+- Uyarı yalnız kolon **tamamen** boşsa çıkar. 7.3 iç anahtarları da değiştirirse (ör.
+  `proudSkillGroupId`), açılışlar dolu ama grupları 0 gelir: uyarı çıkmaz, pasifler yine kaybolur.
+  Bunu gerçek pack testi yakalar (grup 5851'i arıyor); 7.3 pack'inde mutlaka çalıştır.
+- Koşulun **değeri** değişirse (`Hexenzirkel` yerine başka bir dize), `has_conditions` doğru kalır,
+  uyarı çıkmaz; `grant/mod.rs` `condition_holds` bilinmeyen koşulu "sağlanmadı" sayar ve cadılık
+  satırları kimseye uygulanmaz. Gerçek pack testi bunu **yakalamaz**; 7.3'te bir cadılık
+  karakterinin (ör. Albedo, Varka) cadılık logunu (`Hexenzirkel ... applied`, debug) kontrol et.
+
+**Testler ve kapı (kullanıcının Windows makinesi, 2026-12-17):**
+- `cargo build` geçti (uyarılar eskiden beri: bootstrap `counter`/`gauge`, gadget `on_avatar_hidden`).
+- Geçti: resources `a_skill_depot_reads_its_special_passives_under_the_plain_and_the_7_2_name`,
+  `a_modify_ability_reads_its_condition_under_its_plain_name`,
+  `a_column_no_row_fills_reads_as_unnamed_until_a_row_fills_it`, gerçek pack testi (2.13 sn);
+  world-ability `the_hexenzirkel_level_counts_the_party_members_with_a_topic_row` (ve eski
+  `a_modify_ability_with_the_hexenzirkel_condition_applies_to_a_member`).
+- `cargo clippy -p open-shen-resources -p open-shen-world-ability --all-targets -- -D warnings` temiz.
+- Çalıştırılmadı: `cargo fmt --all --check` (sandbox'ta stable rustfmt ile değişen dosyalar temiz),
+  tam workspace kapısı.
+- **Gerçek pack testleri nasıl çalışır:** PowerShell'de
+  `$env:OPEN_SHEN_TEST_PACK = "C:\Users\Boem\Desktop\Open-Shen\pack\7.2"` (sunucunun yolu
+  `resources/open-shen.example.toml` satır 27 `path = "pack/7.2"`; `.bat`'ta pack yolu yok; içteki
+  `pack/7.2/7.2.0` kullanılmıyor). Değişken yalnız o pencerede geçerli. **Verilmezse gerçek pack
+  testleri atlanır ama `ok` görünür** (ilk denemede böyle oldu); yanlış yolda
+  `LoadError([Io { path: "pack.toml", ... NotFound }])` ile düşer.
+
+**Oyunda doğrulandı (CATALOGUE ACC-400, iki kontrol de işaretli, 2026-12-17):**
+- Açılış logunda `no row fills` yok (pack açılışta dört kez yükleniyor: multi, game, sdk ve quest
+  alanları; hiçbirinde yok).
+- Yae'nin Witch's Revelation pasifi açık; Varka'da 4'lü A Day Carved From Rising Winds kritiği (+%20).
+- Takım Bonusu > Cadılık sekmesi patch öncesiyle aynı. Patch öncesi ekranlar (kullanıcı):
+  yalnız Varka -> "Grupta 1 Cadılık karakteri var", 2'li etki "Cadılık: Saklı Ayin" kapalı;
+  Varka + Nicole + Durin + Venti -> 4, "Etkinleştirildi". Panel muhtemelen ACC-191'in
+  `TeamHexenzirkelChangeNotify`'ını okuyor, SGV'yi değil; bu yüzden ikinci kontrol savaşta:
+  Saklı Ayin etkisi tek cadılık karakteriyle gelmiyor, ikincisi girince geliyor.
+
+**Dosyalar:** resources `src/{load.rs,excel/avatar/mod.rs,binout/talent.rs,INDEX.md}`,
+`tests/load.rs`; world-ability `src/lib.rs`, `INDEX.md`; `docs/CATALOGUE.md` ACC-400 (bölüm 1.34,
+ACC-396'nın altında); bu dosya. CHECKLIST'e satır eklenip doğrulanınca geri çıkarıldı (net değişiklik yok).
+
+## 7.3 geçiş planı (2026-12-17)
+
+**Durum.**
+- Kullanıcının istemcisi 2026-12-17'de hâlâ 7.2 (güncellenmedi). Resmî launcher 7.3'e güncelliyor;
+  7.2 istemcisinin bir yedeğini (oyun klasörünün kopyası) tutması önerildi. Upstream'in makinesinde
+  7.2 istemcisi kalmadı, yani 7.2 regresyonları upstream'de artık test edilmiyor.
+- **Upstream** (`KingRainbow44/Open-Shen`): `upstream/main` bizim `main`'den 60 commit ileride
+  (v0.1.6, 2026-12-15). Plan `docs/agents/099_CLIENT_7_3.md` (bizde yok, upstream'de):
+  - Bitti: `v73` protokolü (P1-P4: isimlerin yapıya göre 7.3'e taşınması, ~460 küçük paket hâlâ
+    eşlenmemiş), istemci yamasının 7.3 imzaları (C1-C3; `PtrToStringAnsi`, `SdkRsaEncrypt` vb. yeni
+    aday), gate/dispatch'in 7.3'ü 7.2'nin yanında kabulü (S2), 7.3 test istemcileri (T1), pack isim
+    haritalarının 7.3'e taşınması (R1).
+  - Açık: 7.3 pack'inin kurulup doğrulanması (R2/R3), koddaki 7 sabit `v72` (S1: player-watcher,
+    feature-activity, feature-gacha, hide and seek, gcg tavern, reunion, robot), 7.3 istemcide yama
+    (T2), **oyunda giriş ve temel kontroller (V1)**, dağıtım biçimi (S3).
+  - Öneri: 7.2 ve 7.3 ayrı bölge (`accept_versions`), ayrı pack, **ayrı veritabanı** (7.3 kaydı 7.2
+    istemcisinde açılmayabilir; ya da kayıtlar yalnız ileri gider).
+  - Riskler (upstream planından): giriş akışı (`SdkRsaEncrypt` gövdesi değişti), koruyucu
+    `mhypbase.dll` değişti (PLT-11), yeni anahtar id'si, cmd id çakışmaları, yanlış isim eşlemesi,
+    7.3 içeriği için Lua/sunucu verisi yok.
+- **Kuru merge:** `git merge-tree --write-tree HEAD upstream/main` 2026-12-17'de çakışmasızdı.
+  İki tarafın da dokunduğu dosyalar: `resources/src/load.rs`, `transport/proto/schema.lock`,
+  `transport/INDEX.md`, CATALOGUE, CHECKLIST, `COMMANDS.md`, game `INDEX.md`, `commands/INDEX.md`,
+  `seam/INDEX.md`. (Madde 17'den önce ölçüldü; madde 17 `load.rs`'e eklediği için merge'de tekrar bak.)
+- **CATALOGUE numara riski:** bizim ACC-393..400 (ve WLD-265'e eklenen kontrol) kullanıldı;
+  upstream'in en büyüğü ACC-392. Upstream ACC-393+ eklerse metin çakışması olmasa da aynı numara iki
+  özelliğe gider; merge'den sonra `grep -n "\*\*ACC-39[3-9]\*\*\|\*\*ACC-400\*\*" docs/CATALOGUE.md`
+  ile bak, çakışırsa bizimkileri upstream'in en büyüğünden sonrasına yeniden numarala (CLAUDE.md,
+  CHECKLIST ve bu dosyadaki atıflar dahil).
+
+**Adımlar (sırayla; her adım yine patch -> kullanıcı testi -> "yükle"):**
+1. ~~Madde 17~~ (bitti, 2026-12-17).
+2. **Upstream'i al (hâlâ 7.2'de):**
+   ```sh
+   git remote add upstream https://github.com/KingRainbow44/Open-Shen.git   # yoksa
+   git fetch upstream
+   git checkout main && git merge --ff-only upstream/main && git push origin main
+   git checkout work/current-state && git merge main
+   git submodule update --init --recursive   # open-shen-proto ve client submodule'leri ilerledi
+   ```
+   Sonra: çakışmaları çöz (yukarıdaki dosyalar), CATALOGUE numaralarına bak, `cargo build`, bizim
+   testleri ve madde 7/9/11/13/14/15/16/17 oyun içi kontrollerini 7.2'de yeniden koş. Upstream
+   `accept_versions`'a 7.3'ü ekledi; 7.2 istemciyle girişin bozulmadığını kontrol et.
+3. **7.3 pack'i hazır olunca (upstream R2/R3):** 7.3 pack'ini ayrı klasöre koy (ör. `pack/7.3`),
+   önce **testleri** çalıştır, sunucuyu sonra:
+   ```powershell
+   $env:OPEN_SHEN_TEST_PACK = "C:\Users\Boem\Desktop\Open-Shen\pack\7.3"
+   cargo test -p open-shen-resources --test load the_real_pack_fills
+   ```
+   Kırılırsa ya da açılışta `no row fills` görünürse yeni şifreli adı **değerle** bul:
+   ```powershell
+   # Depot: Yae (5801) satırında 5851'i taşıyan anahtar
+   $rows = Get-Content pack\7.3\ExcelBinOutput\AvatarSkillDepotExcelConfigData.json -Raw | ConvertFrom-Json
+   $yae = $rows | Where-Object { $_.id -eq 5801 }
+   $yae.PSObject.Properties | Where-Object { ($_.Value | ConvertTo-Json -Compress -Depth 6) -match '5851' } | Select-Object Name
+   # Talent koşulu: değeri "Hexenzirkel" olan 11 harfli anahtar
+   Get-ChildItem pack\7.3\BinOutput\Talent -Recurse -Filter *.json |
+     Select-String '"([A-Z]{11})"\s*:\s*"Hexenzirkel"' |
+     ForEach-Object { $_.Matches[0].Groups[1].Value } | Sort-Object -Unique
+   ```
+   (Dosya yolları pack'in 7.2 düzenine göre; 7.3 pack'inde farklıysa `Get-ChildItem -Recurse -Filter
+   AvatarSkillDepot*` ile bul.) Bulunan adı ilgili alana ikinci `alias` olarak ekle
+   (`#[serde(alias = "LHFOOPMJHBN", alias = "<7.3 adı>")]`) ve birim testine 7.3 adıyla bir satır ekle.
+   Depot satırında `proudSkillGroupId` da değiştiyse (`InherentProudSkillOpen` iç anahtarları) aynı
+   yolla bul. Koşulun değeri değiştiyse ("Bilinen sınırlar") `grant/mod.rs`
+   `HEXENZIRKEL_CONDITION`'a bak. Ayrıca bizim diğer 7.2'ye bağlı varsayımlarımız:
+   `builds.toml` artifact id'leri (madde 8; 7.3'te yeni setler/karakterler yok ama id'ler aynı
+   kalmalı), Hexenzirkel topic tablosu, feature tag 2001 (Moonsign), Perpetual summon tag'leri.
+4. **7.3 istemci (upstream T2/V1 bittikten sonra):** önce 7.2 yedeği, sonra ayrı bölge/veritabanı
+   kararı (S3), sonra bizim bütün işaretli ACC/WLD kontrollerimiz 7.3'te yeniden (madde 1, 7, 9,
+   11, 13-17; `grep -n "seen by the human 2026-12-1" docs/CATALOGUE.md` listesi).
+
 ## Dokunduğumuz dosyalar (merge çakışma listesi)
 
 - `CLAUDE.md`
@@ -858,25 +1053,35 @@ Kod değişmedi; yalnız bu not.
 - player-core `commands/{avatar,moderation,skill}.rs`, `avatar/skill/mod.rs`, `avatar/mod.rs`,
   `INDEX.md`, `avatar/INDEX.md`, `open-shen-types/src/command_grants.rs` (16. madde)
 - `docs/CATALOGUE.md` ACC-398/399, `docs/wiki/COMMANDS.md` (15–16. madde)
+- `crates/open-shen-resources/src/{load.rs,excel/avatar/mod.rs,binout/talent.rs,INDEX.md}`,
+  `crates/open-shen-resources/tests/load.rs`, `crates/open-shen-world-ability/{src/lib.rs,INDEX.md}`,
+  `docs/CATALOGUE.md` ACC-400, `docs/CHECKLIST.md` ACC 1.34 (17. madde)
 
 ## Açık işler / sıradaki adımlar
+
+**Sıradaki önerilen iş (2026-12-17):** "7.3 geçiş planı" adım 2, upstream v0.1.6'yı 7.2'deyken
+almak. Alternatif küçük işler: `relic`'i `COMMANDS.md`'ye almak, gadget hook'u/`gm_rewrite` temizliği.
 
 - Cadılık (7. madde) testleri: temizlikteki `info.rs` testi, `fmt --check` ve paket clippy'si
   kullanıcı PC'sinde çalıştırılmadı (bkz. 7a "Test durumu"). Nicole görevi 76159'un oda kapısı
   (sahne 20354) çıkmıyor; kullanıcı için öncelik değil.
 - `gm_rewrite`'ı `item/relic/upgrade.rs`'te test modülünün üstüne taşı (`items_after_test_module`).
 - Kapıyı çalıştır (`fmt`, `clippy -D warnings`, `test`). Şu an çalıştırıldığı bilinmiyor.
-  Muhtemel sorun: gadget'taki yorum girintisi. (world-ability'deki `HEXEREI` dizisinin biçimi ve
-  dosya sonu newline'ı 9. maddede düzeltildi.)
+  Muhtemel sorun: gadget'taki yorum girintisi (ayrıca `comments.md` yorum satırına alınmış kodu
+  yasaklıyor; Odette/Furina hedefli çözümüyle birlikte silinmeli).
 - `relic` için `locales/` altına Fluent metinleri gerekebilir. Komut ağacı değiştiği için
   `docs/wiki/COMMANDS.md`'yi yeniden üret.
 - İlgili `INDEX.md`'leri güncelle: `player-core` (`src/commands/`, `relic.rs`),
-  `item/INDEX.md` (`gm_rewrite`), `world-ability` (`set_hexerei_level`),
-  `world-gadget` (kapatılan hook).
-- `gm_rewrite`, `stat`/`sub` parse'ı ve Hexerei sayımı için birim testleri.
+  `item/INDEX.md` (`gm_rewrite`), `world-gadget` (kapatılan hook).
+- **`relic`, `docs/wiki/COMMANDS.md`'de yok** (2026-12-17 tespiti; `relog`'dan sonra `rolecombat`
+  geliyor). Oysa 15–16 notu `command_reference`'ın geçtiğini yazıyor; test ya çalışmadı ya da
+  başka filtreyle koştu. `OPEN_SHEN_BLESS_COMMANDS=1 cargo test -p open-shen -p open-shen-game
+  command_reference` ile yeniden üret.
+- `gm_rewrite` ve `stat`/`sub` parse'ı için birim testleri (Hexerei sayımı madde 17'de).
+- CATALOGUE CMB-88 hâlâ "`Hexenzirkel` koşullu satırlar dışarıda" diyor; madde 7'den beri üyeye
+  uygulanıyor. Metni düzelt.
 - Odette/Furina: hangi parçanın neyi çözdüğünü doğrula. Gadget hook'unu global olarak
   kapatmak yerine hedefli bir çözüm bul.
-- Hexerei id listesini pack'ten okumayı değerlendir.
 - Kapı durumu (2026-12-15, kullanıcının Windows makinesi): `cargo build` geçti.
   - `cargo fmt --all --check` checkpoint kodunda fark buldu: `avatar/skill/mod.rs` (`open_depot`
     döngüsü), `commands/relic.rs`, `item/relic/upgrade.rs` (`gm_rewrite`), `world-ability/src/lib.rs`
@@ -972,3 +1177,10 @@ Yeni satırı en alta ekle: `YYYY-MM-DD: ne yapıldı (commit)`.
 - 2026-12-17: Kasvetli Taarruz (Stygian Onslaught) incelendi ve rafa kaldırıldı ("Açık işler"):
   sayfa kapalı görünüyor (sebep bilinmiyor), boss verisi (`Server/LeyLineFight.json`) yok. Kod
   değişmedi; yalnız bu dosya.
+- 2026-12-17: 7.3 değerlendirmesi (upstream 60 commit ileride, 7.3 yarım; plan "7.3 geçiş planı")
+  ve madde 17: şifreli iki kolon düz ad + `alias`, boş kolon uyarısı, gerçek pack testi, cadılık
+  listesi pack'ten. Kullanıcı derledi; testler ve clippy geçti, oyunda doğrulandı (ACC-400).
+  Commit'ler: `feat(resources)`, `refactor(world-ability)`, `docs`.
+- 2026-12-17: Hafıza dosyası ayrıntılandı: özel geliştirmeler özet tablosu, push ve PC eşitleme
+  akışı, madde 17'nin tasarım kararları ve bilinen sınırları, 7.3 planına komutlarıyla adımlar,
+  sıradaki önerilen iş.
