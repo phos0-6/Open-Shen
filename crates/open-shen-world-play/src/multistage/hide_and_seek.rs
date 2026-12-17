@@ -80,9 +80,6 @@ const V4_PLAY_TYPE: u32 = 16;
 /// What is left of the stage once every player is ready.
 const READY_CUT_S: u32 = 5;
 
-/// The gate's name for the 7.2 manifest, the one client whose page reads only the v4 info.
-const V72_PROTOCOL: &str = "v72";
-
 /// Which hide and seek info a client reads.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(super) enum InfoShape {
@@ -92,12 +89,15 @@ pub(super) enum InfoShape {
 }
 
 impl InfoShape {
-    /// A session the gate named another version reads the 3.4 info, and an unnamed one is 7.2's.
     pub(super) fn of(world: &World, uid: Uid) -> Self {
         let player = world.resource::<PlayerIndex>().get(uid);
-        let version = player.and_then(|player| world.get::<ProtocolVersion>(player));
-        match version {
-            Some(named) if !named.0.is_empty() && named.0 != V72_PROTOCOL => Self::Classic,
+        Self::for_version(player.and_then(|player| world.get::<ProtocolVersion>(player)))
+    }
+
+    /// Only the pre-7.2 codecs read the 3.4 info; 7.2, 7.3 and an unnamed session read v4.
+    fn for_version(version: Option<&ProtocolVersion>) -> Self {
+        match version.map(|named| named.0.as_str()) {
+            Some("v65" | "v66" | "v70") => Self::Classic,
             _ => Self::V4,
         }
     }
@@ -1765,6 +1765,20 @@ mod tests {
         let skills = |uid: Uid| detail.battle_info_map[&uid.0].skill_list.clone();
         assert_eq!(skills(OWNER), [2, 4, 5]);
         assert_eq!(skills(GUEST), [9, 10, 11]);
+    }
+
+    #[test]
+    fn only_the_codecs_before_7_2_read_the_3_4_info() {
+        let named = |name: &str| InfoShape::for_version(Some(&ProtocolVersion(name.to_owned())));
+        for name in ["v65", "v66", "v70"] {
+            assert_eq!(named(name), InfoShape::Classic, "{name}");
+        }
+
+        for name in ["v72", "v73", ""] {
+            assert_eq!(named(name), InfoShape::V4, "{name}");
+        }
+
+        assert_eq!(InfoShape::for_version(None), InfoShape::V4);
     }
 
     #[test]

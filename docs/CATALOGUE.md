@@ -11534,14 +11534,19 @@ Crates: feature-gacha, game (`seam/gacha.rs`, calendar glue), sdk (history and d
   - [x] **In-game:** run `open-shen-cli activity calendar set banner 1304 304 <now> <in a year>`
     and the same for `1305 305`, then open the wish menu; the three four-stars Flins' and Ineffa's
     panel art shows are Lan Yan, Iansan and Aino, the ones each banner's Details page lists.
-- [x] **FEA-9** Permanent banners (`permanentScheduleId` rows) are open with no calendar entry; an operator entry on that schedule id replaces the default, an ended one closes it and removing it restores it, through `activity calendar disable-banner` and `enable-banner`.
-  - unit-tested: feature-gacha `a_permanent_banner_is_open_at_any_time_without_a_calendar_entry`, `a_rotating_banner_beside_permanent_ones_is_open_only_inside_its_window`, `a_calendar_entry_on_a_permanent_schedule_id_replaces_its_default`, `an_ended_entry_closes_a_permanent_banner_until_the_entry_is_removed`, `an_entry_that_fails_its_checks_keeps_its_permanent_schedule_closed`, `an_ended_entry_closes_its_permanent_schedule_without_the_row_checks`, `an_entry_on_a_permanent_schedule_id_keeps_the_row_s_sort_id`, `a_second_permanent_row_on_a_taken_schedule_id_stays_closed`
+- [x] **FEA-9** Permanent banners (`permanentScheduleId` rows) are open with no calendar entry; an operator entry on that schedule id replaces the default, an ended one closes it and removing it restores it, through `activity calendar disable-banner` and `enable-banner`; an entry that fails the game's checks is skipped and the default stays open.
+  - unit-tested: feature-gacha `a_permanent_banner_is_open_at_any_time_without_a_calendar_entry`, `a_rotating_banner_beside_permanent_ones_is_open_only_inside_its_window`, `a_calendar_entry_on_a_permanent_schedule_id_replaces_its_default`, `an_ended_entry_closes_a_permanent_banner_until_the_entry_is_removed`, `an_entry_that_fails_its_checks_leaves_its_permanent_default_open`, `an_ended_entry_closes_its_permanent_schedule_without_the_row_checks`, `an_entry_on_a_permanent_schedule_id_keeps_the_row_s_sort_id`, `a_second_permanent_row_on_a_taken_schedule_id_stays_closed`
   - [x] **In-game:** with a player in the world, run `open-shen-cli activity calendar disable-banner
     893 22`, then open the wish menu; Wanderlust Invocation is gone without a restart. Run
     `open-shen-cli activity calendar remove banner 893` and reopen; it is back.
   - [x] **In-game:** on a fresh account, run `open-shen-cli activity calendar disable-banner 803
     16`, then open the wish menu; Beginners' Wish is gone. Run `open-shen-cli activity calendar
     enable-banner 803 16` and reopen; it is back in its usual place, without a restart.
+  - [ ] **In-game:** with a player in the world, run `open-shen-cli activity calendar set banner
+    893 22 <now> <in a year> --cond 3:20` (a condition kind the game does not read), then open
+    the wish menu; Wanderlust Invocation is still there, and the game log shows `gacha banner
+    entry 893 skipped, its permanent default stays:`. Run `open-shen-cli activity calendar remove
+    banner 893` afterwards.
 - [x] **FEA-10** Operator `GachaBanner` calendar entries open, close and move banners at runtime: the calendar is fetched into each new world and on each spawn and re-applied on every `ActivityChangedNotify`, with no restart; an older window revision is ignored.
   - unit-tested: feature-gacha `a_banner_is_open_only_inside_its_calendar_window`, `an_older_window_revision_is_ignored`
   - [x] **In-game:** with Ballad in Goblets open and the wish menu up, run `open-shen-cli activity
@@ -11562,9 +11567,9 @@ Crates: feature-gacha, game (`seam/gacha.rs`, calendar glue), sdk (history and d
     `GetGachaInfoRsp` for 1019 lists those three as its four-star up items and
     `display_up4_item_list`, and Ballad in Goblets' Details page lists them as its 4-Star
     promotional items (the panel art is a baked prefab and keeps its own).
-- [x] **FEA-13** Banner rows (art, title, type, pool, rule) changeable without a restart, by a reload of the gacha area with every known banner as a pack row (human, 11-24-2026): the game console's `gacha reload` reads the pack's gacha area again and swaps it into every world of that game, keeping each calendar window and override, then resends `GachaSimpleInfoNotify`.
-  - unit-tested: feature-gacha `a_reload_keeps_the_open_windows_and_overrides_and_picks_up_a_changed_row`, `a_reload_closes_an_entry_whose_row_the_new_tables_drop`, `a_reload_opens_an_entry_the_old_rows_refused`, `a_reload_of_the_tables_already_held_changes_nothing`, `a_world_without_gacha_ignores_a_reload`, `a_reload_resends_the_simple_info_to_every_player_here`, `a_reload_check_counts_the_rows_of_tables_that_all_pass`, `a_reload_check_refuses_naming_each_failing_row`, `a_reload_check_refuses_an_empty_banner_schedule`; game `gacha_reload_runs_here_and_refuses_any_other_action`, `a_reload_of_a_pack_without_banner_rows_refuses_and_stores_nothing`
-  - partial: each game server's worlds swap the reloaded rows in / multi's calendar banner ids and the SDK details page keep the startup tables until those processes restart; a changed `titleTextmap` never shows as the panel title, which the 7.2 client picks by wish type (known limit, 063 "Banner rows at runtime", `docs/release/KNOWN_ISSUES.md`)
+- [x] **FEA-13** Banner rows (art, title, type, pool, rule) changeable without a restart, by a reload of the gacha area with every known banner as a pack row (human, 11-24-2026): `gacha reload` asks every game server of the region (`gacha.reload`) to read the pack's gacha area again and swap it into each of its worlds, keeping each calendar window and override, then resend `GachaSimpleInfoNotify`; multi reads its banner row ids again when an entry names one it does not know.
+  - unit-tested: feature-gacha `a_reload_keeps_the_open_windows_and_overrides_and_picks_up_a_changed_row`, `a_reload_closes_an_entry_whose_row_the_new_tables_drop`, `a_reload_opens_an_entry_the_old_rows_refused`, `a_reload_of_the_tables_already_held_changes_nothing`, `a_world_without_gacha_ignores_a_reload`, `a_reload_resends_the_simple_info_to_every_player_here`, `a_reload_check_counts_the_rows_of_tables_that_all_pass`, `a_reload_check_refuses_naming_each_failing_row`, `a_reload_check_refuses_an_empty_banner_schedule`; game `gacha_takes_only_reload`, `the_reload_reply_and_summary_come_from_the_locale_files`, `a_reload_of_a_pack_without_banner_rows_refuses_and_stores_nothing`, `a_region_reload_reaches_this_game_through_the_broker`; multi `a_banner_row_the_pack_gained_after_start_is_accepted`, `a_pack_with_no_banner_rows_keeps_the_ids_read_at_start`
+  - partial: every game server's worlds swap the reloaded rows in, and multi takes new row ids / the SDK details page keeps the startup tables until it restarts; a changed `titleTextmap` never shows as the panel title, which the 7.2 client picks by wish type (known limit, 063 "Banner rows at runtime", `docs/release/KNOWN_ISSUES.md`)
   - [ ] **In-game:** run the game server on a copy of the pack, log in and open the wish menu; in
     the copy's `Server/GachaScheduleConfig.json` set Wanderlust Invocation's (row 22)
     `gachaPrefabPath` to `GachaShowPanel_A019` and `gachaPreviewPrefabPath` to
@@ -11576,6 +11581,15 @@ Crates: feature-gacha, game (`seam/gacha.rs`, calendar glue), sdk (history and d
       the new `title_textmap` after the reload, but the standard panel still read "Wanderlust
       Invocation" on every reopen. The 7.2 panel's title is the client's own text for the wish
       type, so the check now changes the prefab paths, which the client reads on every opening.
+  - [ ] **In-game:** run a region with two game servers on one pack and log a player in on each
+    (two clients). Make the prefab change of the check above in the pack, then run
+    `open-shen-cli run -- gacha reload`; the reply reads `Reloaded <n> gacha banner rows on 2 game
+    servers.` and both players see the A019 panel on Wanderlust Invocation at their next wish
+    menu opening, without a restart.
+  - [ ] **In-game:** with the region running, add a copy of row 19 under a new id (9019) to the
+    pack's `Server/GachaScheduleConfig.json`, run `open-shen-cli run -- gacha reload`, then
+    `open-shen-cli activity calendar set banner 9019 9019 <now> <in a year>` without restarting
+    `multi`; the entry is accepted and the banner shows in the wish menu.
 - [x] **FEA-14** A wish costs the banner's fate: one or ten Acquaint or Intertwined Fate (Beginners' Wish ten-pull for 8 Acquaint Fate, no single pull there); without enough fates nothing is charged.
   - unit-tested: feature-gacha `a_single_pull_on_the_beginner_banner_is_refused`, `a_ten_pull_charges_ten_fates_and_hands_out_a_new_random`, `a_wish_without_enough_fates_charges_nothing`, `a_wish_on_a_schedule_that_is_not_open_is_refused`
   - [x] **In-game:** on Beginners' Wish, make a ten-pull holding 8 Acquaint Fate; it goes through
@@ -18373,6 +18387,15 @@ Crates: protobuf, protobuf-compiler, protobuf-fixtures, proto (base, v65, v66, v
   - partial: the repository is a submodule with CI and DEV_SETUP's submodule step, and pointer commits are `chore(proto): bump open-shen-proto to <short sha>` (008 open question 1) / it is not public yet
 - [x] **PLT-310** A fresh `local-ci.ts` run reproduces every committed `vNN/autogenerated/` and `vNN/proto/`, the pipeline workflow compares and pairs each version a push to `main` changes and commits the results, and `bun install && bun test` work from the protocol repository's root.
   - unit-tested: proto scripts (bun) "refuses an info file made for another version", "refuses the old bare-array info file", "refuses a dump whose masks are still inline"
+
+- [x] **PLT-371** The 7.3 client's numbering ships as `v73` beside `v72` in the default build: the gate reads a 7.3 first packet by its ticket or its cmd id, dispatch serves a 7.3 client in a region whose `accept_versions` lists 7.3 and asks it to update in a 7.2-only region. The example config and the development stack accept 7.2 and 7.3. `v73` keeps 7.2's masks, entity id layout and client codes, plus the four 7.3 activity types and `NEW_ACTIVITY_ROLE_COMBAT_RESET`.
+  - crates: gate, dispatch
+  - plan: 099
+  - unit-tested: proto `every_names_toml_v73_key_is_pinned_in_the_v73_raw_names`, `v73_client_codes_keep_the_7_2_values_and_add_the_7_3_activities`, `v73_gm_talk_req_decodes_from_20729_with_its_text_at_1`, `v73_get_ugc_brief_info_rsp_reads_its_retcode_type_and_guid_on_1187`, `v73_token_exchange_reads_its_keys_and_signature_where_the_client_puts_them`; gate `a_7_3_ticket_selects_v73`, `a_7_2_ticket_on_a_7_3_token_request_is_a_mismatch`, `a_7_3_token_request_without_a_ticket_is_read_by_its_cmd_id`; dispatch `a_7_3_client_no_region_accepts_is_offered_every_region`, `a_7_3_client_is_served_with_the_v73_codec_and_a_7_3_ticket`, `a_region_accepting_only_7_2_asks_a_7_3_client_to_update`
+  - partial: the codec, detection and region serving / 80 of the 441 login, scene and combat commands the server uses (the born data reply and notify, the avatar fight prop pair, the language and pause replies among them), 457 of the 1884 commands `v72` maps, and the fields of the 16 types left without names; the token exchange fields are keyed from a static read and wait on a 7.3 login
+  - waiting: client recovery (static: the retcode-only replies and same-shaped pairs on the login path, told apart by their senders and handlers)
+  - [ ] **In-game:** with the 7.3 client, open the region list against a region accepting 7.3 and pick it; the region shows, and after clicking the door the gate log shows the session detected as v73 by its ticket.
+  - [ ] **In-game:** with the 7.3 client, log in to a fresh account; the gate log shows `GetPlayerTokenRsp` sent and the world loads.
 
 ### 14.18 Shared types
 Crates: types. Plans: 003. Milestone: M0, M1.
