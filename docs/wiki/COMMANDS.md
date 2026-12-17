@@ -664,6 +664,16 @@ Targets an online player.
 
 Permissions: `command.recharge`, `command.recharge.others`.
 
+## relic
+
+Give a player an artifact with a chosen level, main stat and sub stats.
+
+- `relic <player> <item> <level> <main> [subs...]`
+
+Targets an online player.
+
+Permissions: `command.relic`, `command.relic.others`.
+
 ## relog
 
 Make a player's client reconnect and log in again by itself.

@@ -160,7 +160,7 @@ itibaren her iş kurallara uygun `feat`/`fix`/`refactor` + `docs` commit'leriyle
 | # | Konu | Durum |
 |---|---|---|
 | 1 | Odette/Furina: summon'lar ve special proud skill açılışı | çalışıyor, gadget hook'u kaba çözüm |
-| 2 | `relic` komutu | çalışıyor, `COMMANDS.md`'de yok |
+| 2 | `relic` komutu | çalışıyor (`COMMANDS.md`'de, madde 18) |
 | 3 | Cadılık `SGV_HexenzirkelLevel` | çalışıyor (madde 17'de pack'e bağlandı) |
 | 4, 8 | `build` komutu ve 456 build | çalışıyor (ACC-393) |
 | 5, 6 | `skill`, `give ... lv r` | çalışıyor, oyun içi kontroller işaretsiz (ACC-394/395) |
@@ -1157,12 +1157,8 @@ commit'leri `work/current-state`'e, upstream'in `main`'ini `main`'e push'lar; PC
   (sahne 20354) çıkmıyor; kullanıcı için öncelik değil.
 - Kapıyı çalıştır (`fmt`, `clippy -D warnings`, `test`). Tam kapı hiç çalışmadı; madde 18'de
   bulunan kırmızı test (WLD-263) bunun bedeliydi. fmt farkları madde 18'de temizlendi.
-- `relic` için `locales/` altına Fluent metinleri gerekebilir. Komut ağacı değiştiği için
-  `docs/wiki/COMMANDS.md`'yi yeniden üret.
-- **`relic`, `docs/wiki/COMMANDS.md`'de yok** (2026-12-17 tespiti; `relog`'dan sonra `rolecombat`
-  geliyor). Oysa 15–16 notu `command_reference`'ın geçtiğini yazıyor; test ya çalışmadı ya da
-  başka filtreyle koştu. `OPEN_SHEN_BLESS_COMMANDS=1 cargo test -p open-shen -p open-shen-game
-  command_reference` ile yeniden üret.
+- `relic` için `locales/` altına Fluent metinleri gerekebilir (`COMMANDS.md` girdisi madde 18'de
+  bless ile üretildi).
 - `gm_rewrite` ve `stat`/`sub` parse'ı için birim testleri (Hexerei sayımı madde 17'de).
 - Odette/Furina: hangi parçanın neyi çözdüğünü doğrula. Gadget hook'u madde 18'de kalıcı olarak
   silindi; kullanıcı oyunda sorun görmedi, hedefli çözüm düşük öncelik.
