@@ -54,7 +54,8 @@ kaldığımız yeri bul. Kullanıcıyla Türkçe konuş; depoya yazılan her şe
 ## Genel mimari
 
 - Rust, tek Cargo workspace, `edition = 2024`, toolchain `nightly-2026-09-18` (+ `wasm32-wasip2`).
-  Lisans AGPL-3.0. Hedef istemci: **7.2**. Sürüm `0.1.5`.
+  Lisans AGPL-3.0. Hedef istemci: **7.2** (madde 18'den beri kod 7.3'ü de tanıyor, örnek config
+  `accept_versions = ["7.2", "7.3"]`). Sürüm `0.1.6` (madde 18).
 - Her crate `open-shen-<ad>`:
   - `crates/`: iç kütüphaneler (oyun mantığı, protokol, kaynaklar, ECS).
   - `src/`: sunucu binary'leri ve facade crate `open-shen` (hepsi bir arada binary).
@@ -172,6 +173,7 @@ itibaren her iş kurallara uygun `feat`/`fix`/`refactor` + `docs` commit'leriyle
 | 14 | Perpetual Mechanical Array mekaları | çalışıyor (WLD-265), yeniden çağırma denenmedi |
 | 15, 16 | `element`, `talent reset` | çalışıyor (ACC-398/399) |
 | 17 | 7.3 hazırlığı: şifreli kolonlar, cadılık listesi pack'ten | çalışıyor (ACC-400) |
+| 18 | Upstream v0.1.6 merge + temizlik | test ediliyor (bundle, `test/upstream-0.1.6`) |
 | - | Kasvetli Taarruz (Stygian Onslaught) | rafta ("Açık işler") |
 
 ### 1. Odette ve Furina yetenek sorunu
@@ -181,7 +183,9 @@ kullanıcıyla doğrula ve buraya yaz.
 
 - **a) Karakter değişince çağrılan objeler (gadget) kayboluyordu.**
   `crates/open-shen-world-gadget/src/lib.rs`, `init` içinde şu satır yorum satırına alındı:
-  `info_hooks.avatar_hidden.push(client::on_avatar_hidden);`
+  `info_hooks.avatar_hidden.push(client::on_avatar_hidden);` **(Madde 18'de satır ve
+  `on_avatar_hidden` tamamen silindi; davranış kalıcı. Kullanıcı 2026-12-17'de oyunda hiçbir
+  karakterde anormallik görmediğini söyledi.)**
   Bu hook, sahiplerinden biri sahadan çıkınca (switch-out) client'a
   `EvtLocalGadgetOwnerLeaveSceneNotify` gönderiyordu. Client da sahibin local gadget'larını
   (Furina'nın Salon üyeleri gibi summon'ları) siliyordu. Hook kapatılınca summon'lar karakter
@@ -943,6 +947,74 @@ karakteri gelince elle eklenmesi gerekiyordu.
 `tests/load.rs`; world-ability `src/lib.rs`, `INDEX.md`; `docs/CATALOGUE.md` ACC-400 (bölüm 1.34,
 ACC-396'nın altında); bu dosya. CHECKLIST'e satır eklenip doğrulanınca geri çıkarıldı (net değişiklik yok).
 
+### 18. Upstream v0.1.6 merge ve küçük temizlik (TEST EDİLİYOR, 2026-12-17)
+
+**Güvenlik önlemleri (kullanıcı istedi, "kafam rahat olsun"):**
+- GitHub'da yedek dal **`backup/7.2-before-upstream`** -> `70f6db1` (madde 17'nin son hâli, merge
+  öncesi). Bir şey ters giderse: `git switch work/current-state && git reset --hard
+  origin/backup/7.2-before-upstream` (yalnız PC'de; GitHub'daki dalı geri almak için Claude'a söyle).
+- Kullanıcı `data` klasörünü (`data/accounts.db`, `data/region-dev.db`; yollar
+  `resources/open-shen.example.toml` satır 45 ve 99) merge'den önce kendi `backup` klasörüne kopyaladı.
+  Upstream'de veritabanı migration'ı değişmedi; yine de yeni sunucu bir kez çalışınca eski kodla
+  kayıt uyumu garanti değil.
+
+**Merge (sandbox):** `work/current-state` (`70f6db1`) + `upstream/main` (`9fdc74e6d`, v0.1.6, 60
+commit). Tek çakışma `crates/open-shen-resources/src/INDEX.md`'deki `load.rs` satırıydı; iki tarafın
+açıklaması birleştirildi ("the client codec checked at load" + bizim `empty_unnamed_columns`).
+Merge commit'i `Merge upstream v0.1.6 into work/current-state`.
+- Upstream'den gelenler (bizi ilgilendiren): sürüm `0.1.6`; `resources/open-shen.example.toml`
+  `accept_versions = ["7.2", "7.3"]`; gate ve dispatch `v73` özelliğiyle derleniyor (submodule
+  `crates/open-shen-proto` `043fb2c`, `src/open-shen-client` `3bc40b6`; **`git submodule update
+  --init --recursive` şart**); `ResourcePack` artık pack'in istemci codec'ini yüklerken kontrol
+  ediyor (`ClientCodec`, `for_tests("7.2.0")` geçerli); gacha banner'ları, etkinlik takvimi, hide
+  and seek/gcg tavern 7.2 öncesi ayrımı, gerçek pack testlerinin satır sayıları sürüme göre.
+- Upstream kodu bizim kod yollarımıza dokunmuyor (tek ortak dosya `load.rs`, çakışmasız).
+
+**Merge'ün üstündeki temizlik commit'leri:**
+- `refactor(player-core)`: `gm_rewrite` `item/relic/upgrade.rs`'te test modülünün üstüne
+  (`items_after_test_module` gitti).
+- `refactor(world-gadget)`: yorum satırındaki hook ve `client::on_avatar_hidden` silindi
+  (derlemedeki `on_avatar_hidden is never used` uyarısı gitti); `owner_left_scene`'deki yorum yeni
+  davranışa göre yazıldı (gizli avatar sahneden çıkınca da bildirim yok).
+- `chore(player-core)`: checkpoint'ten kalan `rustfmt` farkları (`avatar/skill/mod.rs`,
+  `commands/relic.rs`, `item/relic/upgrade.rs`). Sandbox'ta stable rustfmt ile bizim bütün `.rs`
+  dosyalarımız artık temiz.
+- `fix(world-gadget)`: upstream testi `a_switched_out_avatar_owner_tells_the_scene_each_time_it_leaves_view`
+  madde 1a'dan beri (2026-12-15) **kırmızıydı** (tam test kapısı hiç çalışmadığı için görülmedi);
+  bilinçli davranışa göre `a_switched_out_avatar_owner_keeps_its_gadgets_each_time_it_leaves_view`
+  oldu (gizlenen avatar bildirim göndermez).
+- `docs`: player-core `INDEX.md`'ye `relic` (`relic.rs`); world-gadget `INDEX.md` switch-out
+  satırı; CATALOGUE CMB-88 (Hexenzirkel satırları artık üyeye uygulanıyor, ACC-400) ve **WLD-263**:
+  metin "switch-out'ta by-owner gadget'lar kalır" oldu, eski işaretli kontrol (switch-out'ta
+  `EvtLocalGadgetOwnerLeaveSceneNotify`) silindi, yerine işaretsiz yeni kontrol (Furina'nın Salon
+  üyeleri değişimden sonra saldırmaya devam eder; co-op'ta misafir de görür, notify yok). CHECKLIST
+  Batch 1 sayısı 188 -> 189.
+- Bu dosya.
+
+**Teslim yöntemi: git bundle (patch değil).** Merge 60 upstream commit'i ve iki submodule ilerlemesi
+taşıdığı için patch uygun değil. `upstream-0.1.6.bundle` dosyası kullanıcıya verildi; içinde
+upstream commit'leri + bizim merge ve temizlik commit'leri var, hash'ler sandbox'takiyle aynı.
+PC'de:
+```powershell
+git bundle verify upstream-0.1.6.bundle
+git fetch upstream-0.1.6.bundle test/upstream-0.1.6:test/upstream-0.1.6
+git switch test/upstream-0.1.6
+git submodule update --init --recursive
+```
+Geri dönüş: `git switch work/current-state` (o dal hiç değişmedi). "Yükle" denince Claude aynı
+commit'leri `work/current-state`'e, upstream'in `main`'ini `main`'e push'lar; PC
+`git switch work/current-state && git pull` ile hizalanır (hash'ler aynı olduğu için ileri sarar).
+
+**PC'de yapılacak testler (bekliyor):**
+- `cargo build`; `cargo test -p open-shen-world-gadget switched_out`;
+  `cargo test -p open-shen-resources`, `-p open-shen-world-ability`, `-p open-shen-player-core`
+  (`OPEN_SHEN_TEST_PACK` verilerek); `OPEN_SHEN_BLESS_COMMANDS=1 cargo test -p open-shen -p
+  open-shen-game command_reference` (`relic` sayfaya girer; çıkan `COMMANDS.md` farkı Claude'a
+  gönderilip ayrı `docs` commit'i olur); clippy bizim paketler için.
+- Oyunda (7.2): giriş; madde 7/9/11/13-17 kontrolleri (cadılık pasif/set, Moonsign kritiği, Yae,
+  `build`, `give weapons all`, Perpetual mekaları, `element`, `talent reset`, Takım Bonusu >
+  Cadılık); yeni WLD-263 kontrolü (Furina'nın Salon üyeleri).
+
 ## 7.3 geçiş planı (2026-12-17)
 
 **Durum.**
@@ -975,7 +1047,7 @@ ACC-396'nın altında); bu dosya. CHECKLIST'e satır eklenip doğrulanınca geri
 
 **Adımlar (sırayla; her adım yine patch -> kullanıcı testi -> "yükle"):**
 1. ~~Madde 17~~ (bitti, 2026-12-17).
-2. **Upstream'i al (hâlâ 7.2'de):**
+2. **Upstream'i al (hâlâ 7.2'de):** (madde 18; sandbox'ta yapıldı, PC'de test ediliyor)
    ```sh
    git remote add upstream https://github.com/KingRainbow44/Open-Shen.git   # yoksa
    git fetch upstream
@@ -1059,29 +1131,23 @@ ACC-396'nın altında); bu dosya. CHECKLIST'e satır eklenip doğrulanınca geri
 
 ## Açık işler / sıradaki adımlar
 
-**Sıradaki önerilen iş (2026-12-17):** "7.3 geçiş planı" adım 2, upstream v0.1.6'yı 7.2'deyken
-almak. Alternatif küçük işler: `relic`'i `COMMANDS.md`'ye almak, gadget hook'u/`gm_rewrite` temizliği.
+**Sıradaki iş (2026-12-17):** madde 18'in PC testleri (bundle, `test/upstream-0.1.6`), sonra
+`COMMANDS.md` (`relic`) commit'i ve "yükle". Ardından 7.3 planı adım 3 (upstream'in 7.3 pack'ini beklemek).
 
 - Cadılık (7. madde) testleri: temizlikteki `info.rs` testi, `fmt --check` ve paket clippy'si
   kullanıcı PC'sinde çalıştırılmadı (bkz. 7a "Test durumu"). Nicole görevi 76159'un oda kapısı
   (sahne 20354) çıkmıyor; kullanıcı için öncelik değil.
-- `gm_rewrite`'ı `item/relic/upgrade.rs`'te test modülünün üstüne taşı (`items_after_test_module`).
-- Kapıyı çalıştır (`fmt`, `clippy -D warnings`, `test`). Şu an çalıştırıldığı bilinmiyor.
-  Muhtemel sorun: gadget'taki yorum girintisi (ayrıca `comments.md` yorum satırına alınmış kodu
-  yasaklıyor; Odette/Furina hedefli çözümüyle birlikte silinmeli).
+- Kapıyı çalıştır (`fmt`, `clippy -D warnings`, `test`). Tam kapı hiç çalışmadı; madde 18'de
+  bulunan kırmızı test (WLD-263) bunun bedeliydi. fmt farkları madde 18'de temizlendi.
 - `relic` için `locales/` altına Fluent metinleri gerekebilir. Komut ağacı değiştiği için
   `docs/wiki/COMMANDS.md`'yi yeniden üret.
-- İlgili `INDEX.md`'leri güncelle: `player-core` (`src/commands/`, `relic.rs`),
-  `item/INDEX.md` (`gm_rewrite`), `world-gadget` (kapatılan hook).
 - **`relic`, `docs/wiki/COMMANDS.md`'de yok** (2026-12-17 tespiti; `relog`'dan sonra `rolecombat`
   geliyor). Oysa 15–16 notu `command_reference`'ın geçtiğini yazıyor; test ya çalışmadı ya da
   başka filtreyle koştu. `OPEN_SHEN_BLESS_COMMANDS=1 cargo test -p open-shen -p open-shen-game
   command_reference` ile yeniden üret.
 - `gm_rewrite` ve `stat`/`sub` parse'ı için birim testleri (Hexerei sayımı madde 17'de).
-- CATALOGUE CMB-88 hâlâ "`Hexenzirkel` koşullu satırlar dışarıda" diyor; madde 7'den beri üyeye
-  uygulanıyor. Metni düzelt.
-- Odette/Furina: hangi parçanın neyi çözdüğünü doğrula. Gadget hook'unu global olarak
-  kapatmak yerine hedefli bir çözüm bul.
+- Odette/Furina: hangi parçanın neyi çözdüğünü doğrula. Gadget hook'u madde 18'de kalıcı olarak
+  silindi; kullanıcı oyunda sorun görmedi, hedefli çözüm düşük öncelik.
 - Kapı durumu (2026-12-15, kullanıcının Windows makinesi): `cargo build` geçti.
   - `cargo fmt --all --check` checkpoint kodunda fark buldu: `avatar/skill/mod.rs` (`open_depot`
     döngüsü), `commands/relic.rs`, `item/relic/upgrade.rs` (`gm_rewrite`), `world-ability/src/lib.rs`
@@ -1184,3 +1250,7 @@ Yeni satırı en alta ekle: `YYYY-MM-DD: ne yapıldı (commit)`.
 - 2026-12-17: Hafıza dosyası ayrıntılandı: özel geliştirmeler özet tablosu, push ve PC eşitleme
   akışı, madde 17'nin tasarım kararları ve bilinen sınırları, 7.3 planına komutlarıyla adımlar,
   sıradaki önerilen iş.
+- 2026-12-17: Madde 18: GitHub'da `backup/7.2-before-upstream` yedek dalı (`70f6db1`); upstream
+  v0.1.6 merge'ü (tek çakışma bir `INDEX.md` satırı), `gm_rewrite` taşındı, gadget'taki ölü hook
+  silindi, rustfmt farkları temizlendi, kırmızı WLD-263 testi düzeltildi, CMB-88/WLD-263 ve
+  INDEX'ler. Kullanıcıya git bundle olarak verildi; PC testleri bekliyor, push yok.
