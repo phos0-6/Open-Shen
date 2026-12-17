@@ -154,7 +154,7 @@ The crate's modules. Everything is blocking file I/O; async callers use `spawn_b
   read into `SceneTables` when present.
 - `binout/talent.rs`: `OpenConfigTable`, the `BinOutput/Talent/**` open configs by name (a name in
   two files keeps the first in path order), `TalentMixin` (`AddAbility`, `ModifyAbility` with
-  7.2's unnamed `Hexenzirkel` condition, `UnlockTalentParam`, `AddTalentExtraLevel`, `ModifySkillPoint`, `ModifySkillCD`, `Other` for the rest),
+  its `Hexenzirkel` condition under the plain name or 7.2's obfuscated one, `UnlockTalentParam`, `AddTalentExtraLevel`, `ModifySkillPoint`, `ModifySkillCD`, `Other` for the rest),
   `TalentArg` (`%n` params resolved as official `evaluateParam`) and `TalentType`, read into
   `AvatarTables.open_configs`.
 - `binout/widget.rs`: `WidgetTables` for `Area::Widget`: `ConfigWidgetNew.json`'s `WidgetRow`s by
@@ -548,7 +548,8 @@ The crate's modules. Everything is blocking file I/O; async callers use `spawn_b
 - `load.rs`: `ResourcePack`: `load` and `load_from` with one thread per requested area, the path
   index slot read when a requested area needs it, accessors (`try_activity` and `try_gcg` for a
   pack without them), `for_tests` and setters, the fish drop item check once its areas load, the
-  dangling references by field and the drop cycle count.
+  dangling references by field, the drop cycle count, and a warning for each column read under a
+  7.2 obfuscated name that no row fills (`empty_unnamed_columns`).
 - `pack/archive.rs`: `ZipPack`, a pack inside a `.zip`: entry name, link and duplicate checks, the
   root or one-folder layout, `MAX_ENTRY_BYTES` capped reads and the `MAX_PACK_BYTES` total.
 - `pack/layers.rs`: Plugin overlays under `Server/`: `install_plugin_overlays` (once per process),

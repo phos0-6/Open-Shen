@@ -29,9 +29,9 @@ pub enum TalentMixin {
     ModifyAbility {
         #[serde(default)]
         ability_name: String,
-        /// 7.2-only and unnamed: every value is `Hexenzirkel`, read as a Hexenzirkel member's
-        /// finished quest (world-ability's `hexenzirkel_member`).
-        #[serde(default, rename = "LFHPNLONGMK")]
+        /// Every value is `Hexenzirkel`, read as a Hexenzirkel member's finished quest
+        /// (world-ability's `hexenzirkel_member`). 7.2 obfuscates the column.
+        #[serde(default, alias = "LFHPNLONGMK")]
         condition: Option<String>,
         #[serde(default)]
         param_special: String,
@@ -154,6 +154,14 @@ impl OpenConfigTable {
 
     pub fn len(&self) -> usize {
         self.0.len()
+    }
+
+    /// Whether any `ModifyAbility` carries a condition.
+    pub fn has_conditions(&self) -> bool {
+        self.0
+            .values()
+            .flatten()
+            .any(|mixin| matches!(mixin, TalentMixin::ModifyAbility { condition: Some(_), .. }))
     }
 
     pub fn is_empty(&self) -> bool {
@@ -286,6 +294,27 @@ mod tests {
         };
 
         assert_eq!(table.get("Kazuha_Constellation_1"), [ratio, delta]);
+    }
+
+    #[test]
+    fn a_modify_ability_reads_its_condition_under_its_plain_name() {
+        let conditioned = r#"{"Albedo_Constellation_1": [
+            {"$type": "ModifyAbility", "condition": "Hexenzirkel",
+             "abilityName": "Avatar_Albedo_HexenzirkelSkill", "paramSpecial": "Duration"}
+        ]}"#;
+        let unconditioned = r#"{"Albedo_Constellation_2": [
+            {"$type": "ModifyAbility", "paramSpecial": "Duration"}
+        ]}"#;
+        let plain = OpenConfigTable::from_files(vec![file(conditioned)]);
+        let bare = OpenConfigTable::from_files(vec![file(unconditioned)]);
+
+        let condition = match plain.get("Albedo_Constellation_1") {
+            [TalentMixin::ModifyAbility { condition, .. }] => condition.as_deref(),
+            other => panic!("not one ModifyAbility: {other:?}"),
+        };
+        assert_eq!(condition, Some("Hexenzirkel"));
+        assert!(plain.has_conditions());
+        assert!(!bare.has_conditions());
     }
 
     #[test]

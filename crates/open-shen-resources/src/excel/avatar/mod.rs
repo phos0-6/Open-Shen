@@ -135,7 +135,9 @@ pub struct AvatarSkillDepotRow {
     #[serde(deserialize_with = "non_empty_names")]
     pub extra_abilities: Vec<String>,
     pub leader_talent: u32,
-    #[serde(rename = "LHFOOPMJHBN")]
+    /// The quest-opened passives the client reads from the special proud skill list. 7.2
+    /// obfuscates the column.
+    #[serde(alias = "LHFOOPMJHBN")]
     pub special_proud_skill_opens: Vec<InherentProudSkillOpen>,
     pub skill_depot_ability_group: String,
 }
@@ -968,6 +970,23 @@ mod tests {
             (200.0, 100.0)
         );
         assert_eq!(plain.special_energy_cost_type, SpecialEnergyType::None);
+    }
+
+    #[test]
+    fn a_skill_depot_reads_its_special_passives_under_the_plain_and_the_7_2_name() {
+        fn groups(text: &str) -> Vec<u32> {
+            let row: AvatarSkillDepotRow = serde_json::from_str(text).unwrap();
+            row.special_proud_skill_opens
+                .iter()
+                .map(|open| open.proud_skill_group_id)
+                .collect()
+        }
+
+        let plain = r#"{"id": 5801, "specialProudSkillOpens": [{"proudSkillGroupId": 5851}]}"#;
+        let obfuscated = r#"{"id": 5801, "LHFOOPMJHBN": [{"proudSkillGroupId": 5851}]}"#;
+
+        assert_eq!(groups(plain), [5851]);
+        assert_eq!(groups(obfuscated), [5851]);
     }
 
     #[test]

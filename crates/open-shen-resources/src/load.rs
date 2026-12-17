@@ -58,6 +58,9 @@ pub struct ResourcePack {
 
 type AreaResult<T> = Option<Result<T, Vec<PackError>>>;
 
+const SPECIAL_PASSIVES_COLUMN: &str = "AvatarSkillDepotExcelConfigData's special proud skill opens";
+const HEXENZIRKEL_CONDITION_COLUMN: &str = "the talent configs' ModifyAbility condition";
+
 impl ResourcePack {
     /// Loads the pack from disk. Blocking: call from `spawn_blocking` in async code.
     pub fn load(config: &ResourcesConfig, areas: &[Area]) -> Result<Self, LoadError> {
@@ -71,6 +74,7 @@ impl ResourcePack {
 
         let resources = Self::load_tables(pack, areas)?;
         resources.check_references(areas)?;
+        resources.check_unnamed_columns();
         resources.log_loaded(started);
 
         Ok(resources)
@@ -235,6 +239,39 @@ impl ResourcePack {
         }
 
         Ok(())
+    }
+
+    /// Warns about each column read under a client version's obfuscated name that no row fills,
+    /// as the next client version renames such a column and serde then reads it as empty.
+    fn check_unnamed_columns(&self) {
+        for column in self.empty_unnamed_columns() {
+            warn!("resources: no row fills {column}; the client version may have renamed it");
+        }
+    }
+
+    fn empty_unnamed_columns(&self) -> Vec<&'static str> {
+        let mut empty = Vec::new();
+        let Some(avatar) = &self.avatar else {
+            return empty;
+        };
+
+        let depots = &avatar.skill_depots;
+        let no_special_passives = depots
+            .iter()
+            .all(|depot| depot.special_proud_skill_opens.is_empty());
+        if !depots.is_empty() && no_special_passives {
+            empty.push(SPECIAL_PASSIVES_COLUMN);
+        }
+
+        let members = self
+            .scene
+            .as_ref()
+            .map_or(0, |scene| scene.hexenzirkel_topics.len());
+        if members > 0 && !avatar.open_configs.has_conditions() {
+            empty.push(HEXENZIRKEL_CONDITION_COLUMN);
+        }
+
+        empty
     }
 
     fn log_loaded(&self, started: Instant) {
@@ -749,8 +786,10 @@ mod tests {
     use open_shen_types::{AvatarId, ItemId, SkillDepotId};
 
     use super::*;
-    use crate::excel::avatar::{AvatarRow, AvatarSkillDepotRow};
+    use crate::binout::talent::{OpenConfigTable, TalentArg, TalentMixin};
+    use crate::excel::avatar::{AvatarRow, AvatarSkillDepotRow, InherentProudSkillOpen};
     use crate::excel::item::weapon::WeaponRow;
+    use crate::excel::scene::HexenzirkelTopicRow;
     use crate::table::Table;
 
     fn avatar(id: u32, skill_depot: u32, weapon: u32) -> AvatarRow {
@@ -776,6 +815,56 @@ mod tests {
         let missing = panic::catch_unwind(AssertUnwindSafe(|| resources.weapon().weapons.len()));
         let message = *missing.unwrap_err().downcast::<String>().unwrap();
         assert_eq!(message, "weapon tables requested at startup");
+    }
+
+    #[test]
+    fn a_column_no_row_fills_reads_as_unnamed_until_a_row_fills_it() {
+        let depot = |groups: Vec<u32>| AvatarSkillDepotRow {
+            id: SkillDepotId(5801),
+            special_proud_skill_opens: groups
+                .into_iter()
+                .map(|proud_skill_group_id| InherentProudSkillOpen {
+                    proud_skill_group_id,
+                    ..InherentProudSkillOpen::default()
+                })
+                .collect(),
+            ..AvatarSkillDepotRow::default()
+        };
+        let talents = |condition: Option<&str>| {
+            let mixin = TalentMixin::ModifyAbility {
+                ability_name: String::new(),
+                condition: condition.map(str::to_owned),
+                param_special: String::new(),
+                param_delta: TalentArg::default(),
+                param_ratio: TalentArg::default(),
+            };
+            let file = BTreeMap::from([("Talent".to_owned(), vec![mixin])]);
+            OpenConfigTable::from_files(vec![file])
+        };
+        let pack = |groups, condition| {
+            let topic = HexenzirkelTopicRow { avatar_id: AvatarId(10000022), skill_id: 0 };
+            let mut resources = ResourcePack::for_tests("7.2.0");
+            resources.set_avatar(AvatarTables {
+                skill_depots: Table::from_rows("depots", vec![depot(groups)]).unwrap(),
+                open_configs: talents(condition),
+                ..AvatarTables::default()
+            });
+            resources.set_scene(SceneTables {
+                hexenzirkel_topics: Table::from_rows("topics", vec![topic]).unwrap(),
+                ..SceneTables::default()
+            });
+            resources
+        };
+
+        assert_eq!(
+            pack(Vec::new(), None).empty_unnamed_columns(),
+            [SPECIAL_PASSIVES_COLUMN, HEXENZIRKEL_CONDITION_COLUMN]
+        );
+        assert!(
+            pack(vec![5851], Some("Hexenzirkel"))
+                .empty_unnamed_columns()
+                .is_empty()
+        );
     }
 
     #[test]

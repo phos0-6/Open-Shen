@@ -2562,6 +2562,30 @@ fn the_real_pack_names_the_little_one_by_quest_7500007() {
     assert_eq!(little_one.rename_quest_id.0, 7_500_007);
 }
 
+/// Both columns are read under 7.2's obfuscated names, so a pack of a client version that renames
+/// them fails here instead of losing the passives without a word.
+#[test]
+fn the_real_pack_fills_the_special_passives_and_the_hexenzirkel_condition() {
+    let Some(config) = real_pack() else {
+        return;
+    };
+
+    let resources = ResourcePack::load(&config, &[Area::Avatar]).unwrap();
+
+    let avatar = resources.avatar();
+    let yae = avatar.skill_depots.get(SkillDepotId(5801)).unwrap();
+    let groups: Vec<u32> = yae
+        .special_proud_skill_opens
+        .iter()
+        .map(|open| open.proud_skill_group_id)
+        .collect();
+    assert!(
+        groups.contains(&5851),
+        "Yae's special passive groups: {groups:?}"
+    );
+    assert!(avatar.open_configs.has_conditions());
+}
+
 #[test]
 fn the_real_pack_checks_19182_against_15_with_one_bonus() {
     let Some(config) = real_pack() else {
