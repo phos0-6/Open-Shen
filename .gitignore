@@ -14,4 +14,5 @@ AGENTS.local.md
 /resources/compose/*.env
 /resources/compose/*.local.yml
 /data/
+/data73/
 /pack/
