@@ -282,6 +282,65 @@ relics = [
 ]
 
 [[character]]
+name = "Anastasya"
+avatars = ["Anastasya"]
+
+[[character.build]]
+name = "epochal"
+title = "Anastasya On-Field DPS: 4pc Epochal Advent, ATK%/ATK%/CRIT DMG | Best Overall (On-Field)"
+relics = [
+    "49544 lv20 10001 501204,3 501224,3 501064,2 501234",
+    "49524 lv20 10003 501204,3 501224,3 501064,2 501234",
+    "49554 lv20 10004 501204,3 501224,4 501234 501054",
+    "49514 lv20 10004 501204,3 501224,4 501234 501054",
+    "49534 lv20 30950 501204,4 501064,3 501234 501054",
+]
+
+[[character.build]]
+name = "disenchantment"
+title = "Anastasya On-Field DPS: 4pc Disenchantment in Deep Shadow, ATK%/ATK%/CRIT Rate | Alternative (On-Field)"
+relics = [
+    "46544 lv20 10001 501204,3 501224,3 501064,2 501234",
+    "46524 lv20 10003 501204,3 501224,3 501064,2 501234",
+    "46554 lv20 10004 501204,3 501224,4 501234 501054",
+    "46514 lv20 10004 501204,3 501224,4 501234 501054",
+    "46534 lv20 30960 501224,5 501064,2 501234 501054",
+]
+
+[[character.build]]
+name = "furnace"
+title = "Anastasya Off-Field Sub-DPS: 4pc Heart of the Furnace, ATK%/ATK%/CRIT Rate | Best Overall (Off-Field)"
+relics = [
+    "48543 lv20 10001 501204,3 501224,2 501234,3 501064",
+    "48523 lv20 10003 501204,3 501224,2 501234,3 501064",
+    "48553 lv20 10004 501204,3 501224,2 501234,3 501054",
+    "48513 lv20 10004 501204,3 501224,2 501234,3 501054",
+    "48533 lv20 30960 501224,4 501234,3 501064 501054",
+]
+
+[[character.build]]
+name = "furnace-er"
+title = "Anastasya Off-Field Solo Cryo: 4pc Heart of the Furnace, ER/ATK%/CRIT Rate | Team-Dependent"
+relics = [
+    "48543 lv20 10001 501204,3 501224,3 501064,2 501054",
+    "48523 lv20 10003 501204,3 501224,3 501064,2 501234",
+    "48553 lv20 10007 501204,3 501224,3 501064,2 501054",
+    "48513 lv20 10004 501204,3 501224,4 501054 501234",
+    "48533 lv20 30960 501224,5 501064,2 501054 501234",
+]
+
+[[character.build]]
+name = "f2p"
+title = "Anastasya DPS: 2pc Gladiator's Finale + 2pc Shimenawa's Reminiscence, ATK%/ATK%/CRIT Rate | Best F2P"
+relics = [
+    "75544 lv20 10001 501204,3 501224,3 501064,2 501234",
+    "75524 lv20 10003 501204,3 501224,3 501064,2 501234",
+    "93554 lv20 10004 501204,3 501224,4 501234 501054",
+    "93514 lv20 10004 501204,3 501224,4 501234 501054",
+    "75534 lv20 30960 501224,5 501064,2 501234 501054",
+]
+
+[[character]]
 name = "Arlecchino"
 avatars = ["Arlecchino"]
 
@@ -1125,6 +1184,54 @@ relics = [
     "37554 lv20 10007 501034,6 501204 501024 501224",
     "37514 lv20 10002 501234,5 501204,2 501024 501224",
     "37534 lv20 10002 501234,4 501204,2 501024,2 501224",
+]
+
+[[character]]
+name = "Danica"
+avatars = ["Danica"]
+
+[[character.build]]
+name = "furnace"
+title = "Danica On-Field DPS: 4pc Heart of the Furnace, ATK%/ATK%/CRIT Rate | Best Overall (On-Field)"
+relics = [
+    "48543 lv20 10001 501204,3 501224,3 501234,2 501064",
+    "48523 lv20 10003 501204,3 501224,3 501234,2 501064",
+    "48553 lv20 10004 501204,3 501224,3 501234,2 501054",
+    "48513 lv20 10004 501204,3 501224,3 501234,2 501054",
+    "48533 lv20 30960 501224,5 501234,2 501064 501054",
+]
+
+[[character.build]]
+name = "disenchantment"
+title = "Danica On-Field DPS: 4pc Disenchantment in Deep Shadow, ATK%/ATK%/CRIT Rate | Alternative (On-Field)"
+relics = [
+    "46544 lv20 10001 501204,3 501224,3 501234,2 501064",
+    "46524 lv20 10003 501204,3 501224,3 501234,2 501064",
+    "46554 lv20 10004 501204,3 501224,3 501234,2 501054",
+    "46514 lv20 10004 501204,3 501224,3 501234,2 501054",
+    "46534 lv20 30960 501224,5 501234,2 501064 501054",
+]
+
+[[character.build]]
+name = "furnace-support"
+title = "Danica Off-Field Support: 4pc Heart of the Furnace, ER/ATK%/ATK% | Best Support"
+relics = [
+    "48543 lv20 10001 501234,4 501064,3 501204 501224",
+    "48523 lv20 10003 501234,4 501064,3 501204 501224",
+    "48553 lv20 10007 501064,5 501054,2 501204 501224",
+    "48513 lv20 10004 501234,5 501054,2 501204 501224",
+    "48533 lv20 10004 501234,5 501054,2 501204 501224",
+]
+
+[[character.build]]
+name = "tenacity"
+title = "Danica Off-Field Support: 4pc Tenacity of the Millelith, ER/ATK%/ATK% | Alternative (Furnace taken)"
+relics = [
+    "91544 lv20 10001 501234,4 501064,3 501204 501224",
+    "91524 lv20 10003 501234,4 501064,3 501204 501224",
+    "91554 lv20 10007 501064,5 501054,2 501204 501224",
+    "91514 lv20 10004 501234,5 501054,2 501204 501224",
+    "91534 lv20 10004 501234,5 501054,2 501204 501224",
 ]
 
 [[character]]
