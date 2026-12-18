@@ -35,13 +35,15 @@ pub(in crate::commands) fn give() -> CommandDef<Handler> {
         .summary("Give an item to a player.")
         .target(TargetRule::Player)
         .then(
-            player().then(every_weapon).then(
-                arg("item", ArgType::lookup(LookupKey::Item))
-                    .optional(arg("count", ArgType::int(1, MAX_COUNT)))
-                    .param(level)
-                    .param(rank)
-                    .runs(Handler::Op(give_op)),
-            ),
+            player()
+                .then(
+                    arg("item", ArgType::lookup(LookupKey::Item))
+                        .optional(arg("count", ArgType::int(1, MAX_COUNT)))
+                        .param(level)
+                        .param(rank)
+                        .runs(Handler::Op(give_op)),
+                )
+                .then(every_weapon),
         )
 }
 

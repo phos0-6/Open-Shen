@@ -301,8 +301,8 @@ Permissions: `command.gcg`, `command.gcg.week`, `command.gcg.level`, `command.gc
 
 Give an item to a player.
 
-- `give <player> weapons all <weapon_level> <weapon_rank>`
 - `give <player> <item> [count] [lv=<level>] [r=<rank>]`
+- `give <player> weapons all <weapon_level> <weapon_rank>`
 
 Named parameters:
 
