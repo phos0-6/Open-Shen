@@ -11,7 +11,8 @@
 Bu bölüm, kullanıcıyla birlikte yürüttüğümüz çalışmanın kalıcı hafızasıdır. Yeni bir sohbet
 açıldığında önce bunu oku, sonra "Özel geliştirmelerimiz" ve "Değişiklik günlüğü" bölümlerinden
 kaldığımız yeri bul. Kullanıcıyla Türkçe konuş; depoya yazılan her şey (kod, yorum, commit,
-`INDEX.md`, `docs/`) upstream kuralları gereği İngilizce kalır. Bu dosya istisnadır.
+`INDEX.md`, `docs/`) upstream kuralları gereği İngilizce kalır. Bu dosya ve kökteki `TESTLER.md`
+(bizim yapılacak testler listemiz, yalnız fork'ta) istisnadır.
 
 ## Depolar ve akış
 
@@ -20,6 +21,9 @@ kaldığımız yeri bul. Kullanıcıyla Türkçe konuş; depoya yazılan her şe
 - Dallar:
   - `main`: upstream'in kopyası, özel değişiklik içermez.
   - `work/current-state`: **bütün özel geliştirmelerimiz burada.** Çalışmaya bu daldan devam et.
+  - `backup/7.2-final`: `b15db3d`, 7.3 denemesinden önceki son 7.2 hâli (madde 18'in son commit'i),
+    kullanıcının isteğiyle 2026-12-18'de açıldı. `backup/7.2-before-upstream` gibi buna da
+    kullanıcı açıkça söylemeden dokunulmaz.
 - Yeni sohbette:
   `git clone https://github.com/phos0-6/Open-Shen.git && cd Open-Shen && git checkout work/current-state`,
   sonra bu dosyayı oku ve `git log --oneline main..HEAD` ile bizim commit'lerimizi gör.
@@ -64,7 +68,8 @@ kaldığımız yeri bul. Kullanıcıyla Türkçe konuş; depoya yazılan her şe
 
 - Rust, tek Cargo workspace, `edition = 2024`, toolchain `nightly-2026-09-18` (+ `wasm32-wasip2`).
   Lisans AGPL-3.0. Hedef istemci: **7.2** (madde 18'den beri kod 7.3'ü de tanıyor, örnek config
-  `accept_versions = ["7.2", "7.3"]`). Sürüm `0.1.6` (madde 18).
+  `accept_versions = ["7.2", "7.3"]`). Sürüm `0.1.6` (madde 18). **2026-12-18'den beri kullanıcının
+  istemcisi 7.3** ve ayrı bir 7.3 kurulumuyla oynanıyor (madde 19).
 - Her crate `open-shen-<ad>`:
   - `crates/`: iç kütüphaneler (oyun mantığı, protokol, kaynaklar, ECS).
   - `src/`: sunucu binary'leri ve facade crate `open-shen` (hepsi bir arada binary).
@@ -183,6 +188,7 @@ itibaren her iş kurallara uygun `feat`/`fix`/`refactor` + `docs` commit'leriyle
 | 15, 16 | `element`, `talent reset` | çalışıyor (ACC-398/399) |
 | 17 | 7.3 hazırlığı: şifreli kolonlar, cadılık listesi pack'ten | çalışıyor (ACC-400) |
 | 18 | Upstream v0.1.6 merge + temizlik | çalışıyor, yüklendi (2026-12-17) |
+| 19 | 7.3 denemesi: pack, config, giriş, `defense_id` | girişte ve hasarda çalışıyor, testler `TESTLER.md`'de |
 | - | Kasvetli Taarruz (Stygian Onslaught) | rafta ("Açık işler") |
 
 ### 1. Odette ve Furina yetenek sorunu
@@ -1081,14 +1087,124 @@ Derleme gerekmez: kod test dalıyla aynı (yalnız `CLAUDE.md` farklı).
   `build`, `give weapons all`, Perpetual mekaları, `element`, `talent reset`, Takım Bonusu >
   Cadılık); yeni WLD-263 kontrolü (Furina'nın Salon üyeleri).
 
+### 19. 7.3 denemesi: kendi 7.3 kurulumumuz (ÇALIŞIYOR, DEVAM EDİYOR, 2026-12-18)
+
+Kullanıcı upstream'in 7.3 desteğini beklemeden 7.3'te karakter mekaniklerini ve Abyss'i denemek
+istedi; eksikleri birlikte düzeltip upstream'in asıl desteği gelince ona geçeceğiz. Yapılacak bütün
+testler kökteki **`TESTLER.md`**'de (Türkçe, işaretli liste).
+
+**Yedek:** GitHub'da `backup/7.2-final` -> `b15db3d` (7.3 öncesi son hâl). Kullanıcı 7.2 oyun
+klasörünü de yedekledi. 7.2 kayıtları `data/`'da duruyor; 7.3 `data73/` kullanıyor.
+
+**İstemci güncellemesi (ders):** Launcher 66 GB ses paketi indirmek istedi; sebep oyun klasöründeki
+`<..._Data>\Persistent\audio_lang_14` dosyasında dört dilin yazması. Dosyayı elle düzenlemek
+launcher'ın dosya silip yeniden indirmeye başlamasına yol açtı; kullanıcı sonunda kendisi çözdü.
+Kullanıcının interneti kısıtlı: büyük indirmeden önce boyutu sor, launcher dosyalarına elle dokunma
+önerme. 7.3 oyun klasörü: `C:\Users\Boem\Desktop\7.3` (exe'den açılır, launcher'dan değil).
+
+**7.3 pack'i:** kullanıcının `Open-Shen/resources` (gizli depo; Claude'un erişimi yok, kullanıcının
+var) erişimi var. `git clone --depth 1 https://github.com/Open-Shen/resources.git
+Open-Shen-Resources` (Masaüstü). HEAD `206a381a3`, etiket `v7.3.0+202612152045`; `src/versions/7.3.0`,
+`sources.toml` animegamedata2 `ea9e3093` (7.3), Lua 7.1 dönemi (`lua_era = "7.1"`). `resources/` zaten
+7.3 ile senkronlu, ek indirme yok. Derleme:
+```powershell
+cd C:\Users\Boem\Desktop\Open-Shen-Resources\tools; cargo build --release --locked; cd ..
+tools\target\release\open-shen-pack.exe build --version 7.3.0 --out packs\7.3.0
+Copy-Item -Recurse packs\7.3.0 C:\Users\Boem\Desktop\Open-Shen\pack\7.3
+```
+`pack.toml`: `format = 2`, `format_minor = 26`, `client_version = "7.3.0"` (sunucu daha yeni
+`format_minor`'ı kabul ediyor, `pack/manifest.rs` testi). Araç sessiz çalışıyor; başarı
+`packs\7.3.0` klasörünün oluşmasıyla anlaşılır (önce `.partial`'a yazar).
+- Gerçek pack tuzak testi 7.3'te geçti (`the_real_pack_fills_...`, 1 passed): madde 17'nin iki
+  kolonu 7.3 pack'inde de okunuyor (pack aracının isim haritaları onları çeviriyor), `alias`
+  gerekmedi. Açılışta `no row fills` yok.
+- Açılış uyarıları 7.2'dekilerle aynı türde: `1224 listed block scripts of 1141 scenes are not in
+  the pack` (7.2 pack'inde 1.467; Lua 7.1 dönemi, bilinen), quest share config, `optional table is
+  absent`, `QuestCoopPoint`.
+
+**Sunucu config'i:** `resources/open-shen-7.3.toml` (depoda): örnekten farkı `pack/7.3`,
+`sqlite://data73/...`, `accept_versions = ["7.3"]`, `[gate] log_packets = true`, `[game.console]
+chat = true`. `data73/` `.gitignore`'da. Kullanıcı `data`'yı `data73`'e kopyaladı (mevcut karakterle
+giriş; yeni hesap açma yolundaki `SetPlayerBornDataRsp` 7.3'te eşlenmemiş). Çalıştırma (kırmızısız,
+log dosyaya):
+```powershell
+cmd /c "cargo run -p open-shen --bin open-shen -- --config resources/open-shen-7.3.toml 2>&1" | Tee-Object -FilePath sunucu73.log
+```
+(Windows PowerShell 5.1'de `2>&1 | Tee-Object` stderr satırlarını kırmızı `NativeCommandError`
+gösterir; zararsız. `cmd /c` ya da `pwsh` ile görünmez.) PowerShell'de dosya yazarken
+`[IO.File]::WriteAllText` kullan; `Set-Content -Encoding utf8` BOM ekler.
+
+**İstemci yaması:** `cargo build --release -p open-shen-client` -> `openshen.dll`, CLIENT.md'deki gibi
+kuruldu (`console = "shown"`: örnek dosyadaki `console = "hidden"` satırı değiştirilir, ikinci satır
+eklenmez; tekrar eden anahtar bütün config'i geçersiz kılar). `open-shen-patch.log`: bütün imzalar
+7.3'te bulundu (`ServerKeyLoad`, `SignCheck` candidate 0; `PtrToStringAnsi`, `SdkRsaEncrypt`,
+`MakeInitialUrl`, `BrowserLoadUrl`, `ErrorDialog`, `GoHome`, `ClearOnBackHome`, `Reconnect`
+candidate 1), `patched: 13 hooks`, `keys: Fetched`, `server key swapped`, `SignCheck: reported valid`.
+**Giriş çalıştı** (upstream'in henüz oyunda denemediği V1): oturum `version=V73 uid=100000000`,
+dünya yüklendi, hareket, ping, RTT.
+
+**GM modu çalışmıyor:** `mods/open-shen-gm.dll` (open-shen-tools'un overlay'i, `config.toml`
+`chainload = ["mods/open-shen-gm.dll"]`). `open-shen-gm.log`: overlay yükleniyor ve çiziyor ama
+`game hooks failed, the GM button and transport are off: no match for NetworkManager.Tick`; 7.3'te
+imza değişmiş, co-op tuşunun yanındaki GM düğmesi yok. Kaynağına erişimimiz yok; yazarın 7.3
+güncellemesi ya da imzanın 7.3 exe'sinde bulunması gerekir (açık). **Geçici çözüm çalışıyor:**
+`[game.console] chat = true`, arkadaş listesinde "Server"a sohbetten komut (sunucu penceresine
+`stdin` ile de yazılabilir; orada `@s` yok, uid ya da `target`).
+
+**Yerel protokol düzeltmeleri (submodule `crates/open-shen-proto`, yalnız kullanıcının PC'sinde):**
+Protokol deposu `Open-Shen/protocol` gizli; Claude push edemez ve okuyamaz. Kullanıcı gereken
+klasörleri zip'leyip gönderir (`v72`, `v73`, `base`, `scripts`, `protocol.toml`, `names.toml`;
+~3.5 MB). Taban `043fb2c`. Düzeltmeler submodule'de commit'lenmez; `git submodule update` onları
+siler, bu yüzden aşağıdaki komutlarla yeniden uygulanır. Upstream kendi eşlemesini çıkarınca
+atılırlar (`git -C crates\open-shen-proto checkout -- .`).
+1. **`AttackResult.defense_id` (2026-12-18, oyunda doğrulandı: canavarlar hasar alıyor).**
+   Belirti: düşmanlar hasar almıyordu. `EVT_BEING_HIT`'te `damage`, `attacker_id` vardı ama
+   `defense_id` yoktu; `_unknown` field 9 varint `268435629` = kategori 2 (Monster) sıra 173.
+   Sunucu `defense_id` 0 okuyunca `DefenderMissing` (`world-combat/src/hit/mod.rs`
+   `locate_parties`), vuruşu `critical_rand = u32::MAX` ile geri yolluyor (test
+   `a_missing_defender_forwards_with_max_critical_rand`). 7.3 dump'ında alan `uint32 LHLDIDGNGBF = 9;`
+   (bellek 0xAC, `attacker_id` 0xB0; 7.2'de `defense_id` 0xA4, `attacker_id` 0xAC). Derleme uyarısı
+   `v73: 1214 base fields` -> `1213`. `recompute_damage = false` olduğu için sunucu istemcinin
+   `damage`'ını kullanıyor; temel hasar için başka alan gerekmedi.
+   ```powershell
+   cd C:\Users\Boem\Desktop\Open-Shen\crates\open-shen-proto
+   $ok = 'uint32 LHLDIDGNGBF = 9;'; $yeni = 'uint32 defense_id = 9;'
+   foreach ($f in 'v73\proto\cmd_fight.proto', 'v73\autogenerated\all.proto') {
+     $t = [IO.File]::ReadAllText("$PWD\$f"); [IO.File]::WriteAllText("$PWD\$f", $t.Replace($ok, $yeni))
+   }
+   $a = [char]0x21E8; $f = 'v73\raw\nameTranslation.txt'
+   $t = [IO.File]::ReadAllText("$PWD\$f")
+   [IO.File]::WriteAllText("$PWD\$f", $t.Replace("LHMGOBPNLPD${a}SnowRaceCombatEnterInfo", "LHLDIDGNGBF${a}defense_id`r`nLHMGOBPNLPD${a}SnowRaceCombatEnterInfo"))
+   git diff --stat   # 3 files changed, 3 insertions(+), 2 deletions(-)
+   ```
+   Aynı mesajın diğer eşlenmemiş alanları (ileride gerekirse): field 7 `FAGEBDNABJB` (istemci hep
+   0xFFFFFFFF yolluyor), 8 `LKPIJFLFBAP` (1), 1053 `HFDLKINCBDO` (1-12 arası sayaç; `attack_count`
+   adayı), 1687 `LIHHEPGOGGN` float (değeri `damage`'a eşit), 1136 `MJHKDAGDGAB` float (12.5, 17.5),
+   838 `CKBJCGJPCJP`, 314 `KGJGFLGNEON` (1), 1799 `LEEOBMGJEPE`. `recompute_damage` açılırsa
+   `amplify_reaction_type`, `attack_count`, `attack_timestamp_ms`, `critical_rand` da gerekir.
+
+**Yöntem (sonraki 7.3 sorunları için):** `log_packets` açıkken gate her paketi JSON yazar; 7.3'te
+eşlenmemiş alan `_unknown` (`field`, `wire`, `data` base64) olarak görünür. Değeri çöz (varint ya da
+little-endian float; entity id'de kategori `id >> 27`), `v73/proto/*.proto`'da mesajın şifreli
+alanıyla numarasından eşleştir, `v72/autogenerated/all.proto`'daki bellek ofsetleriyle (`// 0xAC`)
+karşılaştır. Eksik komutların listesi PC'de derleme raporunda:
+`target\debug\build\open-shen-proto-v73-<hash>\out\v73.report.txt` (674 komut eksik; çoğu
+sunucunun kullanmadığı paketler).
+
+**Durum ve sıradaki:** giriş, dünya, sohbet konsolu ve hasar çalışıyor. Kalan testler `TESTLER.md`
+A1-A6 (temel dünya, bizim düzeltmeler, yeni 7.3 karakterleri, Abyss, komutlarımız, GM modu).
+
 ## 7.3 geçiş planı (2026-12-17)
 
 **Durum.**
+- **2026-12-18 güncellemesi:** kullanıcının istemcisi artık 7.3 ve madde 19'daki kendi 7.3
+  kurulumumuzla oynuyor (pack, config, giriş, `defense_id`). Aşağıdaki plan upstream'in asıl
+  desteği için hâlâ geçerli; o gelince yerel protokol düzeltmeleri atılır ve upstream alınır.
 - Kullanıcının istemcisi 2026-12-17'de hâlâ 7.2 (güncellenmedi). Resmî launcher 7.3'e güncelliyor;
   7.2 istemcisinin bir yedeğini (oyun klasörünün kopyası) tutması önerildi. Upstream'in makinesinde
   7.2 istemcisi kalmadı, yani 7.2 regresyonları upstream'de artık test edilmiyor.
 - **Upstream** (`KingRainbow44/Open-Shen`): `upstream/main` bizim `main`'den 60 commit ileride
-  (v0.1.6, 2026-12-15). Plan `docs/agents/099_CLIENT_7_3.md` (bizde yok, upstream'de):
+  (v0.1.6, 2026-12-15). Plan `docs/agents/099_CLIENT_7_3.md` (madde 18'deki merge'le artık bizde de var):
   - Bitti: `v73` protokolü (P1-P4: isimlerin yapıya göre 7.3'e taşınması, ~460 küçük paket hâlâ
     eşlenmemiş), istemci yamasının 7.3 imzaları (C1-C3; `PtrToStringAnsi`, `SdkRsaEncrypt` vb. yeni
     aday), gate/dispatch'in 7.3'ü 7.2'nin yanında kabulü (S2), 7.3 test istemcileri (T1), pack isim
@@ -1195,10 +1311,16 @@ Derleme gerekmez: kod test dalıyla aynı (yalnız `CLAUDE.md` farklı).
 - `crates/open-shen-resources/src/{load.rs,excel/avatar/mod.rs,binout/talent.rs,INDEX.md}`,
   `crates/open-shen-resources/tests/load.rs`, `crates/open-shen-world-ability/{src/lib.rs,INDEX.md}`,
   `docs/CATALOGUE.md` ACC-400, `docs/CHECKLIST.md` ACC 1.34 (17. madde)
+- `resources/open-shen-7.3.toml` (yeni), `resources/INDEX.md`, `.gitignore` (`/data73/`),
+  `TESTLER.md` (yeni, kökte) (19. madde)
 
 ## Açık işler / sıradaki adımlar
 
-**Sıradaki iş (2026-12-17):** madde 18 bitti ve yüklendi. 7.3 planı adım 3: upstream'in 7.3
+**Sıradaki iş (2026-12-18):** 7.3 denemesine devam (madde 19): `TESTLER.md`'deki A1-A6 testleri;
+çıkan 7.3 eşleme sorunlarını madde 19'daki yöntemle düzeltmek (yerel protokol düzeltmeleri).
+GM modu için yazarın 7.3 sürümünü beklemek; şimdilik sohbet konsolu.
+
+**Eski not (2026-12-17):** madde 18 bitti ve yüklendi. 7.3 planı adım 3: upstream'in 7.3
 pack'ini (R2/R3) ve oyun içi 7.3 doğrulamasını (V1) beklemek; o sırada `git fetch upstream` ile
 `upstream/main`'i ara ara kontrol et (`git log --oneline main..upstream/main`). Bekleme sırasında
 yapılabilecek küçük işler: Abyss "Ödülleri Al" (sezon sıfırlamasında), Perpetual yeniden çağırma
@@ -1214,7 +1336,8 @@ kontrolü, `skill`/`give lv r` oyun kontrolleri (ACC-394/395), Kasvetli Taarruz 
 - `gm_rewrite` ve `stat`/`sub` parse'ı için birim testleri (Hexerei sayımı madde 17'de).
 - Odette/Furina: hangi parçanın neyi çözdüğünü doğrula. Gadget hook'u madde 18'de kalıcı olarak
   silindi; kullanıcı oyunda sorun görmedi, hedefli çözüm düşük öncelik.
-- Kapı durumu (2026-12-15, kullanıcının Windows makinesi): `cargo build` geçti.
+- Kapı durumu (2026-12-15, kullanıcının Windows makinesi; aşağıdaki fmt farkları ve
+  `items_after_test_module` madde 18'de giderildi, tam kapı hâlâ çalışmadı): `cargo build` geçti.
   - `cargo fmt --all --check` checkpoint kodunda fark buldu: `avatar/skill/mod.rs` (`open_depot`
     döngüsü), `commands/relic.rs`, `item/relic/upgrade.rs` (`gm_rewrite`), `world-ability/src/lib.rs`
     (`HEXEREI` dizisi ve dosya sonu, ikisi de 9. maddede düzeltildi), `world-gadget/src/lib.rs`
@@ -1327,3 +1450,10 @@ Yeni satırı en alta ekle: `YYYY-MM-DD: ne yapıldı (commit)`.
   işaretli. Hafızaya bundle yöntemi, PC eşitleme ve sıradaki iş yazıldı.
 - 2026-12-17: Kullanıcının isteğiyle kesin kural eklendi: `backup/7.2-before-upstream` dalına
   kullanıcı açıkça söylemeden asla dokunulmaz ("Depolar ve akış").
+- 2026-12-18: GitHub'da `backup/7.2-final` dalı (`b15db3d`, kullanıcının isteği). 7.3 denemesi
+  (madde 19): kullanıcı istemciyi 7.3'e güncelledi; resources deposunun `v7.3.0+202612152045`
+  etiketinden 7.3 pack'i derlendi, tuzak testi geçti; `resources/open-shen-7.3.toml` (ayrı `data73`),
+  istemci yaması 7.3'te bütün imzaları buldu, giriş çalıştı; GM modu `NetworkManager.Tick` yüzünden
+  çalışmıyor, sohbet konsolu açıldı; yerel protokol düzeltmesi `AttackResult.defense_id` ile
+  canavarlar hasar alıyor. Test listesi `TESTLER.md`. Commit'ler: `chore` config, `docs` test listesi
+  ve bu dosya.
