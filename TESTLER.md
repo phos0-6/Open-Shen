@@ -16,8 +16,9 @@ cd C:\Users\Boem\Desktop\Open-Shen
 cmd /c "cargo run -p open-shen --bin open-shen -- --config resources/open-shen-7.3.toml 2>&1" | Tee-Object -FilePath sunucu73.log
 ```
 
-- Önce protokol düzeltmesi uygulanmış olmalı (`CLAUDE.md` madde 19, "Yerel protokol düzeltmeleri").
-  `git -C crates\open-shen-proto diff --stat` boşsa düzeltme yok demektir; yeniden uygula.
+- Önce iki protokol düzeltmesi uygulanmış olmalı (`CLAUDE.md` madde 19, "Yerel protokol
+  düzeltmeleri": `defense_id` ve `AbilityMetaAddSpecialEnergyValue`). `git -C crates\open-shen-proto
+  diff --stat` `4 files changed, 11 insertions(+), 4 deletions(-)` göstermeli; boşsa ya da azsa yeniden uygula.
 - GM komutları: oyunda arkadaş listesindeki "Server"a sohbetten yaz (ör. `give @s mora 10`). GM
   modu (`open-shen-gm.dll`) 7.3'te çalışmıyor, bkz. A6.
 - İstemci: 7.3 oyun klasörü `C:\Users\Boem\Desktop\7.3`, oyun exe'den açılır (launcher'dan değil).
@@ -32,8 +33,9 @@ yedeği. İkisi aynı portları kullanır; aynı anda çalıştırma.
 Select-String -Path sunucu73.log -Pattern 'ERROR|WARN|undecodable|UnknownCmdId|no handler' | Select-Object -Last 40
 ```
 
-Bir mesajın alanları `_unknown` görünüyorsa (ör. `{"field":9,...}`) o paketin `Select-String` satırı
-da gönderilir: 7.3'te eşlenmemiş alan demektir (madde 19'daki `defense_id` gibi).
+Bir mesajın alanları `_unknown` görünüyorsa (ör. `{"field":9,...}`) ya da bir ability satırında
+`"raw":"..."` varsa o paketin `Select-String` satırı da gönderilir: 7.3'te eşlenmemiş alan ya da
+mesaj demektir (madde 19'daki `defense_id` ve Skirk düzeltmeleri gibi).
 
 ## A. 7.3 oyun içi testleri
 
@@ -42,6 +44,9 @@ da gönderilir: 7.3'te eşlenmemiş alan demektir (madde 19'daki `defense_id` gi
 - [x] Mevcut hesapla giriş (`data73`, uid 100000000), oturum `version=V73` (2026-12-18)
 - [x] Sohbet konsolu: "Server" listede, komutlar çalışıyor (2026-12-18)
 - [x] Canavarlar hasar alıyor (`AttackResult.defense_id` düzeltmesinden sonra, 2026-12-18)
+- [x] Skirk: E (normal ve basılı) Serpent's Subtlety veriyor, ulti açılıyor
+  (`AbilityMetaAddSpecialEnergyValue` düzeltmesinden sonra, 2026-12-18)
+- [ ] Mavuika: E ve normal saldırılarla Fighting Spirit doluyor, 100'de ulti açılıyor (Skirk'le aynı yol)
 - [ ] Takımdaki karakterler arasında geçiş, waypoint'e ışınlanma, zıplama, tırmanma, süzülme
 - [ ] Canavar ölüyor, eşya ve deneyim düşüyor
 - [ ] Oyuncu hasar alıyor, can barı düşüyor, iyileşme çalışıyor
@@ -58,14 +63,16 @@ da gönderilir: 7.3'te eşlenmemiş alan demektir (madde 19'daki `defense_id` gi
 
 - [ ] Furina: E'den sonra karakter değiştirince Salon üyeleri kalıyor ve saldırıyor (madde 1a, WLD-263)
 - [ ] Odette: özel pasifleri açık, yetenekleri normal (madde 1b)
-- [ ] 12 cadılık karakterinin pasifi açık, Küçük Cadının Sözlüğü'nde hepsi tamamlanmış (madde 7)
-- [ ] Varka: yetenek sayfası normal; 4'lü A Day Carved From Rising Winds ile +%20 kritik (madde 7, ACC-400)
+- [x] 12 cadılık karakterinin pasifi açık, Küçük Cadının Sözlüğü'nde hepsi tamamlanmış (madde 7);
+  cadılık setleri ve silah buff'ları da çalışıyor (2026-12-18)
+- [x] Varka: yetenek sayfası normal; 4'lü A Day Carved From Rising Winds ile +%20 kritik (madde 7, ACC-400)
+  (2026-12-18)
 - [ ] Takım Bonusu > Cadılık: yalnız Varka -> 1 ve Saklı Ayin kapalı; 4 cadılık karakteri -> 4 ve
   etkin; savaşta Saklı Ayin ikinci cadılık karakteriyle geliyor (ACC-400)
-- [ ] Yae: Witch's Revelation pasifi açık, ulti Sesshou Sakura'ları yok etmiyor, değiştirince pasif
-  açık kalıyor; Wriothesley de (madde 11)
-- [ ] Zibai (4'lü Night of the Sky's Unveiling) + Columbina: Lunar tepkiden 4 sn içinde kritik +%30;
-  tek Moonsign karakteriyle +%15 (ACC-396)
+- [x] Yae: Witch's Revelation pasifi açık, ulti Sesshou Sakura'ları yok etmiyor, değiştirince pasif
+  açık kalıyor; Wriothesley de (madde 11) (2026-12-18)
+- [x] Zibai (4'lü Night of the Sky's Unveiling) + Columbina: Lunar tepkiden 4 sn içinde kritik +%30;
+  tek Moonsign karakteriyle +%15 (ACC-396) (2026-12-18, kritik buff'ı)
 - [ ] Aino (4'lü Silken Moon's Serenade): takım EM'si tek Moonsign'la +60, ikiyle +120 (ACC-396)
 - [ ] Sunucu açılış logunda `no row fills` yok (madde 17; 2026-12-18 açılışlarında yoktu)
 - [x] Gerçek pack testi 7.3 pack'inde geçti: `the_real_pack_fills_...` (2026-12-18)
