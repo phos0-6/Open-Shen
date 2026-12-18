@@ -1,0 +1,145 @@
+# Test listesi (fork)
+
+Bizim fork'un yapılacak bütün testleri tek yerde. `CLAUDE.md` gibi bu dosya da Türkçe ve yalnız bu
+fork'a ait (upstream'de yok). Resmî oyun içi kontrol kayıtları yine `docs/CATALOGUE.md`'de; burası
+kullanıcının takip listesi ve 7.3 denemesinin defteri.
+
+İşaretler: `[ ]` yapılmadı, `[x]` oyunda görüldü (tarihiyle). Başarısız olan bir test altına
+`FAIL <tarih>: <ne görüldü>` satırı alır ve geçene kadar kalır.
+
+## Nasıl çalıştırılır
+
+**7.3 sunucusu** (config: `resources/open-shen-7.3.toml`; pack `pack/7.3`, kayıt `data73/`):
+
+```powershell
+cd C:\Users\Boem\Desktop\Open-Shen
+cmd /c "cargo run -p open-shen --bin open-shen -- --config resources/open-shen-7.3.toml 2>&1" | Tee-Object -FilePath sunucu73.log
+```
+
+- Önce protokol düzeltmesi uygulanmış olmalı (`CLAUDE.md` madde 19, "Yerel protokol düzeltmeleri").
+  `git -C crates\open-shen-proto diff --stat` boşsa düzeltme yok demektir; yeniden uygula.
+- GM komutları: oyunda arkadaş listesindeki "Server"a sohbetten yaz (ör. `give @s mora 10`). GM
+  modu (`open-shen-gm.dll`) 7.3'te çalışmıyor, bkz. A6.
+- İstemci: 7.3 oyun klasörü `C:\Users\Boem\Desktop\7.3`, oyun exe'den açılır (launcher'dan değil).
+
+**7.2 sunucusu** (eski kurulum, `data/` ve `pack/7.2`):
+`cargo run -p open-shen --bin open-shen -- --config resources/open-shen.example.toml` ve 7.2 istemci
+yedeği. İkisi aynı portları kullanır; aynı anda çalıştırma.
+
+**Sorun çıkınca gönderilecekler:** ne yaptın, ne gördün ve şunun çıktısı:
+
+```powershell
+Select-String -Path sunucu73.log -Pattern 'ERROR|WARN|undecodable|UnknownCmdId|no handler' | Select-Object -Last 40
+```
+
+Bir mesajın alanları `_unknown` görünüyorsa (ör. `{"field":9,...}`) o paketin `Select-String` satırı
+da gönderilir: 7.3'te eşlenmemiş alan demektir (madde 19'daki `defense_id` gibi).
+
+## A. 7.3 oyun içi testleri
+
+### A1. Giriş ve temel dünya
+
+- [x] Mevcut hesapla giriş (`data73`, uid 100000000), oturum `version=V73` (2026-12-18)
+- [x] Sohbet konsolu: "Server" listede, komutlar çalışıyor (2026-12-18)
+- [x] Canavarlar hasar alıyor (`AttackResult.defense_id` düzeltmesinden sonra, 2026-12-18)
+- [ ] Takımdaki karakterler arasında geçiş, waypoint'e ışınlanma, zıplama, tırmanma, süzülme
+- [ ] Canavar ölüyor, eşya ve deneyim düşüyor
+- [ ] Oyuncu hasar alıyor, can barı düşüyor, iyileşme çalışıyor
+- [ ] Element tepkileri: buharlaşma, erime, aşırı yükleme, donma; Lunar tepkiler (Lunar-Charged,
+  Lunar-Bloom vb.)
+- [ ] Sandık açılıyor, ödülü geliyor
+- [ ] Relog sonrası aynı yerde başlanıyor, karakter seviyeleri ve eşyalar duruyor
+- [ ] NPC ile konuşma, bir görev adımı ilerliyor
+- [ ] Çanta, karakter ekranı, silah ve artifact ekranları açılıyor
+- [ ] Yemek yeme, eşya kullanma
+- [ ] Gacha ekranı açılıyor, bir dilek çekiliyor (`give @s 223 10` ile Intertwined Fate)
+
+### A2. Bizim düzeltmelerimiz 7.3'te
+
+- [ ] Furina: E'den sonra karakter değiştirince Salon üyeleri kalıyor ve saldırıyor (madde 1a, WLD-263)
+- [ ] Odette: özel pasifleri açık, yetenekleri normal (madde 1b)
+- [ ] 12 cadılık karakterinin pasifi açık, Küçük Cadının Sözlüğü'nde hepsi tamamlanmış (madde 7)
+- [ ] Varka: yetenek sayfası normal; 4'lü A Day Carved From Rising Winds ile +%20 kritik (madde 7, ACC-400)
+- [ ] Takım Bonusu > Cadılık: yalnız Varka -> 1 ve Saklı Ayin kapalı; 4 cadılık karakteri -> 4 ve
+  etkin; savaşta Saklı Ayin ikinci cadılık karakteriyle geliyor (ACC-400)
+- [ ] Yae: Witch's Revelation pasifi açık, ulti Sesshou Sakura'ları yok etmiyor, değiştirince pasif
+  açık kalıyor; Wriothesley de (madde 11)
+- [ ] Zibai (4'lü Night of the Sky's Unveiling) + Columbina: Lunar tepkiden 4 sn içinde kritik +%30;
+  tek Moonsign karakteriyle +%15 (ACC-396)
+- [ ] Aino (4'lü Silken Moon's Serenade): takım EM'si tek Moonsign'la +60, ikiyle +120 (ACC-396)
+- [ ] Sunucu açılış logunda `no row fills` yok (madde 17; 2026-12-18 açılışlarında yoktu)
+- [x] Gerçek pack testi 7.3 pack'inde geçti: `the_real_pack_fills_...` (2026-12-18)
+
+### A3. 7.3'ün yeni karakterleri
+
+Her yeni karakter için (`avatar add @s "<tam İngilizce ad>"`, `avatar level @s "<ad>" 90`,
+`skill @s active all 10`, `talent unlock @s "<ad>" 6`):
+
+- [ ] Karakter veriliyor, takıma konuyor, sahaya çıkıyor
+- [ ] Yetenek sayfası çiziliyor (Çince yer tutucu ya da "Skill name" yok)
+- [ ] Pasifler ve takımyıldızlar açık görünüyor
+- [ ] Normal saldırı, E ve Q çalışıyor, hasar veriyor
+- [ ] Çağrılan obje / summon'lar kalıyor ve karakter değişince kaybolmuyor
+- [ ] Varsa takım mekanikleri (Moonsign, cadılık, Stellar vb.) çalışıyor
+- Not: `build` bu karakterler için boş gelir; `builds.toml`'a 7.3 karakterleri eklenmedi.
+
+### A4. Spiral Abyss
+
+- [ ] Abyss açılıyor; hangi sezon ve hangi düşmanlar görünüyor (not et)
+- [ ] Sezon özeti / "Ödülleri Al" ekranı çıkarsa düğme çalışıyor mu (madde 10). Takılırsa logu sakla:
+  düğmenin cmd id'sini burada yakalarız
+- [ ] 12. katın bir odası: canavarlar doğuyor, süre işliyor, yıldızlar sayılıyor, ikinci yarıya geçiş
+- [ ] Oda bitince ödül ve yıldızlar kaydediliyor, relog sonrası duruyor
+- [ ] Perpetual Mechanical Array: 4 meka kalıyor ve vurulabiliyor, işaretli meka bağışıklığı bozuyor
+  (madde 14, WLD-265)
+- [ ] Perpetual: ilk mekalar ölünce sonraki bağışık fazda yeniden çağrılıyor (madde 14, WLD-265 açık kontrol)
+
+### A5. Bizim komutlarımız 7.3'te
+
+- [ ] `build @s arlecchino dps`: liste geliyor, 5 parça giyiliyor (ACC-393)
+- [ ] `give @s weapons all 90 5`: sayı makul (7.2'de 244), çanta doğru (ACC-397)
+- [ ] `give @s 11509 lv90 r5` ve `give @s 11509 lv80` (ACC-395)
+- [ ] `relic @s 81521 20 cr cd:5 atk% er em` (madde 2)
+- [ ] `skill @s active all 10`, `skill @s active 3 9` (ACC-394)
+- [ ] `element @s electro` Gezgin sahadayken (ACC-398)
+- [ ] `talent reset @s active` C6 bir karakterde, relog sonrası takımyıldız yok (ACC-399)
+
+### A6. GM modu (`mods/open-shen-gm.dll`)
+
+- FAIL 2026-12-18: mod yükleniyor ve çiziyor ama `game hooks failed, the GM button and transport
+  are off: no match for NetworkManager.Tick`. 7.3 istemcisinde fonksiyonun imzası değişmiş.
+  Co-op tuşunun yanındaki GM düğmesi çıkmıyor. Geçici çözüm: sohbet konsolu.
+- [ ] Modun 7.3 sürümü (yazarı güncellerse) ya da `NetworkManager.Tick`'in 7.3 imzası bulunup mod
+  yeniden derlenince: GM düğmesi çıkıyor, bir komut çalışıyor
+
+## B. Açık kalan eski testler (7.2'den; artık 7.3'te de yapılabilir)
+
+- [ ] ACC-394: `skill @s active all 10` (3 yetenek 10, relog'suz), `skill @s active 3 9`
+- [ ] ACC-394: `skill @s team e 6` dört sahip olunan karakterle; takımyıldız +3 üstüne ekleniyor
+- [ ] ACC-394: `skill @s all all 10`, relog; hepsi 10'da kalıyor
+- [ ] ACC-395: `give @s 11509 lv90 r5` (90/90, R5), `give @s 11509 lv80` (80/80, R1)
+- [ ] ACC-395: `give @s 202 1000 lv20` reddediliyor (silah değil); hedef offline iken `give @<uid>
+  11509 lv90` reddediliyor
+- [ ] WLD-263 co-op: ev sahibi Furina'nın E'sini kullanıp değiştiriyor; misafir Salon üyelerini görüyor
+- [ ] WLD-263 co-op: kalan iki işaretsiz kontrol (`docs/CATALOGUE.md`)
+- [ ] WLD-265: gate trace açıkken moon slime (20012301) çağırınca kontrol (`docs/CATALOGUE.md`)
+- [ ] Madde 12: Disenchantment in Deep Shadow; düşük kritikli buildle Superconduct / Stellar-Conduct
+  etkisindeki düşmana 20-30 vuruş, kritik sıklığı ekrandakinden ~%16 fazla mı
+- [ ] Madde 7: Nicole görevi 76159, `7615905` "Odaya gir" kapısı (düşük öncelik)
+
+## C. Derleme ve birim testleri (PC'de)
+
+- [ ] Tam kapı (hiç çalışmadı):
+  - `cargo fmt --all --check`
+  - `cargo clippy --workspace --exclude open-shen-client --all-targets -- -D warnings`
+    (Windows'ta upstream'in `std::os::unix` / bootstrap hataları bekleniyor; bizim paketler için
+    `cargo clippy -p open-shen-player-core -p open-shen-world-ability -p open-shen-world-gadget -p open-shen-resources -p open-shen-game --all-targets -- -D warnings`)
+  - `cargo test --workspace` (Windows'ta `schema.lock` testleri satır sonu yüzünden kırmızı; beklenen)
+- [ ] 7.3 pack'inde bütün yükleme testleri:
+  `$env:OPEN_SHEN_TEST_PACK = "C:\Users\Boem\Desktop\Open-Shen\pack\7.3"` sonra
+  `cargo test -p open-shen-resources --test load` (satır sayısı testleri 7.3 için tanımlı olmayabilir;
+  kırmızıları not et)
+- [x] `cargo test -p open-shen-resources --test load the_real_pack_fills` 7.3 pack'inde (2026-12-18)
+- [ ] Bizim paketler filtresiz: `cargo test -p open-shen-player-core`, `-p open-shen-world-ability`,
+  `-p open-shen-world-gadget`, `-p open-shen-game`
+- [ ] `cargo test -p open-shen-game build` (madde 8'de sonucu bildirilmedi)
