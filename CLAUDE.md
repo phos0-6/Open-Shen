@@ -176,7 +176,7 @@ itibaren her iş kurallara uygun `feat`/`fix`/`refactor` + `docs` commit'leriyle
 | 1 | Odette/Furina: summon'lar ve special proud skill açılışı | çalışıyor, gadget hook'u kaba çözüm |
 | 2 | `relic` komutu | çalışıyor (`COMMANDS.md`'de, madde 18) |
 | 3 | Cadılık `SGV_HexenzirkelLevel` | çalışıyor (madde 17'de pack'e bağlandı) |
-| 4, 8 | `build` komutu ve 456 build | çalışıyor (ACC-393) |
+| 4, 8 | `build` komutu ve 465 build (8a: Anastasya, Danica) | çalışıyor (ACC-393), yüklendi |
 | 5, 6 | `skill`, `give ... lv r` | çalışıyor, oyun içi kontroller işaretsiz (ACC-394/395) |
 | 7, 7a | Cadılık pasifleri ve set kritiği | çalışıyor |
 | 9 | Moonsign `SGV_MoonPhaseLevel` | çalışıyor (ACC-396) |
@@ -631,6 +631,34 @@ Kod değişmedi; yalnız veri, `INDEX.md` satırı, CATALOGUE ACC-393 ve bu dosy
   spec'e `Build(...)` satırı ekle, `gen.py` ile üret, `validate.py` ile kontrol et. Pack tabloları
   `pack/7.2/ExcelBinOutput`'tan alınır (Reliquary*, AvatarExcelConfigData).
 
+### 8a. 7.3 karakterleri `build`'e: Anastasya ve Danica (ÇALIŞIYOR, YÜKLENDİ, 2026-12-18)
+
+Yalnız veri (`builds.toml`, iki karakter, 9 build; toplam 125 karakter, 465 build), `INDEX.md`
+satırı, CATALOGUE ACC-393'e işaretsiz bir kontrol, `TESTLER.md` A5.
+
+- Kaynak: kullanıcının verdiği Game8 sayfaları (`archives/606902` Anastasya, `606910` Danica; game8
+  WebFetch'i reddediyor, bulut tarayıcıyla okundu, insan doğrulamasını kullanıcı geçti).
+- İkon adları (7.3 pack `AvatarExcelConfigData`): Danica `10000147` `UI_AvatarIcon_Danica`, Anastasya
+  `10000149` `UI_AvatarIcon_Anastasya`.
+- 7.3'ün yeni setleri: **15049 Epochal Advent** (Icy Veins `artifacts/15049`; çiçek "Blossom of Grace")
+  ve **15050 Empyrean Sojourn** (çiçek "Blossom of the Ephemeral Dawn"). Kimlikler `<set kodu>5<slot><aile>`
+  (slot: 4 çiçek, 2 tüy, 5 kum, 1 kadeh, 3 taç): `4954x3/4` ve `5054x3/4`, ikisi de 5★, `maxLevel 21`,
+  ana stat deposu 4000, alt stat deposu 501; `...3` 3, `...4` 4 alt statla başlar. `238xx` özel aile alt
+  stat deposu 962 (kullanılmadı). Yeni setlerde `...4` ailesi kullanıldı; Heart of the Furnace dosyadaki
+  diğer buildler gibi `4854x3`.
+- Buildler (madde 8'in kuralları: +20, 4 alt stat, 9 roll, ana statla çakışma yok, en yüksek kademe):
+  - Anastasya: `epochal` (4'lü Epochal, ATK%/ATK%/Kritik Hasar; set ~%40 kritik verdiği için taç KH),
+    `disenchantment`, `furnace` (saha dışı, ER alt statı ağır), `furnace-er` (tek Cryo, ER kum), `f2p`
+    (2'li Gladiator + 2'li Shimenawa). Game8'e uyularak kadeh hep ATK% (Cryo değil).
+  - Danica: `furnace` ve `disenchantment` (sahada DPS, ATK%/ATK%/Kritik Oran), `furnace-support` ve
+    `tenacity` (saha dışı destek, ER/ATK%/ATK%). Destek tacı ATK%: Game8'in tablosu "KO/KH" yazıyor ama
+    metni destek rolünün tamamen ATK'ya gitmesini söylüyor; kullanıcıya soruldu, cevap vermedi, ATK% kaldı.
+- Kontrol (sandbox): Python betiğiyle yeni satırlar kurala karşı ve `catalog.rs` testinin koşulları
+  (5 parça, benzersiz build/ikon adı) tüm dosyada denendi.
+- PC (2026-12-18): `cargo test -p open-shen-game build` build testlerini geçirdi ama madde 13'ten kalan
+  iki kırmızı `handler` testini gösterdi; `give` dal sırası düzeltmesinden sonra build ve give komutları
+  oyunda doğrulandı (ACC-393'ün 7.3 kontrolü işaretli). `command_reference` sonucu ayrıca bildirilmedi.
+
 ### 9. Moonsign seviyesi: `SGV_MoonPhaseLevel` (ÇALIŞIYOR, 2026-12-16)
 
 - **Şikâyet:** Night of the Sky's Unveiling 4'lüsünün krit oranı statlara yansımıyordu.
@@ -789,6 +817,12 @@ Kod değişmedi; yalnız bu not.
   - İstenirse filtre daraltılabilir: en yüksek `unlock_max_level` < 90 olanları baştan atlamak ya
     da bu id'leri listeden çıkarmak. Kullanıcı şimdilik sorun görmedi.
 - Kullanıcı çantayı da kontrol etti (2026-12-16): sorun yok. ACC-397 işaretlendi, CHECKLIST'ten çıktı.
+- **Kırmızı test (2026-12-18'de bulundu):** `weapons all` dalı `player()`'ın ilk çocuğu olarak eklendiği
+  için game `commands::line::handler` testleri `a_typed_op_command_builds_its_op_from_the_args` ve
+  `a_builders_failure_is_the_reply` (ağacın ilk `runs` düğümünü `give_op` sanıyorlar) madde 13'ten beri
+  kırmızıydı; testler hep filtreli çalıştığı için görülmedi. Düzeltme: dal sırası değişti (eşya dalı önce,
+  `weapons all` sonra); ayrıştırıcı literal'i sıradan bağımsız önce denediği için davranış aynı
+  (`parse/mod.rs` `walk`). `COMMANDS.md`'de iki kullanım satırının sırası da değişti.
 
 ### 14. Perpetual Mechanical Array'in mekaları kayboluyordu (ÇALIŞIYOR, 2026-12-17)
 
@@ -1506,3 +1540,9 @@ Yeni satırı en alta ekle: `YYYY-MM-DD: ne yapıldı (commit)`.
   dolmuyordu: ikinci yerel protokol düzeltmesi `AbilityMetaAddSpecialEnergyValue` (7.3 adı
   `AKPADLIMLAL`, alan 10), kullanıcı uyguladı ve oyunda doğruladı. `AbilityMetaModifierDurabilityChange`
   aday olarak not edildi. Commit: `docs` (bu dosya ve `TESTLER.md`).
+- 2026-12-18: Mavuika'nın göstergesi 7.3'te doğrulandı (relog dahil); A3 (7.3'ün yeni karakterleri)
+  geçti. Madde 8a: `build`'e Anastasya ve Danica (Game8, 9 build; Epochal Advent = set 15049), patch
+  olarak verildi, oyunda denenmedi. PC'de `cargo test -p open-shen-game build` madde 13'ten kalan iki kırmızı
+  `handler` testini gösterdi (build testleriyle ilgisiz); `give` dal sırası düzeltildi (`give-order.patch`).
+- 2026-12-18: Madde 8a ve `give` dal sırası oyunda doğrulandı ve yüklendi. Commit'ler: `feat(game)`
+  builds.toml, `fix(game)` give, `docs` (bu dosya, `TESTLER.md`, CATALOGUE).

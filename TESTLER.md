@@ -46,7 +46,8 @@ mesaj demektir (madde 19'daki `defense_id` ve Skirk düzeltmeleri gibi).
 - [x] Canavarlar hasar alıyor (`AttackResult.defense_id` düzeltmesinden sonra, 2026-12-18)
 - [x] Skirk: E (normal ve basılı) Serpent's Subtlety veriyor, ulti açılıyor
   (`AbilityMetaAddSpecialEnergyValue` düzeltmesinden sonra, 2026-12-18)
-- [ ] Mavuika: E ve normal saldırılarla Fighting Spirit doluyor, 100'de ulti açılıyor (Skirk'le aynı yol)
+- [x] Mavuika: takım arkadaşlarından Fighting Spirit doluyor, 100'de ulti açılıyor, 200'de duruyor, ulti
+  boşaltıyor, karakter değişince ve relog sonrası değer kalıyor (2026-12-18)
 - [ ] Takımdaki karakterler arasında geçiş, waypoint'e ışınlanma, zıplama, tırmanma, süzülme
 - [ ] Canavar ölüyor, eşya ve deneyim düşüyor
 - [ ] Oyuncu hasar alıyor, can barı düşüyor, iyileşme çalışıyor
@@ -82,13 +83,14 @@ mesaj demektir (madde 19'daki `defense_id` ve Skirk düzeltmeleri gibi).
 Her yeni karakter için (`avatar add @s "<tam İngilizce ad>"`, `avatar level @s "<ad>" 90`,
 `skill @s active all 10`, `talent unlock @s "<ad>" 6`):
 
-- [ ] Karakter veriliyor, takıma konuyor, sahaya çıkıyor
-- [ ] Yetenek sayfası çiziliyor (Çince yer tutucu ya da "Skill name" yok)
-- [ ] Pasifler ve takımyıldızlar açık görünüyor
-- [ ] Normal saldırı, E ve Q çalışıyor, hasar veriyor
-- [ ] Çağrılan obje / summon'lar kalıyor ve karakter değişince kaybolmuyor
-- [ ] Varsa takım mekanikleri (Moonsign, cadılık, Stellar vb.) çalışıyor
-- Not: `build` bu karakterler için boş gelir; `builds.toml`'a 7.3 karakterleri eklenmedi.
+- [x] Karakter veriliyor, takıma konuyor, sahaya çıkıyor (2026-12-18)
+- [x] Yetenek sayfası çiziliyor (Çince yer tutucu ya da "Skill name" yok) (2026-12-18)
+- [x] Pasifler ve takımyıldızlar açık görünüyor (2026-12-18)
+- [x] Normal saldırı, E ve Q çalışıyor, hasar veriyor (2026-12-18)
+- [x] Çağrılan obje / summon'lar kalıyor ve karakter değişince kaybolmuyor (2026-12-18)
+- [x] Varsa takım mekanikleri (Moonsign, cadılık, Stellar vb.) çalışıyor (2026-12-18)
+- Not: hangi karakterlerle denendiği yazılmadı ("7.3'ün yeni karakterleri, hepsi çalışıyor").
+  `build`'e Anastasya ve Danica eklendi (A5); diğer 7.3 karakterleri için hâlâ boş gelir.
 
 ### A4. Spiral Abyss
 
@@ -104,8 +106,13 @@ Her yeni karakter için (`avatar add @s "<tam İngilizce ad>"`, `avatar level @s
 ### A5. Bizim komutlarımız 7.3'te
 
 - [ ] `build @s arlecchino dps`: liste geliyor, 5 parça giyiliyor (ACC-393)
-- [ ] `give @s weapons all 90 5`: sayı makul (7.2'de 244), çanta doğru (ACC-397)
-- [ ] `give @s 11509 lv90 r5` ve `give @s 11509 lv80` (ACC-395)
+- [x] `build @s anastasya` ve `build @s danica`: yeni buildler listeleniyor; `build @s anastasya epochal`
+  4'lü Epochal Advent (Kritik Hasar taç) giydiriyor, `build @s danica furnace-support` ER kum ve ATK% taçlı
+  Heart of the Furnace giydiriyor (ACC-393) (2026-12-18)
+- [x] `give @s weapons all 90 5`: sayı makul (7.2'de 244), çanta doğru (ACC-397) (2026-12-18, `give`
+  dal sırası düzeltmesinden sonra)
+- [ ] `give @s 11509 lv90 r5` ve `give @s 11509 lv80` (ACC-395); `lv90 r5` 2026-12-18'de çalıştı, `lv80`
+  denenmedi
 - [ ] `relic @s 81521 20 cr cd:5 atk% er em` (madde 2)
 - [ ] `skill @s active all 10`, `skill @s active 3 9` (ACC-394)
 - [ ] `element @s electro` Gezgin sahadayken (ACC-398)
