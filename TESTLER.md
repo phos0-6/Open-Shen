@@ -16,9 +16,13 @@ cd C:\Users\Boem\Desktop\Open-Shen
 cmd /c "cargo run -p open-shen --bin open-shen -- --config resources/open-shen-7.3.toml 2>&1" | Tee-Object -FilePath sunucu73.log
 ```
 
-- Önce iki protokol düzeltmesi uygulanmış olmalı (`CLAUDE.md` madde 19, "Yerel protokol
-  düzeltmeleri": `defense_id` ve `AbilityMetaAddSpecialEnergyValue`). `git -C crates\open-shen-proto
-  diff --stat` `4 files changed, 11 insertions(+), 4 deletions(-)` göstermeli; boşsa ya da azsa yeniden uygula.
+- Önce 7.3 protokol düzeltmeleri uygulanmış olmalı (`CLAUDE.md` madde 19-20). Depo kökünden
+  `powershell -ExecutionPolicy Bypass -File .\proto73.ps1`: sonunda `6 files changed, 53 insertions(+),
+  21 deletions(-)` ve yeşil "tamam" yazmalı. `git submodule update`'ten sonra ya da
+  `git -C crates\open-shen-proto diff --stat` başka bir şey gösteriyorsa yeniden çalıştır (betik her
+  seferinde temizleyip baştan uygular).
+- Paket satırlı log için sunucuyu açmadan önce aynı pencerede
+  `$env:RUST_LOG = "info,open_shen_gate=debug,open_shen_game=debug"` (yalnız o pencerede geçerli).
 - GM komutları: oyunda arkadaş listesindeki "Server"a sohbetten yaz (ör. `give @s mora 10`). GM
   modu (`open-shen-gm.dll`) 7.3'te çalışmıyor, bkz. A6.
 - İstemci: 7.3 oyun klasörü `C:\Users\Boem\Desktop\7.3`, oyun exe'den açılır (launcher'dan değil).
@@ -48,6 +52,9 @@ mesaj demektir (madde 19'daki `defense_id` ve Skirk düzeltmeleri gibi).
   (`AbilityMetaAddSpecialEnergyValue` düzeltmesinden sonra, 2026-12-18)
 - [x] Mavuika: takım arkadaşlarından Fighting Spirit doluyor, 100'de ulti açılıyor, 200'de duruyor, ulti
   boşaltıyor, karakter değişince ve relog sonrası değer kalıyor (2026-12-18)
+- [x] Haritada heykeller, waypoint'ler ve zindan girişleri açık görünüyor, relog sonrası da (madde 20,
+  `unlocked_point_list`) (2026-12-19)
+- [x] Yetenek vuruşları enerji küresi düşürüyor (madde 20, `AbilityActionGenerateElemBall`) (2026-12-19)
 - [ ] Takımdaki karakterler arasında geçiş, waypoint'e ışınlanma, zıplama, tırmanma, süzülme
 - [ ] Canavar ölüyor, eşya ve deneyim düşüyor
 - [ ] Oyuncu hasar alıyor, can barı düşüyor, iyileşme çalışıyor
@@ -95,6 +102,10 @@ Her yeni karakter için (`avatar add @s "<tam İngilizce ad>"`, `avatar level @s
 ### A4. Spiral Abyss
 
 - [ ] Abyss açılıyor; hangi sezon ve hangi düşmanlar görünüyor (not et)
+- [x] Odada kat/oda başlığı doğru ("12. Kat – 1. Oda"), soldaki yıldız şartları ve süre görünüyor;
+  1. oda bitince 2. odaya geçiliyor (madde 20) (2026-12-19)
+- [ ] Bir katın 3. odası bitince sonraki kata geçiliyor ya da kat bitti ekranı geliyor (`next_floor_id`,
+  `continue_state` 2)
 - [ ] Sezon özeti / "Ödülleri Al" ekranı çıkarsa düğme çalışıyor mu (madde 10). Takılırsa logu sakla:
   düğmenin cmd id'sini burada yakalarız
 - [ ] 12. katın bir odası: canavarlar doğuyor, süre işliyor, yıldızlar sayılıyor, ikinci yarıya geçiş
