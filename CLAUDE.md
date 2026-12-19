@@ -190,6 +190,7 @@ itibaren her iş kurallara uygun `feat`/`fix`/`refactor` + `docs` commit'leriyle
 | 18 | Upstream v0.1.6 merge + temizlik | çalışıyor, yüklendi (2026-12-17) |
 | 19 | 7.3 denemesi: pack, config, giriş, `defense_id`, Skirk'ün göstergesi | çalışıyor (giriş, hasar, A2, Skirk), testler `TESTLER.md`'de |
 | 20 | 7.3 eşlemeleri: Abyss, harita noktaları, enerji küresi, `proto73.ps1` | çalışıyor (2026-12-19) |
+| 21 | 7.3 Abyss sezon 126'nın 12. kat bossları, `abyss73.ps1` | çalışıyor (2026-12-19), 11. kat eski sezonda |
 | - | Kasvetli Taarruz (Stygian Onslaught) | rafta ("Açık işler") |
 
 ### 1. Odette ve Furina yetenek sorunu
@@ -1333,6 +1334,61 @@ denetler. Sonuç `6 files changed, 53 insertions(+), 21 deletions(-)`, yeşil "t
 süre ve yıldız şartları doğru, 1. odadan 2. odaya geçiliyor; harita: heykeller, waypoint'ler ve zindan
 girişleri açık. Kod değişmedi (yalnız submodule'de yerel düzeltme + bu belgeler); `cargo test` gerekmedi.
 
+### 21. 7.3 Abyss: sezon 126'nın 12. kat bossları (ÇALIŞIYOR, 2026-12-19)
+
+**Şikâyet:** Abyss'in seçim ekranı yeni sezonun canavarlarını gösteriyor (12-1: Chimeric Winged Lion /
+Watcher: Fallen Vigil), ama odada bir önceki sezonun canavarları doğuyordu (element emen slime, Perpetual
+Mechanical Array).
+
+**Sebep:** Sunucu sezonu doğru seçiyor (sezon 126, 2026-12-16 – 2027-01-16, katlar `1144`/`1145`,
+level grupları 144/145, zindanlar 3695–3700, sahneler 33911–33916). Canavarları ise o sahnelerin Lua grup
+dosyaları doğuruyor. 7.3 Lua'sı hiçbir yerde yok (`lua_era = "7.1"`); pack'i hazırlayanlar 33911–33916'nın
+gruplarını bir önceki sezonun (125, katlar `1142`/`1143`, sahneler 33905–33910) **birebir kopyası** olarak
+koymuş (`079_SERVER_DATA.md` 12-04: "floors 1144 and 1145 share floors 1142 and 1143's layout").
+İstemcinin gösterdiği liste 7.3'te `TowerLevelExcelConfigData`'da değil: satırlarda yalnız `CAGBLIJBIAF =
+"PT20"` ve yarı başına sıra (`INNIJKODNAM`, `LIHNCDADHFP`) var, listenin kendisi pack aracının almadığı bir
+istemci dosyasında (pack'te `"PT20"` geçen başka dosya yok). Kadro bu yüzden güncel bir Abyss rehberinden
+(Insider Gaming, 7.3 Aralık) alındı; kat bonusları ve 12-1 oyundaki ekranla tuttu.
+
+**Grup dosyası düzeni (her oda sahnesi):** `group2<sahne>005` kapı gadget'ı, `006` worktop (başlat/yarı
+seçimi, `stage`, `TPL_TIME`), `007` ilk yarı, `008` ikinci yarı, `009` yarılar arası kapılar. 007/008'de
+canavarlar dalga dalga suite'lerde (`monster_wave` değişkeni, `ANY_MONSTER_DIE` sonraki suite'i ekler),
+`ANY_MONSTER_LIVE` mücadeleyi başlatır (`ActiveChallenge(.., 197, 600, grup, canavar sayısı, 0)`),
+`CHALLENGE_SUCCESS` `TowerMirrorTeamSetUp(2)` ile ikinci yarıya geçirir. 12. katın altı yarısı da tek
+boss, yani yalnız canavar satırı değişti; dalga ve tetikleyiciler aynı.
+
+**Düzeltme (`abyss73.ps1`, depo kökü, yalnız fork):** `pack\7.3` içindeki 33914–33916'nın 007/008
+dosyalarında boss satırını değiştirir; her satırın tam bir kez eşleştiğini denetler, ikinci çalıştırmada
+"zaten yapilmis" der, `-Geri` eski sezona döner. Pack yeniden derlenirse tekrar çalıştırılır. Konum ve
+seviye eski satırdan; `title_id` = `MonsterDescribe.titleID`, `special_name_id` = `2<specialNameLabID>01`
+(`MonsterSpecialNameExcelConfigData`'da var); affix = eski Abyss satırlarındaki `9009`
+(`MonsterAffix_DieOptimize_LevelPlay`) + monster satırının affix'leri. `pose_id` bilinmiyor, yazılmadı
+(Glacial Wolf hariç).
+
+| Oda | Yarı | Eski (125) | Yeni (126) | Kimlik ve gerekçe |
+|---|---|---|---|---|
+| 12-1 | 1 | `20012302` Slime_Moon_01 | Chimeric Winged Lion | `26310506`: Abyss affix'i `63102` (`Monster_Chimera_Manticore_IsAbyss`) taşıyan varyant |
+| 12-1 | 2 | `25134602` Volkodlak_Whale | Watcher: Fallen Vigil | `24111101`: `24111103`–`05` ley line challenge affix'i (`5599`) taşıyor, Kasvetli Taarruz'un |
+| 12-2 | 1 | `20081002` Frostnight Scion | Immortal Construct | `25140101` (tek varyant) |
+| 12-2 | 2 | `25135203` | Battle-Hardened Glacial Wolf | `26300402`: sezon 125'in 12-2'sindeki satırın aynısı (pose 100, elite) |
+| 12-3 | 1 | `26302102` | Battle-Hardened Chimeric Volkodlak Archer | `25133802`: `25133801` 4 kat canlı, açık dünya sürümü |
+| 12-3 | 2 | `24021101` Perpetual | Primo Geovishap (Cryo) | `26050301`, affix `60503`; element kullanıcı oyunda baktı |
+
+**Doğrulandı (2026-12-19, kullanıcının PC'si):** betik sandbox'ta pack kopyasında denendi (uygula,
+tekrar, `-Geri` bayt bayt aynı); kullanıcı uyguladı, "12 şu anda sorunsuz çalışıyor". 11. kat (33911–33913)
+eski sezonda bırakıldı: kullanıcı için önemli değil; yapılacaksa kalabalık dalgalar (Voywolf Hunter +
+Fanged Zealot, Oprichniki, Tainted Water Phantasm'lar) için sayı ve dalga kaynağı gerekir.
+
+**Notlar:**
+- İndirilen `.ps1` Windows'ta "internetten geldi" işareti taşır, `RemoteSigned` çalıştırmaz ("dijital
+  imzalı değil"). Çözüm `Unblock-File .\abyss73.ps1`; `git pull` ile gelen dosyada bu sorun yok.
+- Sezon 127 (2027-01-16, katlar `1146`/`1147`) için pack'te Lua yok; o tarihte Abyss yeni katlarda boş
+  kalabilir. Aynı yöntem: `TowerFloorExcelConfigData` -> level grubu -> `DungeonExcelConfigData.sceneId`,
+  eski bir oda sahnesinin gruplarını kopyalayıp canavarları değiştirmek.
+- Kullanıcıdan alınan dosyalar (`abyss73.zip`, `abyss73b.zip`): `Tower*ExcelConfigData.json`,
+  `DungeonExcelConfigData.json`, `Scene/338xx-339xx`, `Monster*ExcelConfigData.json`, `Index/Names/EN.json`
+  (canavar adları; `kind = "MONSTER"`).
+
 ## 7.3 geçiş planı (2026-12-17)
 
 **Durum.**
@@ -1454,6 +1510,7 @@ girişleri açık. Kod değişmedi (yalnız submodule'de yerel düzeltme + bu be
   `TESTLER.md` (yeni, kökte) (19. madde)
 - `proto73.ps1` (yeni, kökte; yalnız fork) (20. madde)
 - `sunucu73.bat` (yeni, kökte; yalnız fork, kullanıcının 7.3 başlatıcısı)
+- `abyss73.ps1` (yeni, kökte; yalnız fork, pack'teki Abyss grup dosyaları) (21. madde)
 
 ## Açık işler / sıradaki adımlar
 
@@ -1461,6 +1518,8 @@ girişleri açık. Kod değişmedi (yalnız submodule'de yerel düzeltme + bu be
 testleri (A2, A3 geçti; madde 20 ile enerji küresi, Abyss akışı ve harita düzeldi);
 çıkan 7.3 eşleme sorunlarını madde 19'daki yöntemle düzeltmek (yerel protokol düzeltmeleri).
 GM modu için yazarın 7.3 sürümünü beklemek; şimdilik sohbet konsolu.
+Abyss 12. kat sezon 126'da (madde 21); 11. kat eski sezonda, kullanıcı için önemli değil. 2027-01-16'da
+sezon 127 başlayınca yeni katların Lua'sı yine elle yazılacak.
 
 **Eski not (2026-12-17):** madde 18 bitti ve yüklendi. 7.3 planı adım 3: upstream'in 7.3
 pack'ini (R2/R3) ve oyun içi 7.3 doğrulamasını (V1) beklemek; o sırada `git fetch upstream` ile
@@ -1620,3 +1679,7 @@ Yeni satırı en alta ekle: `YYYY-MM-DD: ne yapıldı (commit)`.
 - 2026-12-19: Kullanıcı PowerShell 7'ye geçti (`pwsh` 7.7.1); madde 19 ve `TESTLER.md`'deki çalıştırma
   komutları ona göre (`cmd /c` yok, log UTF-8). Kullanıcının 7.3 başlatıcısı `sunucu73.bat` `pwsh`'e
   geçirilip depoya kondu; sunucu artık onunla açılıyor. Commit'ler: `chore` bat, `docs`.
+- 2026-12-19: Madde 21: 7.3 Abyss'te sezon 126'nın 12. katı eski sezonun canavarlarıyla açılıyordu (pack'in
+  oda Lua'ları sezon 125'in kopyası). Kökteki yeni `abyss73.ps1` 33914–33916'nın altı boss satırını yeni
+  sezonla değiştiriyor; kadro rehberden, kimlikler pack tablolarından. Kullanıcı uyguladı, oyunda çalıştı ve
+  yükledi. 11. kat eski sezonda bırakıldı. Commit'ler: `chore` betik, `docs` (bu dosya, `TESTLER.md`).

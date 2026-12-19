@@ -29,6 +29,9 @@ yazılır; log UTF-16 olur.
   21 deletions(-)` ve yeşil "tamam" yazmalı. `git submodule update`'ten sonra ya da
   `git -C crates\open-shen-proto diff --stat` başka bir şey gösteriyorsa yeniden çalıştır (betik her
   seferinde temizleyip baştan uygular).
+- Abyss 12. katı yeni sezonun (126) bosslarıyla açmak için depo kökünden `.\abyss73.ps1` (`CLAUDE.md`
+  madde 21): sonunda yeşil "tamam" yazmalı. Pack yeniden derlenince tekrar çalıştır; geri almak için
+  `.\abyss73.ps1 -Geri`. Sunucu kapalıyken çalıştır, sonra sunucuyu yeniden aç.
 - Paket satırlı log için elle açarken sunucuyu açmadan önce aynı pencerede
   `$env:RUST_LOG = "info,open_shen_gate=debug,open_shen_game=debug"` (yalnız o pencerede geçerli);
   `sunucu73.bat` bunu kendisi yapar.
@@ -113,6 +116,10 @@ Her yeni karakter için (`avatar add @s "<tam İngilizce ad>"`, `avatar level @s
 - [ ] Abyss açılıyor; hangi sezon ve hangi düşmanlar görünüyor (not et)
 - [x] Odada kat/oda başlığı doğru ("12. Kat – 1. Oda"), soldaki yıldız şartları ve süre görünüyor;
   1. oda bitince 2. odaya geçiliyor (madde 20) (2026-12-19)
+- [x] 12. katta sezon 126'nın bossları doğuyor (`abyss73.ps1`): 12-1 Chimeric Winged Lion / Watcher: Fallen
+  Vigil, 12-2 Immortal Construct / Battle-Hardened Glacial Wolf, 12-3 Battle-Hardened Chimeric Volkodlak
+  Archer / Cryo Primo Geovishap; savaş ve geçişler sorunsuz (madde 21) (2026-12-19)
+- [ ] 11. kat hâlâ sezon 125'in canavarlarıyla (önemli değil; istenirse madde 21'in yöntemiyle)
 - [ ] Bir katın 3. odası bitince sonraki kata geçiliyor ya da kat bitti ekranı geliyor (`next_floor_id`,
   `continue_state` 2)
 - [ ] Sezon özeti / "Ödülleri Al" ekranı çıkarsa düğme çalışıyor mu (madde 10). Takılırsa logu sakla:
