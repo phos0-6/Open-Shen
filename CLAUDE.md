@@ -1161,13 +1161,19 @@ Copy-Item -Recurse packs\7.3.0 C:\Users\Boem\Desktop\Open-Shen\pack\7.3
 `sqlite://data73/...`, `accept_versions = ["7.3"]`, `[gate] log_packets = true`, `[game.console]
 chat = true`. `data73/` `.gitignore`'da. Kullanıcı `data`'yı `data73`'e kopyaladı (mevcut karakterle
 giriş; yeni hesap açma yolundaki `SetPlayerBornDataRsp` 7.3'te eşlenmemiş). Çalıştırma (kırmızısız,
-log dosyaya):
+log dosyaya). **2026-12-19'dan beri kullanıcı PowerShell 7 (`pwsh` 7.7.1) kullanıyor ve sunucuyu
+kökteki `sunucu73.bat` ile açıyor** (çift tık; `%~dp0` ile depo kökü, `pwsh` yoksa uyarıp durur,
+`RUST_LOG=info,open_shen_gate=debug,open_shen_game=debug`, yani loglarda paket satırları hep var).
+Bat'ın çalıştırdığı komut:
 ```powershell
-cmd /c "cargo run -p open-shen --bin open-shen -- --config resources/open-shen-7.3.toml 2>&1" | Tee-Object -FilePath sunucu73.log
+cargo run -p open-shen --bin open-shen -- --config resources/open-shen-7.3.toml 2>&1 | Tee-Object -FilePath sunucu73.log
 ```
-(Windows PowerShell 5.1'de `2>&1 | Tee-Object` stderr satırlarını kırmızı `NativeCommandError`
-gösterir; zararsız. `cmd /c` ya da `pwsh` ile görünmez.) PowerShell'de dosya yazarken
-`[IO.File]::WriteAllText` kullan; `Set-Content -Encoding utf8` BOM ekler.
+`pwsh`'te `Tee-Object` UTF-8 yazar (5.1'de UTF-16 yazıyordu, log iki kat büyüktü ve sandbox'ta
+`iconv -f UTF-16` gerekiyordu), stderr kırmızı görünmez, `Set-Content -Encoding utf8` BOM eklemez.
+Betikler `.\proto73.ps1` ile çalışır. Windows PowerShell 5.1'de aynı komut
+`cmd /c "cargo run ... 2>&1" | Tee-Object -FilePath sunucu73.log` (yoksa stderr satırları zararsız
+ama kırmızı `NativeCommandError`), betik `powershell -ExecutionPolicy Bypass -File .\proto73.ps1`,
+dosya yazmak için `[IO.File]::WriteAllText` (`Set-Content -Encoding utf8` BOM ekler).
 
 **İstemci yaması:** `cargo build --release -p open-shen-client` -> `openshen.dll`, CLIENT.md'deki gibi
 kuruldu (`console = "shown"`: örnek dosyadaki `console = "hidden"` satırı değiştirilir, ikinci satır
@@ -1447,6 +1453,7 @@ girişleri açık. Kod değişmedi (yalnız submodule'de yerel düzeltme + bu be
 - `resources/open-shen-7.3.toml` (yeni), `resources/INDEX.md`, `.gitignore` (`/data73/`),
   `TESTLER.md` (yeni, kökte) (19. madde)
 - `proto73.ps1` (yeni, kökte; yalnız fork) (20. madde)
+- `sunucu73.bat` (yeni, kökte; yalnız fork, kullanıcının 7.3 başlatıcısı)
 
 ## Açık işler / sıradaki adımlar
 
@@ -1610,3 +1617,6 @@ Yeni satırı en alta ekle: `YYYY-MM-DD: ne yapıldı (commit)`.
   bulundu; hepsi doğrulandı. Epochal Advent kritiğinin statlarda görünmemesi hata değil. Kullanıcı
   patch'i uyguladı, hepsini yeniden denedi ve yükledi. Commit'ler: `chore` betik, `docs` (bu dosya,
   `TESTLER.md`).
+- 2026-12-19: Kullanıcı PowerShell 7'ye geçti (`pwsh` 7.7.1); madde 19 ve `TESTLER.md`'deki çalıştırma
+  komutları ona göre (`cmd /c` yok, log UTF-8). Kullanıcının 7.3 başlatıcısı `sunucu73.bat` `pwsh`'e
+  geçirilip depoya kondu; sunucu artık onunla açılıyor. Commit'ler: `chore` bat, `docs`.

@@ -11,18 +11,27 @@ kullanıcının takip listesi ve 7.3 denemesinin defteri.
 
 **7.3 sunucusu** (config: `resources/open-shen-7.3.toml`; pack `pack/7.3`, kayıt `data73/`):
 
+Kullanıcı sunucuyu kökteki **`sunucu73.bat`** ile açıyor (çift tık): depo kökünde `pwsh` ile
+aşağıdaki komutu çalıştırır, `RUST_LOG`'u paket logu açık olacak şekilde ayarlar
+(`info,open_shen_gate=debug,open_shen_game=debug`), log `sunucu73.log`'a UTF-8 yazılır. Elle açmak için
+PowerShell 7 (`pwsh`) penceresinde (2026-12-19'dan beri; kırmızı stderr yok):
+
 ```powershell
 cd C:\Users\Boem\Desktop\Open-Shen
-cmd /c "cargo run -p open-shen --bin open-shen -- --config resources/open-shen-7.3.toml 2>&1" | Tee-Object -FilePath sunucu73.log
+cargo run -p open-shen --bin open-shen -- --config resources/open-shen-7.3.toml 2>&1 | Tee-Object -FilePath sunucu73.log
 ```
 
+Eski Windows PowerShell 5.1'de aynı satır `cmd /c "... 2>&1" | Tee-Object -FilePath sunucu73.log` biçiminde
+yazılır; log UTF-16 olur.
+
 - Önce 7.3 protokol düzeltmeleri uygulanmış olmalı (`CLAUDE.md` madde 19-20). Depo kökünden
-  `powershell -ExecutionPolicy Bypass -File .\proto73.ps1`: sonunda `6 files changed, 53 insertions(+),
+  `.\proto73.ps1` (5.1'de `powershell -ExecutionPolicy Bypass -File .\proto73.ps1`): sonunda `6 files changed, 53 insertions(+),
   21 deletions(-)` ve yeşil "tamam" yazmalı. `git submodule update`'ten sonra ya da
   `git -C crates\open-shen-proto diff --stat` başka bir şey gösteriyorsa yeniden çalıştır (betik her
   seferinde temizleyip baştan uygular).
-- Paket satırlı log için sunucuyu açmadan önce aynı pencerede
-  `$env:RUST_LOG = "info,open_shen_gate=debug,open_shen_game=debug"` (yalnız o pencerede geçerli).
+- Paket satırlı log için elle açarken sunucuyu açmadan önce aynı pencerede
+  `$env:RUST_LOG = "info,open_shen_gate=debug,open_shen_game=debug"` (yalnız o pencerede geçerli);
+  `sunucu73.bat` bunu kendisi yapar.
 - GM komutları: oyunda arkadaş listesindeki "Server"a sohbetten yaz (ör. `give @s mora 10`). GM
   modu (`open-shen-gm.dll`) 7.3'te çalışmıyor, bkz. A6.
 - İstemci: 7.3 oyun klasörü `C:\Users\Boem\Desktop\7.3`, oyun exe'den açılır (launcher'dan değil).
