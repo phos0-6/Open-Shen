@@ -191,7 +191,7 @@ itibaren her iş kurallara uygun `feat`/`fix`/`refactor` + `docs` commit'leriyle
 | 19 | 7.3 denemesi: pack, config, giriş, `defense_id`, Skirk'ün göstergesi | çalışıyor (giriş, hasar, A2, Skirk), testler `TESTLER.md`'de |
 | 20 | 7.3 eşlemeleri: Abyss, harita noktaları, enerji küresi, `proto73.ps1` | çalışıyor (2026-12-19) |
 | 21 | 7.3 Abyss sezon 126'nın 12. kat bossları, `abyss73.ps1` | çalışıyor (2026-12-19), 11. kat eski sezonda |
-| - | Kasvetli Taarruz (Stygian Onslaught) | rafta ("Açık işler") |
+| 22 | Kasvetli Taarruz (Stygian Onslaught), hedef: resmî sunucudaki gibi | devam ediyor; oynanıyor ama akış resmîden farklı; **kod yalnız PC'de (taarruz1-5.patch), GitHub'da değil** |
 
 ### 1. Odette ve Furina yetenek sorunu
 
@@ -1389,6 +1389,230 @@ Fanged Zealot, Oprichniki, Tainted Water Phantasm'lar) için sayı ve dalga kayn
   `DungeonExcelConfigData.json`, `Scene/338xx-339xx`, `Monster*ExcelConfigData.json`, `Index/Names/EN.json`
   (canavar adları; `kind = "MONSTER"`).
 
+### 22. Kasvetli Taarruz (Stygian Onslaught) (DEVAM EDİYOR, 2026-12-21)
+
+**Hedef (kullanıcı, 2026-12-21):** Kasvetli Taarruz'u mümkünse **resmî sunucudaki gibi** yapmak: aynı akış
+(hazırlık gadget'ı, takım ekranı, savaş alanı başına dövüş ve bitiş), aynı kurallar (zorluk kilitleri, takım
+kısıtları), aynı ekranlar (bitiş ekranında boss adları ve süreleri, çıkış diyaloğunda geçen süre). Artifact
+ödülü öncelikli değil.
+
+**Kodun durumu (DİKKAT):** bu maddedeki kod değişiklikleri **GitHub'a yüklenmedi**. Kullanıcının PC'sinde
+sırayla uygulanmış patch'ler olarak duruyor: `taarruz.patch`, `taarruz2.patch`, `taarruz3.patch`,
+`taarruz4.patch`, `taarruz5.patch` (taban `a40de13a7`, her biri bir öncekinin üstüne). Kullanıcının isteğiyle
+2026-12-21'de yalnız `CLAUDE.md` ve `TESTLER.md` yüklendi. Patch'lerin içerdiği ve henüz GitHub'da olmayanlar:
+`taarruz73.ps1` (kökte, yeni), `proto73.ps1`'in 8. ve 9. maddeleri, feature-activity `activities/ley_line.rs`
+(`fight_battlefields`, `LeyLineBoss`, `fight_won_by_round`, `unlock_value` her sezon) ve `INDEX.md`'si, game
+`seam/activity/ley_line.rs` (boss doğurma, savaş alanı sırası, süreler, dövüş bağlamı) ve `INDEX.md`'si,
+`docs/CATALOGUE.md` FUT-12'deki yeni kontrol ve dört test adı. Patch'lerin `CLAUDE.md`/`TESTLER.md` parçaları
+artık GitHub'dakiyle aynı. Yeni bir sohbette kod lazımsa kullanıcıdan PC'deki farkı iste
+(`git diff --output=taarruz-hepsi.patch`, yeni dosya için önce `git add -N taarruz73.ps1`) ya da işler
+oturunca "yükle" ile bundle/commit'ler. Sandbox'ta yeniden kurmak için bu maddedeki ayrıntılar yeterli değil;
+patch'i almadan kod yazma.
+
+**Özet: şu an ne çalışıyor (2026-12-21, kullanıcının PC'si, 7.3):**
+- Sayfa açılıyor (takvim düzeltmesi), sezon 5269013 "Dev Dalgaların Arasında Kapışma", üç savaş alanı.
+- "Başla" ile zindana giriliyor; Normal–Zor'da istemci takım ekranı açmadan takımsız onay gönderiyor ve açık
+  dünya takımıyla giriliyor; Tehlikeli ve üstünde takım ekranı (savaş alanı başına takım) geliyor.
+- Zindanda savaş alanlarının bossları sırayla doğuyor (1. Dalgabüken, 2. Yengeç, 3. Moongecko), seviye ve
+  affix'ler `Server/LeyLineFight.json`'dan; üçüncüsü ölünce zindan kazanılmış olarak bitiyor.
+- "Mücadele Tamamlandı" ekranı, toplam süre ve "Yeni Rekor" geliyor (Tehlikeli, 77 sn).
+- Bir üst zorluk aynı sezonda açılıyor (Zor -> Tehlikeli -> Korkusuz).
+- Çıkış düğmesi "Mücadele rekorları kaydedilecek" diyaloğunu açıyor, "Çık" zindandan çıkarıyor.
+
+**Açık sorunlar (2026-12-21, altıncı tur):**
+1. Tehlikeli ve üstünde takım ekranında üç takım kurulabiliyor, ama dövüşte **yalnız 1. takım** var; bütün
+   bosslar 1. takımla dövülüyor, takım değiştirilemiyor. Sebep: sunucu onaydaki takımları hiç sahaya koymuyor
+   (`LeyLineFight.teams` kaydediliyor ama kullanılmıyor; upstream'de de "fielding the confirmed teams" yapılmadı),
+   üç boss da tek dövüşte arka arkaya geliyor.
+2. Bitiş ekranında savaş alanı satırları "BossName / XXs" (şablon) görünüyor, toplam süre doğru. Muhtemel
+   sebep: 7.3 `LeyLineChallengeTeamRecord`'unda bossu gösteren alan (adsız `GFBPKGPBNGO` = 4, büyük ihtimalle
+   `levelConfigId` ya da savaş alanı sırası) ve takım bilgisi (`team_info_list` 12, `ANLPDAHNPGK` 6) boş; base'de
+   bu alanlar yok. 1. sorunla bağlantılı: resmîde her savaş alanı ayrı bir takımla ayrı dövülüp ayrı kaydediliyor.
+3. Çıkış diyaloğunda "Toplam Geçen Süre 0sn": dövüş bağlamı (3815) geçen süreyi/kayıtları taşımıyor
+   (`team_record_list` 9 boş gönderiliyor).
+4. Normal–Zor'da resmî akış yok: zindana tek ana karakterle girilip ortadaki "Savaş Hazırlığı" gadget'ından
+   takım ekranı açılmalı, bosslar tek tek seçilmeli (aşağıda "Resmî akış").
+5. Süre sınırı ve kayıp koşulu yok (yalnız takım ölürse kayıp); boss seçimi yok; co-op ("Eşleş") yok; popüler
+   karakter listesi boş; artifact ödülü heykel ödülü yedeğiyle.
+6. 5269014 (2026-12-23 10:00'dan sonra) için pack'te dövüş verisi yok: 5269013'ün bossları doğar (sezonun
+   gerçek bossları değil).
+7. Bilinmeyen 7.3 paketleri: zindanda her ~0,2 sn gelen ve çözülemeyen `cmd_id=27528` (içinde canavar entity
+   id'leri; muhtemelen periyodik bir savaş senkronu); onay cevabı, `SetReliquaryRsp`,
+   `AvailableReliquaryNotify` 7.3'te eşlenmemiş.
+
+**Sıradaki işler (plan, resmî sunucuya yaklaşmak için; sırayla):**
+1. **Savaş alanı başına takım (sorun 1):** onaydaki `teams` sırasıyla savaş alanlarına; bir boss ölünce bir
+   sonraki savaş alanının takımı sahaya (`player-core` `team::specified::set_scene_team`/`set_entry_team`,
+   `world-dungeon` `tower::field_team`'in Abyss'te yaptığı gibi; Abyss'in ikinci yarı takım değişimi örnek).
+   Zor ve altında takım yok: açık dünya takımı. İz: Tehlikeli'de onayın `team_list` gövdesi (logda
+   `LeyLineChallengeConfirmTeamReq`).
+2. **Bitiş ekranı (sorun 2):** 7.3 `LeyLineChallengeTeamRecord`'un adsız alanlarını çöz: `GFBPKGPBNGO` (4) için
+   önce `levelConfigId`, olmazsa savaş alanı sırası (1-3) dene; `team_info_list` (12, `ADNLBOJPIMI`: uid +
+   `SocialShowAvatarInfo` listesi) takımın karakterleri. `proto73.ps1`'e base alanları + v73 eşlemesi, pbuild'de
+   derleyerek doğrula (yöntem aşağıda "Dördüncü tur").
+3. **Çıkış diyaloğu süresi (sorun 3):** bağlamın `team_record_list`'ini o ana kadarki savaş alanı kayıtlarıyla
+   doldur, `stage`/`cur_round`'u güncel tut.
+4. **Resmî akış (sorun 4), en büyük iş:** zindana girişte boss doğurma yerine hazırlık aşaması:
+   - Savaş alanı başına hazırlık galerisi (83301/83303/83305) ve savaş galerisi (83302/83304/83306,
+     `LeyLineDungeonExcelConfigData`'da `LDGKACNBAMC`/`IOIDKKNDNCK`), "Savaş Hazırlığı" gadget'ı (pack'te ya da
+     `Server/LeyLineFight.json` `galleryIds`'te), bağlamın `stage`'i `PREPARE` -> `BATTLE`.
+   - Gadget'a basınca açılan takım ekranı ve "Savaş Alanını Değiştir": 7.3'te takım kurucu mesajları
+     (upstream 083 açık soru 8: 29787/558/28561 ailesi, `DungeonTeamBuilder*`), eşlenmemiş; iz gerekir.
+   - Boss başına dövüş ve bitiş: her savaş alanı ayrı settle (`LeyLineChallengeSettleNotify` her bosstan sonra,
+     `cur_round`, o ana kadarki `team_record_list`), sonra hazırlığa dönüş; üçü bitince "Mücadele Tamamlandı".
+   - Bağlamda `stage` `BATTLE` olunca çıkış düğmesi 158/6042 diyaloğunu açar (083 açık soru 14): onların 7.3
+     karşılıklarını ve cevaplarını bul.
+5. **Kurallar:** süre sınırı (`LeyLineDifficulty`/challenge verisi; Korkusuz/Dire 180 sn izleyicisi), takım
+   ölünce/süre bitince kayıp, Tehlikeli+ "her karakter tek takımda" (onayda upstream kontrol ediyor, 14257).
+6. **Sonra (düşük öncelik):** 5269014'ün gerçek bossları (`LeyLineLevelConfig` ikonundan canavar, seviye
+   `reviseLevel`), popüler liste, artifact ödül tablosu, co-op, `cmd_id=27528`.
+
+**Resmî akış (kullanıcının anlattığı, 2026-12-21; ekran görüntüleri sohbette):**
+- Zor ve altı: Kasvetli Taarruz sayfasında "Başla" -> zindana tek ana karakterle girilir; ortada mor çiçek
+  "Savaş Hazırlığı" (F). Basınca takım ekranı: solda üç savaş alanının bossu ("Savaş Alanını Değiştir"), sağda
+  "Grup Düzeni" (4 boş yuva), "Başla". Üç boss aynı takımla dövülebilir; boss tek tek seçilir. Dövüş bitince
+  "Savaş Tamamlandı" (o bossun süresi, diğerleri "Kayıt Yok"), mor cisim yeniden belirir, sıradaki boss seçilir.
+  Ekranda "Tüm savaşları tamamla 0/3" ve savaş alanı başına süre.
+- Zor'un üstü (Tehlikeli, Korkusuz…): sayfadaki "Başla" doğrudan takım ekranını açar: üç savaş alanı, her
+  birine ayrı takım, her karakter yalnız bir takımda ("Kudretliler" listesi, "Hazır Takımlar", "Takım Bonusu").
+  Sonrası aynı: savaş alanları ayrı ayrı dövülür, her birinin bitişi, sonra "Mücadele Tamamlandı" (toplam süre,
+  boss adları ve süreleri, "Yeni Rekor").
+
+**Şikâyet:** sayfa "Bozukluk Bastırıldı" + "X天X小时后再次解锁" gösteriyor (7.2'de de aynıydı, madde
+"Açık işler"deki eski not). Zindana girilse bile içi boş, dövüş bitmiyor.
+
+**Sebep 1, takvim (teşhis kesin):** etkinlikleri bölge takvimi açıyor; multi takvimi pack'teki
+`Server/ActivitySchedule.json`'dan kendiliğinden dolduruyor (`multi/src/activity/calendar.rs`
+`pack_entries`; operatör girişleri `open-shen-cli activity calendar set activity ...` aynı anahtarı ezer).
+7.3 pack'inde 5269'un tek satırı `5269013`, 2026-12-15 05:59:59Z'de bitiyor; oysa
+`LeyLineChallengeExcelConfigData`'da 5269013 2026-12-23 09:59:59'a kadar, 5269014 2027-02-03'e kadar
+sürüyor. Logda 5269 hiç geçmiyordu (`GetActivityInfoRsp` 3 kez gitti, içinde 5269 yok).
+`TimeZone`: sezon saatleri sunucunun bölgesinde (`[region] timezone` yok -> makinenin dilimi, İstanbul).
+
+**Düzeltme 1 (`taarruz73.ps1`, depo kökü, yalnız fork):** `pack\7.3\Server\ActivitySchedule.json`'daki
+5269 satırlarını iki sezonla değiştirir (UTC, İstanbul'da sezon tablosunun saatleri):
+`5269013` 2026-12-16T00:00:00Z – 2026-12-23T06:59:59Z, `5269014` 2026-12-23T07:00:00Z – 2027-02-03T06:59:59Z.
+- **İkinci tur (aynı gün):** ilk sürüm 5269013'ü sezonun kendi başlangıcıyla (2026-11-11T07:00:00Z)
+  yazıyordu; takvim açıldı (`ActivityScheduleInfoNotify` `is_open`), ama `GetActivityInfoRsp`'de 5269 yoktu.
+  Hesapta eski takvimle 2026-12-15 05:59:59Z'de **kapanmış** (settled) 5269013 kaydı var;
+  `calendar/lifecycle.rs` `open_or_move_records` aynı schedule'ın kapalı kaydını yalnız yeni giriş o
+  bitişten **sonra** başlıyorsa yeniden açar, `on_get_activity_info` de yalnız açık kayıtları gönderir. Bu
+  yüzden başlangıç 2026-12-16'ya alındı. Ders: eski bir takvimde kapanmış bir etkinliği aynı schedule id'yle
+  yeniden açarken başlangıcı eski kaydın bitişinden sonraya koy.
+İlk çalıştırmada `ActivitySchedule.json.taarruz-yedek` alır, `-Geri` onu geri koyar, ikinci çalıştırma
+"zaten yapilmis". `ConvertFrom-Json -DateKind String` yüzünden PowerShell 7.5+ ister; dosyayı yeniden
+yazar (biçim değişir, içerik aynı). Saat dilimi değişirse (ör. `[region] timezone`) saatler de değişmeli.
+
+**Sebep 2, dövüş:** pack'te `Server/LeyLineFight.json` **var** (yalnız sezon 5269013, 18 satır: 6 zorluk ×
+3 boss; `challenges` boş, `galleryIds` dolu). Upstream satırları okuyor ama canavarları **doğurmuyordu**
+(CATALOGUE FUT-12: "loaded, not spawned"); dövüş sahnelerinin (30002–30004) Lua grupları boş
+(`group23000x001`, yalnız iskelet). Zindanın `passCond` 173'ü; zafer `DungeonSettled` Success ile geliyor.
+
+**Düzeltme 2 (kod):**
+- feature-activity `activities/ley_line.rs`: `LeyLineBoss` ve `fight_bosses(tables, schedule_id,
+  difficulty)`: `dungeon_for`'un seçtiği boss satırı (dungeon'u olan en düşük `levelConfigId`), dalga 1 ve
+  grubu 0 olmayan canavarları birer kez (seviye ve affix'leriyle). Grupsuz dalga 2 satırları bossun kendi
+  çağırdıkları (ör. Moongecko'nun `26302103`'ü), atlanır. Sezonda satır yoksa en yakın **önceki** sezonun
+  satırları (5269014 için 5269013'ün bossları). İki birim testi.
+- game `seam/activity/ley_line.rs`: `on_dungeon_started` (her `DungeonStarted`, yeniden başlatma dahil;
+  olay kuyruklu olduğu için `ActivityDungeon::LeyLine` o sırada sahnede): eski bossları kaldırır,
+  `fight_bosses`'ı sahnenin doğuş noktasının 12 m önüne (`SceneLayouts`, `BOSS_AHEAD_M`) doğuşa bakacak
+  şekilde `spawn_monster` ile doğurur (Natlan bounty'deki gibi grupsuz), `FightBosses`'a yazar.
+  `on_boss_died` (`MonsterDied`): sahnenin son bossu ölünce `settle(.., Success)`. `on_dungeon_settled`
+  sahnenin kaydını siler.
+- Bossların adları (`EN.json`): `26170103` `HermitCrab_Primo_01`, `26302104` Radiant Moongecko,
+  `25134604` Wavebinder (üst zorluklarda `...04/05/06` varyantları). Normal'de giriş 20002, boss 1006043.
+
+**Üçüncü tur (oyunda, 2026-12-21):** sayfa açıldı, Zor'da zindana girildi, boss doğup savaştı. Sorunlar:
+(1) takım dizme ekranı gelmedi, açık dünya takımıyla girildi (upstream'in 7.2 FAIL'i de aynı: onay
+takımsız geliyor); (2) yanlış boss: sayfa 1. savaş alanında Dalgabüken gösteriyor; savaş alanı sırası
+seviye satırının `DIBOJPCFGLL`'si (`1013041` Dalgabüken, `1006043` Yengeç, `1008041` Moongecko), hedef "3
+savaş alanındaki güçlü düşmanları yen"; (3) çıkış düğmesi ve harita çalışmıyor, çıkış relog.
+- (2) düzeldi: `fight_bosses` -> `fight_battlefields` (sezonun seviye sırası, her satırın ilk dalga-1
+  grup canavarı, yedek sezonda o sezonun sırası); seam `FightProgress` bir bossu doğurur, ölünce sıradakini,
+  sonuncusu ölünce `settle(Success)`. Aynı sahnede, takım değişmeden (savaş alanı başına takım yok).
+- (1) ve (3) için upstream notu (083 açık soru 14): çıkış düğmesi istemcide dövüş bağlamını (21710
+  `KKMDHKONBFL`: stage `PREPARE`/`BATTLE`, galeri bilgisi, zorluk, sahip, oyuncu listesi) bekliyor;
+  sunucu bunu hiç göndermiyor. Düğmenin diyaloğu 158/6042 istekleri gönderir, anlamları bilinmiyor.
+  Takım ekranı da muhtemelen bağlama ya da başka bir isteğe bağlı. Sıradaki adım "Başla"ya basınca ve
+  çıkış düğmesinde istemcinin gönderdiklerinin izi (gate logunda `client packet`/`undecodable`).
+  Geçici çıkış: `tp @s 977 261 -196 3` (upstream'de dövüşü kayıp sayıp çıkarıyor).
+
+**Dördüncü tur (2026-12-21): dövüş bağlamı.** Oyunda sıra doğru çıktı (Dalgabüken 00:09:59, Yengeç
+00:10:11, Moongecko 00:10:21, bitiş 00:10:26; `DungeonSettleNotify` ve `LeyLineChallengeSettleNotify`
+gitti). "Başla" izi: istemci takım ekranı açmadan, sunucuya hiçbir şey sormadan doğrudan
+`LeyLineChallengeConfirmTeamReq {"difficulty":3}` (takımsız) gönderiyor; takım ekranı istemcinin kendi kararı.
+Muhtemelen resmî davranış: Normal–Zor tek takımla girilir, savaş alanı başına takım Menacing'den (4) itibaren
+(`exclusive_avatars`); 4 geçmiş bir sezonda 3 temizlenmeden kilitli, bu yüzden denenmedi. Çıkış düğmesi hiçbir
+şey göndermiyor (iz bunu doğruladı).
+- Protokol (kullanıcının zip'i: `v72`, `v73`, `base`, `protocol.toml`): 7.2 21710 `KKMDHKONBFL` = 7.3
+  cmd 3815 `IAOHNGCOBBP` (yapıdan: `LeyLineChallengeTeamRecord` + `SceneGalleryInfo` taşıyan tek mesaj;
+  `difficulty` 1, `owner_uid` 7, `stage` 10 enum `LJALAFKPOAF`, `player_list` 2 tip `JGFHFKKFLOP`,
+  `cur_round` 3, `transaction` 13, `stage_begin_time` 4 fixed64). Base'de hiç yoktu.
+- `proto73.ps1` madde 8: base'e `LeyLineChallengeContextNotify` (base komutu 2356, en büyük 2355'ti),
+  `LeyLineChallengeStage` (NONE/PREPARE/BATTLE) ve `LeyLineChallengePlayer` (uid, nickname); `schema.lock`'a
+  aynı satırlar; v73'te `JGFHFKKFLOP` -> `LeyLineChallengePlayer` (2 yer) ve mesaj + enum
+  `cmd_activity.proto`'ya, `// CmdId: 3815`. Derleyici enum/mesaj tiplerini adla, skaleri birebir eşliyor
+  (`fixed64` base'de de `fixed64`), cmd id'yi sürüm dosyasındaki `// CmdId:` yorumundan alıyor; all.proto'ya
+  gerek yok. Betiğin yeni çıktısı `9 files changed, 119 insertions(+), 23 deletions(-)`.
+- **Sandbox'ta derlendi (ilk kez bir protokol değişikliği):** bağımsız çalışma alanı `/home/claude/pbuild`
+  (open-shen-protobuf + compiler + base + v73, `protocol.toml` yalnız v72/v73), `cargo +stable build -j1
+  -p open-shen-proto-v73` ve `CARGO_PROFILE_DEV_DEBUG=0` (yoksa base crate'i bellekten öldürülüyor, ~2,5 dk).
+  Rapor yeni mesajlar için uyarısız, eksik komut sayısı 674'te kaldı; üretilen `v73.rs`'de
+  `LeyLineChallengeContextNotify <-> CmdId(3815)`; base'in ürettiği `schema.lock` bizim eklemelerle aynı
+  (yalnız testin koruduğu `reserved command 1736/1737` farkı). Betik Python'la taklit edilip sonuç derlenen
+  dosyalarla bayt bayt karşılaştırıldı. Oyun crate'i derlenmedi.
+- Sunucu (`seam/activity/ley_line.rs`): `send_context` `SceneInitFinished`'te ve her yeni savaş alanında:
+  `transaction` sahnenin `SceneStamp`'i, `stage` `CONTEXT_STAGE` = `PREPARE`, `difficulty`, `owner_uid`,
+  `cur_round` (`FightProgress.round`, 1'den), `player_list` tek oyuncu (solo), `stage_begin_time` duvar saati.
+  Neden `PREPARE`: 083 açık soru 14'e göre 7.2 istemcisinde sahip + `BATTLE`'da düğme cevaplayamadığımız bir
+  diyalog açar (158/6042); başka aşamada etkinlik 5701 yoksa `DungeonDieOptionReq` (2504, `die_option` 2,
+  hemen çık) gönderir, sunucu bunu zaten cevaplıyor. 7.3'te aynı olduğu varsayım. `PREPARE` hazırlık ekranı
+  gibi bir şey açarsa `NONE` denenebilir (sabiti değiştir).
+
+**Beşinci tur (2026-12-21): oyunda.** `proto73.ps1` `9 files changed, 119 insertions(+), 23 deletions(-)`.
+Bağlam gidiyor (3815, battlefield 1-2-3); çıkış düğmesi "Mücadele rekorları kaydedilecek. Tekrar girdiğinde
+kaldığın yerden devam edebilirsin" diyaloğunu açtı (Toplam Geçen Süre 0sn), "Çık" -> `PlayerQuitDungeonReq
+{is_quit_immediately}` -> çıkış. Üçüncü bossta "Savaş Tamamlandı" ekranı geldi ama süre 0 sn ve savaş alanı
+satırları yok; Tehlikeli "Zor'u tamamla" diye kilitli ("oyun bitirdiğimi saymıyor").
+- Sebep 1: `unlock_value` upstream'de yalnız **geçmiş sezonların** temizlemesini sayıyordu (083'te varsayım).
+  Kullanıcı: resmîde Zor bitince Tehlikeli hemen açılıyor. Düzeltme: her sezon, bu sezon dahil
+  (`unlock_value(clears)`); dört upstream testi buna göre değişti ve yeniden adlandırıldı (CATALOGUE adları da).
+- Sebep 2: 7.3 bitiş ekranı savaş alanı satırlarını ve toplamı `LeyLineChallengeSettleNotify.team_record_list`
+  (7.3'te 13) ve `cur_round`'dan (12) okuyor; base'de bu iki alan yoktu, biz yalnız `team_record` gönderiyorduk.
+  `proto73.ps1` madde 9 ekliyor (pbuild'de derlenip doğrulandı; betik çıktısı artık `..., 123 insertions(+),
+  23 deletions(-)`). Seam her bossun süresini (doğuştan ölüme, sahne saati) tutuyor, toplamı kayıt süresi;
+  `fight_won_by_round` (feature-activity) listeyi ve sayıyı koyuyor, `fight_won` boş listeyle onu çağırıyor.
+- "Yeni rekor" çıkmaması: `record_clear` yalnız daha hızlıyı kaydediyor; muhtemelen ilk yamadaki tek bosslu kısa
+  bir Zor temizlemesi kayıtlı. Önemli değil.
+- **Resmî akış (kullanıcının anlattığı ve gönderdiği ekranlar):** zindana tek ana karakterle girilir; ortada
+  "Savaş Hazırlığı" (F) gadget'ı var (mor çiçek). Ona basınca takım dizme ekranı: solda üç savaş alanının bossu
+  ("Savaş Alanını Değiştir"), sağda grup düzeni, "Başla". Zor ve altı: aynı takım üç bossta kullanılabilir, her
+  boss ayrı ayrı seçilip dövülür. Dövüş bitince "Savaş Tamamlandı" (o bossun süresi, diğerleri "Kayıt Yok"),
+  sonra mor cisim yeniden belirir, sıradaki boss seçilir. Ekranda "Tüm savaşları tamamla 0/3" ve savaş alanı
+  başına süre. Zor'un üstünde sayfadaki "Başla" doğrudan üç takımlı ekranı açar (her karakter tek takımda),
+  sonrası aynı. Bizde: tek dövüşte üç boss arka arkaya, hazırlık gadget'ı ve takım ekranı yok. Bunu kurmak için
+  hazırlık galerisi (83301) / savaş galerisi (83302), 7.3'te takım kurucu mesajları (resmî 29787/558/28561
+  ailesi, eşlenmemiş), bossa göre ayrı bitişler gerekir; sıradaki büyük iş, iz ve protokol çalışması ister.
+
+**7.3 protokol notu:** `v73.report.txt`'de `LeyLineChallengeConfirmTeamRsp`, `SetReliquaryRsp` ve
+`AvailableReliquaryNotify` için cmd id yok (gate "does not exist in v73" deyip atar);
+`LeyLineChallengeDetailInfo.best_record` alanı yok. İstemci onay cevabını beklerken takılırsa sıradaki iş
+bu cevabın 7.3 cmd id'sini bulup `proto73.ps1`'e eklemek. `ConfirmTeamReq` ve detay (`ActivityInfo` 631)
+eşli.
+
+**Bilerek yapılmayanlar:** süre sınırı yok (yalnız takım ölünce kayıp); süre zindanın başından sayılıyor
+(challenge yok, `clear_time`); üç bossun hangisiyle savaşılacağı seçilmiyor (upstream'in `dungeon_for`'u
+gibi en düşük boss); co-op yok; popüler karakter ve artifact ödül tabloları yok (heykel ödülü yedeği).
+
+**Kontrol (sandbox):** derlenmedi (nightly ve gizli proto submodule'ü yok); iki dosya stable `rustfmt` ile
+biçimlendi. Betik `pwsh` olmadığı için çalıştırılmadı; saatler Python ile sezon tablosuna karşı denendi.
+CATALOGUE FUT-12'ye işaretsiz bir oyun içi kontrol, `TESTLER.md` A7.
+
+**Kullanıcıdan alınan dosyalar** (`taarruz.zip`): `LeyLine*ExcelConfigData.json`, `LeyLineFight.json`,
+`DungeonExcelConfigData.json`, `Monster*ExcelConfigData.json`, `NewActivityExcelConfigData.json`,
+`EN.json`, `Scene/30001-30004`, `proto.txt` (v73'te `LeyLine` geçen satırlar), `v73.report.txt`.
+
 ## 7.3 geçiş planı (2026-12-17)
 
 **Durum.**
@@ -1508,13 +1732,22 @@ Fanged Zealot, Oprichniki, Tainted Water Phantasm'lar) için sayı ve dalga kayn
   `docs/CATALOGUE.md` ACC-400, `docs/CHECKLIST.md` ACC 1.34 (17. madde)
 - `resources/open-shen-7.3.toml` (yeni), `resources/INDEX.md`, `.gitignore` (`/data73/`),
   `TESTLER.md` (yeni, kökte) (19. madde)
-- `proto73.ps1` (yeni, kökte; yalnız fork) (20. madde)
+- `proto73.ps1` (yeni, kökte; yalnız fork) (20. madde; 22. maddede 8. düzeltme)
 - `sunucu73.bat` (yeni, kökte; yalnız fork, kullanıcının 7.3 başlatıcısı)
 - `abyss73.ps1` (yeni, kökte; yalnız fork, pack'teki Abyss grup dosyaları) (21. madde)
+- `taarruz73.ps1` (yeni, kökte; yalnız fork, pack'teki takvim), feature-activity
+  `src/activities/{ley_line.rs,INDEX.md}` (`fight_bosses`), game `src/seam/activity/{ley_line.rs,INDEX.md}`
+  (boss doğurma ve zafer), `docs/CATALOGUE.md` FUT-12 (22. madde)
 
 ## Açık işler / sıradaki adımlar
 
-**Sıradaki iş (2026-12-19):** 7.3 denemesine devam (madde 19-20): `TESTLER.md`'deki kalan A1, A4-A6
+**Sıradaki iş (2026-12-21): Kasvetli Taarruz'u resmî sunucudaki gibi yapmak (madde 22).** Kullanıcının hedefi.
+Plan madde 22'nin "Sıradaki işler"inde: önce savaş alanı başına takım, sonra bitiş ekranındaki boss
+adları/süreleri ve çıkış diyaloğu süresi, sonra resmî akış (hazırlık gadget'ı, takım ekranı, boss başına
+dövüş). Kod PC'de patch olarak (taarruz1-5); yeni sohbette önce kullanıcıdan güncel farkı iste.
+Kullanıcı şu an düzeltme istemedi, yalnız not alındı.
+
+**Önceki sıradaki iş (2026-12-19):** 7.3 denemesine devam (madde 19-20): `TESTLER.md`'deki kalan A1, A4-A6
 testleri (A2, A3 geçti; madde 20 ile enerji küresi, Abyss akışı ve harita düzeldi);
 çıkan 7.3 eşleme sorunlarını madde 19'daki yöntemle düzeltmek (yerel protokol düzeltmeleri).
 GM modu için yazarın 7.3 sürümünü beklemek; şimdilik sohbet konsolu.
@@ -1562,8 +1795,9 @@ kontrolü, `skill`/`give lv r` oyun kontrolleri (ACC-394/395), Kasvetli Taarruz 
   `log_packets` ile düğmenin 7.2 cmd id'sini yakala, sonra `TakeTowerSkipRewardReq` handler'ı.
 - Perpetual Mechanical Array (14. madde): ölen mekaların sonraki fazda yeniden çağrıldığını oyunda
   dene (WLD-265'in işaretsiz kontrolü).
-- **Kasvetli Taarruz (Stygian Onslaught) oynanabilir değil (RAFTA, 2026-12-17).** Kullanıcı
-  "düşündüğümden uğraştırıcı" deyip erteledi; kod değişmedi.
+- **Kasvetli Taarruz (Stygian Onslaught): madde 22'de, devam ediyor (2026-12-21).** Aşağısı
+  2026-12-17'nin notu; "sebep teşhis edilmedi" kısmı takvimdi, `LeyLineFight.json` 7.3 pack'inde var.
+  Kullanıcı "düşündüğümden uğraştırıcı" deyip erteledi; kod değişmedi.
   - Upstream modu `ley_line` adıyla büyük ölçüde yazmış: `feature-activity/src/activities/ley_line.rs`,
     game seam `activity/ley_line.rs`, plan `docs/agents/083_FEATURE_LEY_LINE.md`, CATALOGUE FUT-12,
     sunucu verisi `docs/agents/079_SERVER_DATA.md` "Stygian Onslaught bosses and rewards". Sezon,
@@ -1683,3 +1917,26 @@ Yeni satırı en alta ekle: `YYYY-MM-DD: ne yapıldı (commit)`.
   oda Lua'ları sezon 125'in kopyası). Kökteki yeni `abyss73.ps1` 33914–33916'nın altı boss satırını yeni
   sezonla değiştiriyor; kadro rehberden, kimlikler pack tablolarından. Kullanıcı uyguladı, oyunda çalıştı ve
   yükledi. 11. kat eski sezonda bırakıldı. Commit'ler: `chore` betik, `docs` (bu dosya, `TESTLER.md`).
+- 2026-12-21: Madde 22: Kasvetli Taarruz sayfası takvim yüzünden kapalıydı (pack'te 5269'un satırı 12-15'te
+  bitiyor); kökteki yeni `taarruz73.ps1` 5269013 ve 5269014'ü yazıyor. Zindanın içi boştu: `fight_bosses`
+  (feature-activity) ve seam'de boss doğurma, son boss ölünce zafer. Patch olarak verildi; derlenmedi,
+  oyunda denenmedi. Commit bekliyor: `chore` betik, `feat(feature-activity)`, `feat(game)`, `docs`.
+- 2026-12-21: Madde 22 beşinci tur: bağlam ve çıkış diyaloğu oyunda çalıştı, "Savaş Tamamlandı" geldi. Kilit
+  bu sezonun temizlemesini de sayıyor; bitiş paketine savaş alanı süreleri (`proto73.ps1` madde 9,
+  `fight_won_by_round`) (`taarruz5.patch`). Resmî akış (hazırlık gadget'ı, takım ekranı) not edildi, açık iş.
+- 2026-12-21: Madde 22 dördüncü tur: savaş alanı sırası oyunda doğrulandı. Takım ekranını istemci kendisi
+  atlıyor (Normal–Zor muhtemelen tek takım). Çıkış düğmesi için dövüş bağlamı: 7.3 cmd 3815 bulundu, base'e
+  `LeyLineChallengeContextNotify` (`proto73.ps1` madde 8, sandbox'ta protokol crate'leri derlenerek doğrulandı),
+  sunucu sahneye girişte ve her savaş alanında gönderiyor (`taarruz4.patch`). Oyunda denenmedi.
+- 2026-12-21: Madde 22 üçüncü tur: sayfa açıldı, zindana girildi, boss doğup savaştı. Yanlış boss
+  (en düşük `levelConfigId`, Yengeç) yerine savaş alanları seviye satırının sırasıyla (`DIBOJPCFGLL`:
+  Dalgabüken, Yengeç, Moongecko) birer birer doğuyor, üçüncü ölünce zafer (`fight_battlefields`,
+  `taarruz3.patch`). Açık: takım dizme ekranı ve çıkış düğmesi (21710 dövüş bağlamı, madde 22).
+- 2026-12-21: Madde 22 ikinci tur: takvim açıldı ama sayfa kapalıydı; hesaptaki eski, kapanmış 5269013
+  kaydı aynı schedule'la yeniden açılmıyordu. `taarruz73.ps1` 5269013'ü 2026-12-16'dan başlatıyor
+  (`taarruz2.patch`, ilk patch'in üstüne).
+- 2026-12-21: Madde 22 altıncı tur (oyunda): zorluklar aynı sezonda açılıyor, Tehlikeli/Korkusuz'da takım ekranı
+  geliyor, "Mücadele Tamamlandı" toplam süre ve "Yeni Rekor"la geliyor. Sorunlar: yalnız 1. takımla dövülüyor,
+  bitişte savaş alanı satırları "BossName/XXs", çıkış diyaloğunda 0 sn. Kullanıcının hedefi (resmî sunucudaki
+  gibi), yapılanlar, sorunlar ve plan madde 22'ye yazıldı. Kullanıcının isteğiyle yalnız `CLAUDE.md` ve
+  `TESTLER.md` yüklendi; kod (taarruz1-5.patch) PC'de. Commit: `docs`.

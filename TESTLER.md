@@ -25,8 +25,9 @@ Eski Windows PowerShell 5.1'de aynı satır `cmd /c "... 2>&1" | Tee-Object -Fil
 yazılır; log UTF-16 olur.
 
 - Önce 7.3 protokol düzeltmeleri uygulanmış olmalı (`CLAUDE.md` madde 19-20). Depo kökünden
-  `.\proto73.ps1` (5.1'de `powershell -ExecutionPolicy Bypass -File .\proto73.ps1`): sonunda `6 files changed, 53 insertions(+),
-  21 deletions(-)` ve yeşil "tamam" yazmalı. `git submodule update`'ten sonra ya da
+  `.\proto73.ps1` (5.1'de `powershell -ExecutionPolicy Bypass -File .\proto73.ps1`): sonunda yeşil "tamam" ve şu satır yazmalı: GitHub'daki
+  betikle `6 files changed, 53 insertions(+), 21 deletions(-)`; PC'deki patch'li betikle (madde 22, taarruz5)
+  `9 files changed, 123 insertions(+), 23 deletions(-)`. `git submodule update`'ten sonra ya da
   `git -C crates\open-shen-proto diff --stat` başka bir şey gösteriyorsa yeniden çalıştır (betik her
   seferinde temizleyip baştan uygular).
 - Abyss 12. katı yeni sezonun (126) bosslarıyla açmak için depo kökünden `.\abyss73.ps1` (`CLAUDE.md`
@@ -152,6 +153,46 @@ Her yeni karakter için (`avatar add @s "<tam İngilizce ad>"`, `avatar level @s
   Co-op tuşunun yanındaki GM düğmesi çıkmıyor. Geçici çözüm: sohbet konsolu.
 - [ ] Modun 7.3 sürümü (yazarı güncellerse) ya da `NetworkManager.Tick`'in 7.3 imzası bulunup mod
   yeniden derlenince: GM düğmesi çıkıyor, bir komut çalışıyor
+
+### A7. Kasvetli Taarruz (madde 22; hedef: resmî sunucudaki gibi)
+
+**Kod GitHub'da değil:** bu testlerin dayandığı değişiklikler kullanıcının PC'sinde patch olarak duruyor
+(`taarruz.patch` … `taarruz5.patch`, sırayla, taban `a40de13a7`). Kurulum: patch'ler, sonra sunucu kapalıyken
+`.\taarruz73.ps1` (yeşil "tamam") ve `pwsh -File .\proto73.ps1` (`9 files changed, 123 insertions(+),
+23 deletions(-)`), sonra `sunucu73.bat`. Sayfa "Görev'e git" derse önce `quest finish @s 7167002` ve
+`quest finish @s 7167003`. Zindandan geçici çıkış: çıkış düğmesi -> "Çık" (eskiden relog ya da
+`tp @s 977 261 -196 3`).
+
+Geçenler (2026-12-21):
+
+- [x] Sayfa açılıyor: sezon "Dev Dalgaların Arasında Kapışma", üç savaş alanı, zorluk listesi
+- [x] "Başla" ile zindana giriliyor, bosslar sayfadaki sırayla doğuyor: 1. Dalgabüken, 2. Yengeç, 3. Moongecko
+  (logda `has 3 battlefields`, her biri için `ley line boss ... spawned`)
+- [x] Dövüş bağlamı gidiyor (`LeyLineChallengeContextNotify cmd_id=3815`, battlefield 1-2-3)
+- [x] Çıkış düğmesi "Mücadele rekorları kaydedilecek" diyaloğunu açıyor, "Çık" zindandan çıkarıyor
+  (`PlayerQuitDungeonReq`)
+- [x] Üçüncü boss ölünce "Mücadele Tamamlandı": toplam süre ve "Yeni Rekor" (Tehlikeli, 77 sn)
+- [x] Zor bitince Tehlikeli, Tehlikeli bitince Korkusuz aynı sezonda açılıyor
+- [x] Tehlikeli ve üstünde "Başla" takım ekranını açıyor (üç savaş alanı, her birine takım)
+
+Açık sorunlar (ayrıntı ve plan `CLAUDE.md` madde 22):
+
+- [ ] Tehlikeli+ kurulan üç takımın her biri kendi savaş alanında sahada
+  - FAIL 2026-12-21: yalnız 1. takım geliyor, bütün bosslar 1. takımla, takım değiştirilemiyor
+- [ ] Bitiş ekranında savaş alanı satırları boss adı ve süresiyle
+  - FAIL 2026-12-21: satırlar "BossName / XXs" (şablon), toplam süre doğru
+- [ ] Çıkış diyaloğunda "Toplam Geçen Süre" o ana kadarki süre
+  - FAIL 2026-12-21: 0 sn
+- [ ] Normal–Zor resmî akış: zindana tek ana karakterle giriş, ortadaki "Savaş Hazırlığı" gadget'ı, takım
+  ekranı, boss seçimi ("Savaş Alanını Değiştir"), boss başına bitiş ve hazırlığa dönüş
+  - FAIL 2026-12-21: takım ekranı yok, açık dünya takımıyla girilip üç boss arka arkaya dövülüyor
+- [ ] Boss başına bitiş ekranı ("Savaş Tamamlandı", o bossun süresi, diğerleri "Kayıt Yok") ve "Tüm savaşları
+  tamamla 0/3" göstergesi
+- [ ] Süre sınırı ve süre bitince kayıp; Tehlikeli+ bir karakter iki takımda olamıyor
+- [ ] Takım ölünce başarısız bitiş; yeniden başlatınca yalnız 1. savaş alanının bossu doğuyor
+- [ ] Relog sonrası sayfada zorluk kayıtları ve süreleri duruyor
+- [ ] Zor+ artifact ödülü (salgın dönemindeyse; öncelikli değil)
+- [ ] 2026-12-23 10:00'dan sonra sezon 5269014: sayfa açık (bossları 5269013'ünkü, veri yok)
 
 ## B. Açık kalan eski testler (7.2'den; artık 7.3'te de yapılabilir)
 
