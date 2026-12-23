@@ -25,9 +25,8 @@ Eski Windows PowerShell 5.1'de aynı satır `cmd /c "... 2>&1" | Tee-Object -Fil
 yazılır; log UTF-16 olur.
 
 - Önce 7.3 protokol düzeltmeleri uygulanmış olmalı (`CLAUDE.md` madde 19-20). Depo kökünden
-  `.\proto73.ps1` (5.1'de `powershell -ExecutionPolicy Bypass -File .\proto73.ps1`): sonunda yeşil "tamam" ve şu satır yazmalı: GitHub'daki
-  betikle `6 files changed, 53 insertions(+), 21 deletions(-)`; PC'deki patch'li betikle (madde 22, taarruz5)
-  `9 files changed, 123 insertions(+), 23 deletions(-)`. `git submodule update`'ten sonra ya da
+  `.\proto73.ps1` (5.1'de `powershell -ExecutionPolicy Bypass -File .\proto73.ps1`): sonunda yeşil "tamam" yazmalı, kırmızı
+  `ATLANDI` olmamalı (`9 files changed`). `git submodule update`'ten sonra ya da
   `git -C crates\open-shen-proto diff --stat` başka bir şey gösteriyorsa yeniden çalıştır (betik her
   seferinde temizleyip baştan uygular).
 - Abyss 12. katı yeni sezonun (126) bosslarıyla açmak için depo kökünden `.\abyss73.ps1` (`CLAUDE.md`
@@ -156,43 +155,40 @@ Her yeni karakter için (`avatar add @s "<tam İngilizce ad>"`, `avatar level @s
 
 ### A7. Kasvetli Taarruz (madde 22; hedef: resmî sunucudaki gibi)
 
-**Kod GitHub'da değil:** bu testlerin dayandığı değişiklikler kullanıcının PC'sinde patch olarak duruyor
-(`taarruz.patch` … `taarruz5.patch`, sırayla, taban `a40de13a7`). Kurulum: patch'ler, sonra sunucu kapalıyken
-`.\taarruz73.ps1` (yeşil "tamam") ve `pwsh -File .\proto73.ps1` (`9 files changed, 123 insertions(+),
-23 deletions(-)`), sonra `sunucu73.bat`. Sayfa "Görev'e git" derse önce `quest finish @s 7167002` ve
-`quest finish @s 7167003`. Zindandan geçici çıkış: çıkış düğmesi -> "Çık" (eskiden relog ya da
-`tp @s 977 261 -196 3`).
+Kod GitHub'da (2026-12-23). Kurulum, sunucu kapalıyken: `.\taarruz73.ps1`, `.\taarruz-boss73.ps1`, `.\proto73.ps1`
+(üçü de yeşil "tamam"), sonra `.\sunucu73.bat`. Eski bosslara dönüş `.\taarruz-boss73.ps1 -Geri`. Sayfa "Görev'e git"
+derse önce `quest finish @s 7167002` ve `quest finish @s 7167003`.
 
-Geçenler (2026-12-21):
+Geçenler:
 
-- [x] Sayfa açılıyor: sezon "Dev Dalgaların Arasında Kapışma", üç savaş alanı, zorluk listesi
-- [x] "Başla" ile zindana giriliyor, bosslar sayfadaki sırayla doğuyor: 1. Dalgabüken, 2. Yengeç, 3. Moongecko
-  (logda `has 3 battlefields`, her biri için `ley line boss ... spawned`)
-- [x] Dövüş bağlamı gidiyor (`LeyLineChallengeContextNotify cmd_id=3815`, battlefield 1-2-3)
-- [x] Çıkış düğmesi "Mücadele rekorları kaydedilecek" diyaloğunu açıyor, "Çık" zindandan çıkarıyor
-  (`PlayerQuitDungeonReq`)
-- [x] Üçüncü boss ölünce "Mücadele Tamamlandı": toplam süre ve "Yeni Rekor" (Tehlikeli, 77 sn)
-- [x] Zor bitince Tehlikeli, Tehlikeli bitince Korkusuz aynı sezonda açılıyor
-- [x] Tehlikeli ve üstünde "Başla" takım ekranını açıyor (üç savaş alanı, her birine takım)
+- [x] Sayfa açılıyor: sezon, üç savaş alanı, zorluk listesi (2026-12-21)
+- [x] Zor bitince Tehlikeli, Tehlikeli bitince Korkusuz aynı sezonda açılıyor (2026-12-21); Facia da oynanıyor
+  (2026-12-23)
+- [x] Tehlikeli ve üstünde takım ekranı; kurulan her takım kendi savaş alanında sahada (2026-12-22)
+- [x] Mor anahtar ve worktop; başlatınca boss doğuyor, her boss arasında hazırlığa dönülüyor (2026-12-23)
+- [x] Üstte 10:00'dan geri sayım (2026-12-23)
+- [x] Savaşta yeniden dene ve "Mücadeleyi Bırak"; açık dünyaya çıkınca menü ve çıkış düğmesi normal (2026-12-23)
+- [x] Çıkış diyaloğu ve bitiş ekranı boss adları ve süreleriyle doğru (2026-12-23)
+- [x] Sezon 5269014'ün bossları (Kimerik Kabukören, Muhafız Kılıcı, Buzul Kurdu) doğuyor ve savaşıyor (2026-12-23)
 
-Açık sorunlar (ayrıntı ve plan `CLAUDE.md` madde 22):
+Açık sorunlar (ayrıntı `CLAUDE.md` madde 22; upstream'in 7.3 protokolü beklenecek):
 
-- [ ] Tehlikeli+ kurulan üç takımın her biri kendi savaş alanında sahada
-  - FAIL 2026-12-21: yalnız 1. takım geliyor, bütün bosslar 1. takımla, takım değiştirilemiyor
-- [ ] Bitiş ekranında savaş alanı satırları boss adı ve süresiyle
-  - FAIL 2026-12-21: satırlar "BossName / XXs" (şablon), toplam süre doğru
-- [ ] Çıkış diyaloğunda "Toplam Geçen Süre" o ana kadarki süre
-  - FAIL 2026-12-21: 0 sn
-- [ ] Normal–Zor resmî akış: zindana tek ana karakterle giriş, ortadaki "Savaş Hazırlığı" gadget'ı, takım
-  ekranı, boss seçimi ("Savaş Alanını Değiştir"), boss başına bitiş ve hazırlığa dönüş
-  - FAIL 2026-12-21: takım ekranı yok, açık dünya takımıyla girilip üç boss arka arkaya dövülüyor
-- [ ] Boss başına bitiş ekranı ("Savaş Tamamlandı", o bossun süresi, diğerleri "Kayıt Yok") ve "Tüm savaşları
-  tamamla 0/3" göstergesi
-- [ ] Süre sınırı ve süre bitince kayıp; Tehlikeli+ bir karakter iki takımda olamıyor
-- [ ] Takım ölünce başarısız bitiş; yeniden başlatınca yalnız 1. savaş alanının bossu doğuyor
+- [ ] Anahtarın sayfasında takım kutuları dolu
+  - FAIL 2026-12-23: 16 ve 17. patch'lerde boş. Yüklenen sürüm (yalnız C ve D cevabı) denenmedi
+- [ ] "Başla"dan sonra sayfa kendiliğinden kapanıyor
+  - FAIL 2026-12-23: 17. patch'te açık kaldı (16'da kapanıyordu). Yüklenen sürüm denenmedi
+- [ ] Üstte boss adı ve can çubuğu
+  - FAIL 2026-12-23: can yalnız canavarın başının üstünde
+- [ ] Solda "Savaşı X/600sn içinde tamamla / Rekor" paneli
+  - FAIL 2026-12-23: panel yok
+- [ ] Normal–Zor'da zindanda takım dizme ve boss seçme ("Savaş Alanını Değiştir")
+
+Henüz denenmeyenler:
+
+- [ ] On dakika bitince dövüş kaybediliyor; takım ölünce başarısız bitiş
 - [ ] Relog sonrası sayfada zorluk kayıtları ve süreleri duruyor
-- [ ] Zor+ artifact ödülü (salgın dönemindeyse; öncelikli değil)
-- [ ] 2026-12-23 10:00'dan sonra sezon 5269014: sayfa açık (bossları 5269013'ünkü, veri yok)
+- [ ] Zor+ artifact ödülü (öncelikli değil)
+- [ ] Yeni bossların 1-5. zorluklardaki canı makul (1-3'te ve 4'te kurt için tahmin)
 
 ## B. Açık kalan eski testler (7.2'den; artık 7.3'te de yapılabilir)
 
