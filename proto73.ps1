@@ -112,6 +112,155 @@ try {
   Alan 'cmd_tower.proto' $yildiz[0] 'star_cond_index'
   Alan 'cmd_tower.proto' $yildiz[1] 'cond_value'
 
+  # 8. Kasvetli Taarruz'un dövüş bağlamı (2026-12-21, madde 22): 7.2'nin 21710 `KKMDHKONBFL`'si 7.3'te
+  #    cmd 3815 `IAOHNGCOBBP`; zindandaki çıkış düğmesi bunu bekliyor. Base'de hiç yoktu: base'e
+  #    `LeyLineChallengeContextNotify` (base komutu 2356), aşama enum'u `LeyLineChallengeStage` ve oyuncu
+  #    özeti `LeyLineChallengePlayer` (7.3'te `JGFHFKKFLOP`) eklenir, schema.lock'a satırları yazılır ve
+  #    v73'te aynı adlarla tanımlanır. all.proto'ya dokunulmaz (derleme v73\proto'yu okur).
+  $base = "$kok\base\proto\cmd_activity.proto"
+  $kilit = "$kok\base\proto\schema.lock"
+  $v73act = "$kok\v73\proto\cmd_activity.proto"
+  $asama = (@('enum LeyLineChallengeStage {', '  LEY_LINE_CHALLENGE_STAGE_NONE = 0;',
+      '  LEY_LINE_CHALLENGE_STAGE_PREPARE = 1;', '  LEY_LINE_CHALLENGE_STAGE_BATTLE = 2;', '}') -join $n)
+  $populer = (@('message LeyLineChallengePopularAvatarNotify {', '  option (open_shen.command) = 1892;',
+      '  repeated uint32 popular_avatar_list = 1;', '}', '') -join $n)
+  $baglamBase = (@('', $asama, '', 'message LeyLineChallengePlayer {', '  uint32 uid = 1;',
+      '  string nickname = 2;', '}', '', 'message LeyLineChallengeContextNotify {',
+      '  option (open_shen.command) = 2356;', '  string transaction = 1;', '  fixed64 stage_begin_time = 2;',
+      '  LeyLineChallengeStage stage = 3;', '  uint32 difficulty = 4;', '  uint32 owner_uid = 5;',
+      '  uint32 cur_round = 6;', '  repeated LeyLineChallengePlayer player_list = 7;',
+      '  repeated uint32 popular_avatar_list = 8;', '  repeated LeyLineChallengeTeamRecord team_record_list = 9;',
+      '  SceneGalleryInfo gallery_info = 10;',
+      '}', '') -join $n)
+  Degistir $base $populer ($populer + $baglamBase)
+
+  Degistir $kilit "command 2355 GCGAutoBattleCardChooseRsp$n" "command 2355 GCGAutoBattleCardChooseRsp${n}command 2356 LeyLineChallengeContextNotify$n"
+  $kilitMesaj = (@('message LeyLineChallengeContextNotify', '  field 1 transaction string implicit',
+      '  field 2 stage_begin_time fixed64 implicit', '  field 3 stage LeyLineChallengeStage implicit',
+      '  field 4 difficulty uint32 implicit', '  field 5 owner_uid uint32 implicit', '  field 6 cur_round uint32 implicit',
+      '  field 7 player_list LeyLineChallengePlayer repeated', '  field 8 popular_avatar_list uint32 repeated',
+      '  field 9 team_record_list LeyLineChallengeTeamRecord repeated',
+      '  field 10 gallery_info SceneGalleryInfo implicit', '') -join $n)
+  Degistir $kilit "message LeyLineChallengeDetailInfo$n" ($kilitMesaj + "message LeyLineChallengeDetailInfo$n")
+  $kilitOyuncu = (@('message LeyLineChallengePlayer', '  field 1 uid uint32 implicit', '  field 2 nickname string implicit', '') -join $n)
+  Degistir $kilit "message LeyLineChallengePopularAvatarNotify$n" ($kilitOyuncu + "message LeyLineChallengePopularAvatarNotify$n")
+  $kilitAsama = (@('enum LeyLineChallengeStage', '  value 0 LEY_LINE_CHALLENGE_STAGE_NONE',
+      '  value 1 LEY_LINE_CHALLENGE_STAGE_PREPARE', '  value 2 LEY_LINE_CHALLENGE_STAGE_BATTLE', '') -join $n)
+  Degistir $kilit "enum LifeByOwner$n" ($kilitAsama + "enum LifeByOwner$n")
+
+  Degistir $v73act 'message JGFHFKKFLOP {' 'message LeyLineChallengePlayer {'
+  Degistir $v73act 'repeated JGFHFKKFLOP player_info_list' 'repeated LeyLineChallengePlayer player_info_list'
+  $baglam73 = (@($asama, '', '// CmdId: 3815', 'message LeyLineChallengeContextNotify {',
+      '  repeated LeyLineChallengeTeamRecord team_record_list = 9;', '  repeated uint32 BHHDAKPICKE = 15;',
+      '  repeated LeyLineChallengePlayer player_list = 2;', '  repeated uint32 popular_avatar_list = 14;',
+      '  SceneGalleryInfo gallery_info = 5;', '  string transaction = 13;', '  fixed64 stage_begin_time = 4;',
+      '  LeyLineChallengeStage stage = 10;', '  bool LDGBKOJKODD = 6;', '  uint32 owner_uid = 7;',
+      '  uint32 cur_round = 3;', '  uint32 difficulty = 1;', '}', '', '') -join $n)
+  $odul = "// CmdId: 28080${n}message LeyLineChallengeSettleNotify {"
+  Degistir $v73act $odul ($baglam73 + $odul)
+
+  # 9. Kasvetli Taarruz bitişi (2026-12-21, madde 22): 7.3 istemcisi "Savaş Tamamlandı" ekranındaki savaş
+  #    alanı sürelerini ve toplamı `team_record_list`'ten (7.3'te 13) okuyor; base'de alan yoktu (yalnız
+  #    tek `team_record`). `team_record_list` ve `cur_round` (7.3'te 12) base'e eklenir.
+  Degistir $base "  LeyLineChallengeTeamRecord team_record = 4;$n}" "  LeyLineChallengeTeamRecord team_record = 4;${n}  repeated LeyLineChallengeTeamRecord team_record_list = 5;${n}  uint32 cur_round = 6;$n}"
+  Degistir $kilit "  field 4 team_record LeyLineChallengeTeamRecord implicit$n" "  field 4 team_record LeyLineChallengeTeamRecord implicit${n}  field 5 team_record_list LeyLineChallengeTeamRecord repeated${n}  field 6 cur_round uint32 implicit$n"
+
+  # 10. Kasvetli Taarruz bitişindeki savaş alanı satırları (2026-12-22, madde 22): 7.3 istemcisi satırı (boss adı,
+  #     resmi, süresi) `LeyLineChallengeTeamRecord`'un adsız `GFBPKGPBNGO` (4) alanından tanıyor; o boşken
+  #     "BossName / XXs" gösteriyor. Boss'un `levelConfigId`'si denendi, olmadı. Aynı anahtar RoleCombatActResult'ta
+  #     ve detaydaki zorluk kaydında da karakter listesinin yanında duruyor: savaş alanının sırası (1-3) varsayıldı.
+  #     Base'e `round` (3) eklenir, v73'te alan 4 bu adı alır.
+  Degistir $base "message LeyLineChallengeTeamRecord {${n}  bool is_finished = 1;${n}  uint32 cost_time = 2;$n}" "message LeyLineChallengeTeamRecord {${n}  bool is_finished = 1;${n}  uint32 cost_time = 2;${n}  uint32 round = 3;$n}"
+  Degistir $kilit "message LeyLineChallengeTeamRecord${n}  field 1 is_finished bool implicit${n}  field 2 cost_time uint32 implicit$n" "message LeyLineChallengeTeamRecord${n}  field 1 is_finished bool implicit${n}  field 2 cost_time uint32 implicit${n}  field 3 round uint32 implicit$n"
+  Degistir $v73act 'uint32 GFBPKGPBNGO = 4;' 'uint32 round = 4;'
+
+  # 11. Sunucunun oluşturduğu ability gadget'ları (2026-12-21, madde 22): `CreateGadget` + `byServer` eylemi
+  #     istemciden konum ve dönüşle gelir; 7.3'te payload eşlenmemişti, sunucu "payload yok" deyip gadget'ı
+  #     hiç oluşturmuyordu. Belirti: Emperor of Fire and Iron'ın kalkan çekirdeği (42615042) ve yavruların
+  #     çarpışma gadget'ı (42615043) yok, yavrular boss'a dönüp hiç ölmüyor. Logdaki raw: alan 12 ve 14 Vector.
+  Mesaj 'EAEMEOLGIMJ' 'AbilityActionCreateGadget' @('Vector pos = 12', 'Vector rot = 14', 'uint32 room_id = 7')
+
+  # 12. Kasvetli Taarruz'un dövüş içi sayfaları (2026-12-22, madde 22). Mor anahtarın sayfası takımları bağlamın
+  #     oyuncu listesinden (`HGFKMMCMOBA`, 12) ve savaş alanı kayıtlarındaki takımdan (`ADNLBOJPIMI`, 12) okuyor.
+  #     Çıkış penceresi alanı olmayan 27135'i gönderiyor (7.2'nin 158'i, "Mücadeleyi Bırak"; oyunda görüldü).
+  #     Popüler karakter listesini taşıyan istekler: 4806, 6596, 29302 (7.2'nin 1404, 6042, 9475'i; hangisinin
+  #     hangisi olduğu dökümden çıkmıyor), 24444 (bir savaş alanının takımı) ve 24017 (takımların sırası).
+  #     Cevap olabilecek dört komut (1923, 25459, 20958, 27833: popüler liste + hata kodu) A-D adıyla eklendi;
+  #     hangisinin hangi isteğe ait olduğu bilinmiyor (oyunda: yalnız A+B sayfayı kapatmıyor, dördü birden kapatıyor). Kayıttaki takımın adı `round_team_list`: `team_info_list` adıyla 7.2
+  #     katmanının kendi alanıyla çakışıyor ve 7.2 derlenmiyor (testler o katmanı derlemiyor).
+  Degistir $base "import `"cmd_multistage_play.proto`";$n" "import `"cmd_multistage_play.proto`";${n}import `"cmd_social.proto`";$n"
+  Degistir $base "  SceneGalleryInfo gallery_info = 10;$n}" "  SceneGalleryInfo gallery_info = 10;${n}  repeated LeyLineChallengePlayerState player_state_list = 11;$n}"
+  Degistir $base "  uint32 cost_time = 2;${n}  uint32 round = 3;$n}" "  uint32 cost_time = 2;${n}  uint32 round = 3;${n}  repeated LeyLineChallengeTeamInfo round_team_list = 4;$n}"
+  $sayfaBase = (@('message LeyLineChallengeTeamInfo {', '  uint32 uid = 1;', '  repeated SocialShowAvatarInfo avatar_info_list = 2;', '}', '',
+      'message LeyLineChallengePlayerAvatar {', '  uint64 guid = 1;', '  uint32 avatar_id = 2;', '  uint32 costume_id = 3;', '}', '',
+      'message LeyLineChallengePlayerTeam {', '  repeated LeyLineChallengePlayerAvatar avatar_info_list = 1;', '}', '',
+      'message LeyLineChallengePlayerState {', '  uint32 uid = 1;', '  repeated LeyLineChallengePlayerTeam team_info_list = 2;', '}', '',
+      'message LeyLineChallengeGiveUpReq {', '  option (open_shen.command) = 2357;', '}', '',
+      'message LeyLineChallengeStageReqA {', '  option (open_shen.command) = 2358;', '  repeated uint32 popular_avatar_list = 1;', '}', '',
+      'message LeyLineChallengeStageReqB {', '  option (open_shen.command) = 2359;', '  repeated uint32 popular_avatar_list = 1;', '}', '',
+      'message LeyLineChallengeStageReqC {', '  option (open_shen.command) = 2360;', '  repeated uint32 popular_avatar_list = 1;', '}', '',
+      'message LeyLineChallengeRoundTeamReq {', '  option (open_shen.command) = 2361;', '  repeated uint32 popular_avatar_list = 1;',
+      '  LeyLineChallengeTeam team = 2;', '  uint32 round = 3;', '}', '',
+      'message LeyLineChallengeTeamOrderReq {', '  option (open_shen.command) = 2362;', '  repeated uint32 popular_avatar_list = 1;',
+      '  repeated LeyLineChallengeTeam team_list = 2;', '}', '',
+      'message LeyLineChallengeStageRspA {', '  option (open_shen.command) = 2363;', '  int32 retcode = 1;', '}', '',
+      'message LeyLineChallengeStageRspB {', '  option (open_shen.command) = 2364;', '  int32 retcode = 1;', '}', '',
+      'message LeyLineChallengeStageRspC {', '  option (open_shen.command) = 2365;', '  int32 retcode = 1;', '}', '',
+      'message LeyLineChallengeStageRspD {', '  option (open_shen.command) = 2366;', '  int32 retcode = 1;', '}', '', '') -join $n)
+  Degistir $base "message LeyLineChallengePlayer {$n" ($sayfaBase + "message LeyLineChallengePlayer {$n")
+
+  Degistir $kilit "command 2356 LeyLineChallengeContextNotify$n" (@('command 2356 LeyLineChallengeContextNotify',
+      'command 2357 LeyLineChallengeGiveUpReq', 'command 2358 LeyLineChallengeStageReqA', 'command 2359 LeyLineChallengeStageReqB',
+      'command 2360 LeyLineChallengeStageReqC', 'command 2361 LeyLineChallengeRoundTeamReq',
+      'command 2362 LeyLineChallengeTeamOrderReq', 'command 2363 LeyLineChallengeStageRspA',
+      'command 2364 LeyLineChallengeStageRspB', 'command 2365 LeyLineChallengeStageRspC',
+      'command 2366 LeyLineChallengeStageRspD', '') -join $n)
+  Degistir $kilit "  field 10 gallery_info SceneGalleryInfo implicit$n" "  field 10 gallery_info SceneGalleryInfo implicit${n}  field 11 player_state_list LeyLineChallengePlayerState repeated$n"
+  Degistir $kilit "  field 2 cost_time uint32 implicit${n}  field 3 round uint32 implicit$n" "  field 2 cost_time uint32 implicit${n}  field 3 round uint32 implicit${n}  field 4 round_team_list LeyLineChallengeTeamInfo repeated$n"
+  $kilitOnce = {
+    param([string]$oncesi, [string[]]$satirlar)
+    Degistir $kilit "message $oncesi$n" ((($satirlar + "message $oncesi") -join $n) + $n)
+  }
+  & $kilitOnce 'LeyLineChallengePlayer' @('message LeyLineChallengeGiveUpReq')
+  & $kilitOnce 'LeyLineChallengePopularAvatarNotify' @('message LeyLineChallengePlayerAvatar', '  field 1 guid uint64 implicit',
+      '  field 2 avatar_id uint32 implicit', '  field 3 costume_id uint32 implicit', 'message LeyLineChallengePlayerState',
+      '  field 1 uid uint32 implicit', '  field 2 team_info_list LeyLineChallengePlayerTeam repeated',
+      'message LeyLineChallengePlayerTeam', '  field 1 avatar_info_list LeyLineChallengePlayerAvatar repeated')
+  & $kilitOnce 'LeyLineChallengeSetReliquaryReq' @('message LeyLineChallengeRoundTeamReq', '  field 1 popular_avatar_list uint32 repeated',
+      '  field 2 team LeyLineChallengeTeam implicit', '  field 3 round uint32 implicit')
+  & $kilitOnce 'LeyLineChallengeTakeReliquaryRewardReq' @('message LeyLineChallengeStageReqA', '  field 1 popular_avatar_list uint32 repeated',
+      'message LeyLineChallengeStageReqB', '  field 1 popular_avatar_list uint32 repeated',
+      'message LeyLineChallengeStageReqC', '  field 1 popular_avatar_list uint32 repeated',
+      'message LeyLineChallengeStageRspA', '  field 1 retcode int32 implicit',
+      'message LeyLineChallengeStageRspB', '  field 1 retcode int32 implicit',
+      'message LeyLineChallengeStageRspC', '  field 1 retcode int32 implicit',
+      'message LeyLineChallengeStageRspD', '  field 1 retcode int32 implicit')
+  & $kilitOnce 'LeyLineChallengeTeamRecord' @('message LeyLineChallengeTeamInfo', '  field 1 uid uint32 implicit',
+      '  field 2 avatar_info_list SocialShowAvatarInfo repeated', 'message LeyLineChallengeTeamOrderReq',
+      '  field 1 popular_avatar_list uint32 repeated', '  field 2 team_list LeyLineChallengeTeam repeated')
+
+  Degistir $v73act 'message ADNLBOJPIMI {' 'message LeyLineChallengeTeamInfo {'
+  Degistir $v73act 'repeated ADNLBOJPIMI team_info_list = 12;' 'repeated LeyLineChallengeTeamInfo round_team_list = 12;'
+  Degistir $v73act "  repeated uint32 BHHDAKPICKE = 15;$n" "  repeated LeyLineChallengePlayerState player_state_list = 12;${n}  repeated uint32 BHHDAKPICKE = 15;$n"
+  $sayfa73 = (@('message LeyLineChallengePlayerAvatar {', '  uint64 guid = 1;', '  uint32 avatar_id = 2;', '  uint32 costume_id = 4;', '}', '',
+      'message LeyLineChallengePlayerTeam {', '  repeated LeyLineChallengePlayerAvatar avatar_info_list = 1;', '}', '',
+      'message LeyLineChallengePlayerState {', '  repeated LeyLineChallengePlayerTeam team_info_list = 2;', '  uint32 uid = 1;', '}', '',
+      '// CmdId: 27135', 'message LeyLineChallengeGiveUpReq {', '}', '',
+      '// CmdId: 4806', 'message LeyLineChallengeStageReqA {', '  repeated uint32 popular_avatar_list = 3;', '  bool KKKPLECMDAA = 13;', '}', '',
+      '// CmdId: 6596', 'message LeyLineChallengeStageReqB {', '  repeated uint32 popular_avatar_list = 2;', '  bool KKKPLECMDAA = 14;', '}', '',
+      '// CmdId: 29302', 'message LeyLineChallengeStageReqC {', '  repeated uint32 popular_avatar_list = 7;', '  bool KKKPLECMDAA = 1;', '}', '',
+      '// CmdId: 24444', 'message LeyLineChallengeRoundTeamReq {', '  repeated uint32 popular_avatar_list = 8;',
+      '  LeyLineChallengeTeam team = 11;', '  uint32 round = 1;', '  bool KKKPLECMDAA = 3;', '}', '',
+      '// CmdId: 24017', 'message LeyLineChallengeTeamOrderReq {', '  repeated uint32 popular_avatar_list = 3;',
+      '  repeated uint32 GIKDKFOKDOI = 1;', '  repeated LeyLineChallengeTeam team_list = 15;', '  bool KKKPLECMDAA = 14;', '}', '',
+      '// CmdId: 1923', 'message LeyLineChallengeStageRspA {', '  repeated uint32 AJCJNHEEEHM = 2;', '  int32 retcode = 13;', '}', '',
+      '// CmdId: 25459', 'message LeyLineChallengeStageRspB {', '  repeated uint32 AJCJNHEEEHM = 4;', '  int32 retcode = 3;', '}', '',
+      '// CmdId: 20958', 'message LeyLineChallengeStageRspC {', '  repeated uint32 AJCJNHEEEHM = 7;',
+      '  repeated uint32 GIKDKFOKDOI = 2;', '  int32 retcode = 3;', '}', '',
+      '// CmdId: 27833', 'message LeyLineChallengeStageRspD {', '  repeated uint32 AJCJNHEEEHM = 7;',
+      '  repeated uint32 GIKDKFOKDOI = 6;', '  int32 retcode = 1;', '}', '', '') -join $n)
+  Degistir $v73act "// CmdId: 3815${n}message LeyLineChallengeContextNotify {" ($sayfa73 + "// CmdId: 3815${n}message LeyLineChallengeContextNotify {")
+
   git diff --stat
   if ($script:hata -gt 0) {
     Write-Host "$($script:hata) degisiklik uygulanamadi; derleme yapma, ciktiyi Claude'a gonder." -ForegroundColor Red
