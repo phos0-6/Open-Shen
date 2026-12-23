@@ -1185,13 +1185,18 @@ candidate 1), `patched: 13 hooks`, `keys: Fetched`, `server key swapped`, `SignC
 **Giriş çalıştı** (upstream'in henüz oyunda denemediği V1): oturum `version=V73 uid=100000000`,
 dünya yüklendi, hareket, ping, RTT.
 
-**GM modu çalışmıyor:** `mods/open-shen-gm.dll` (open-shen-tools'un overlay'i, `config.toml`
-`chainload = ["mods/open-shen-gm.dll"]`). `open-shen-gm.log`: overlay yükleniyor ve çiziyor ama
-`game hooks failed, the GM button and transport are off: no match for NetworkManager.Tick`; 7.3'te
-imza değişmiş, co-op tuşunun yanındaki GM düğmesi yok. Kaynağına erişimimiz yok; yazarın 7.3
-güncellemesi ya da imzanın 7.3 exe'sinde bulunması gerekir (açık). **Geçici çözüm çalışıyor:**
-`[game.console] chat = true`, arkadaş listesinde "Server"a sohbetten komut (sunucu penceresine
-`stdin` ile de yazılabilir; orada `@s` yok, uid ya da `target`).
+**GM modu (ÇALIŞIYOR, 2026-12-23):** `mods/open-shen-gm.dll` (open-shen-tools'un overlay'i, `config.toml`
+`chainload = ["mods/open-shen-gm.dll"]`). 2026-12-18'de kurulu olan panel 0.1.2'ydi (sha256 `204B018C...`) ve
+7.3'te `game hooks failed, the GM button and transport are off: no match for NetworkManager.Tick` veriyordu;
+0.1.0-0.1.2 7.3'te yüklenmiyor. 0.1.3 (2026-12-15) Global 7.2 ve 7.3'te çalışıyor; kullanıcı kurdu ve oyunda
+çalıştığını söyledi (hangi komutların denendiği yazılmadı).
+- Sürüm listesi ve sha256'lar `https://autopatch.openshen.net/manifest/gm`, dosya
+  `https://autopatch.openshen.net/gm/<sürüm>`. İnen dosyanın hash'i listeyle karşılaştırılır, sonra oyun kapalıyken
+  `C:\Users\Boem\Desktop\7.3\mods\open-shen-gm.dll` olarak konur; `config.toml` değişmez. Hangi panelin hangi
+  istemcide yüklendiği herkese açık `Open-Shen/ys-compass` deposunda, `crates/compass-core/src/openshen/gm.rs`
+  (`LEGACY`, `fits`). Oyun güncellenip panel yine kaybolursa ilk iş burada yeni sürüm aramak.
+- **Sohbet konsolu da çalışıyor:** `[game.console] chat = true`, arkadaş listesinde "Server"a sohbetten komut
+  (sunucu penceresine `stdin` ile de yazılabilir; orada `@s` yok, uid ya da `target`).
 
 **Yerel protokol düzeltmeleri (submodule `crates/open-shen-proto`, yalnız kullanıcının PC'sinde):**
 Protokol deposu `Open-Shen/protocol` gizli; Claude push edemez ve okuyamaz. Kullanıcı gereken
@@ -1775,7 +1780,7 @@ güncelleyince dönmek istiyor. İlk iş o zaman madde 22'nin "Devam ederken" pa
 **Önceki sıradaki iş (2026-12-19):** 7.3 denemesine devam (madde 19-20): `TESTLER.md`'deki kalan A1, A4-A6
 testleri (A2, A3 geçti; madde 20 ile enerji küresi, Abyss akışı ve harita düzeldi);
 çıkan 7.3 eşleme sorunlarını madde 19'daki yöntemle düzeltmek (yerel protokol düzeltmeleri).
-GM modu için yazarın 7.3 sürümünü beklemek; şimdilik sohbet konsolu.
+GM modu 0.1.3 ile çalışıyor (2026-12-23, madde 19).
 Abyss 12. kat sezon 126'da (madde 21); 11. kat eski sezonda, kullanıcı için önemli değil. 2027-01-16'da
 sezon 127 başlayınca yeni katların Lua'sı yine elle yazılacak.
 
@@ -1970,3 +1975,5 @@ Yeni satırı en alta ekle: `YYYY-MM-DD: ne yapıldı (commit)`.
   bossları (`taarruz-boss73.ps1`). Eksikler: takım kutuları, sayfanın kapanması (son hâli denenmedi), üst can çubuğu,
   sol panel. Kullanıcı "yeterli" dedi ve yükletti; upstream'in 7.3 protokolü gelince devam. Commit'ler: `chore`
   betikler, `feat(world-play)`, `feat(world-scene)`, `feat(feature-activity)`, `feat(game)`, `docs`.
+- 2026-12-23: GM modu 7.3'te çalışıyor: kurulu panel 0.1.2'ydi, 0.1.3 kuruldu (madde 19). Kod değişmedi.
+  Commit: `docs`.

@@ -35,8 +35,8 @@ yazılır; log UTF-16 olur.
 - Paket satırlı log için elle açarken sunucuyu açmadan önce aynı pencerede
   `$env:RUST_LOG = "info,open_shen_gate=debug,open_shen_game=debug"` (yalnız o pencerede geçerli);
   `sunucu73.bat` bunu kendisi yapar.
-- GM komutları: oyunda arkadaş listesindeki "Server"a sohbetten yaz (ör. `give @s mora 10`). GM
-  modu (`open-shen-gm.dll`) 7.3'te çalışmıyor, bkz. A6.
+- GM komutları: GM paneli (co-op tuşunun yanındaki düğme, bkz. A6) ya da arkadaş listesindeki
+  "Server"a sohbetten yaz (ör. `give @s mora 10`).
 - İstemci: 7.3 oyun klasörü `C:\Users\Boem\Desktop\7.3`, oyun exe'den açılır (launcher'dan değil).
 
 **7.2 sunucusu** (eski kurulum, `data/` ve `pack/7.2`):
@@ -147,11 +147,8 @@ Her yeni karakter için (`avatar add @s "<tam İngilizce ad>"`, `avatar level @s
 
 ### A6. GM modu (`mods/open-shen-gm.dll`)
 
-- FAIL 2026-12-18: mod yükleniyor ve çiziyor ama `game hooks failed, the GM button and transport
-  are off: no match for NetworkManager.Tick`. 7.3 istemcisinde fonksiyonun imzası değişmiş.
-  Co-op tuşunun yanındaki GM düğmesi çıkmıyor. Geçici çözüm: sohbet konsolu.
-- [ ] Modun 7.3 sürümü (yazarı güncellerse) ya da `NetworkManager.Tick`'in 7.3 imzası bulunup mod
-  yeniden derlenince: GM düğmesi çıkıyor, bir komut çalışıyor
+- [x] Panel 0.1.3 ile GM modu 7.3'te çalışıyor (2026-12-23). 2026-12-18'deki hata (`no match for
+  NetworkManager.Tick`) eski 0.1.2 panelindendi; güncelleme yolu `CLAUDE.md` madde 19.
 
 ### A7. Kasvetli Taarruz (madde 22; hedef: resmî sunucudaki gibi)
 
