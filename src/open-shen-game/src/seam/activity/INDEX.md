@@ -150,7 +150,21 @@ beside it, each behind the extra features it needs.
   the owner is looked up), `IrodoriMasterGallerySettleNotify` and 062's `master_settled`.
 - `ley_line.rs`: With feature-activity, the Stygian Onslaught team confirm (20391): 14271
   from inside the fight and 14283 from a co-op world, then feature-activity's `start_ley_line`
-  and `seam/dungeon/mod.rs`'s `enter_activity_dungeon` at point 0, answered by 28510; the fight's
+  and `seam/dungeon/mod.rs`'s `enter_activity_dungeon` at point 0, answered by 28510; on each
+  `DungeonStarted` of the fight's scene, feature-activity's `fight_battlefields` one at a time
+  (`FightBosses`): a worktop 5 m ahead of the scene's born point (`PREPARE_GADGET`, option 7) with the
+  mode's key (`PREPARE_KEY`, found by config name), whose
+  `WorktopSelected` fields the battlefield's confirmed team and brings its boss 12 m ahead (the
+  pack's fight groups hold no monsters), spawned as a member of the scene's group under
+  its fight row's config id, with its title and special name, after the `BATTLE` context and the gallery; every fielded avatar is refilled at each start; `retry_battlefield` prepares the fought
+  battlefield again; each boss's `MonsterDied` keeps its battlefield's
+  time (spawn to death on the scene clock) and prepares the next, the last one's settles the
+  dungeon as won, the settle then `fight_won_by_round` with those times and their sum; the first
+  battlefield's team goes in on joining the scene (`team_of_round`: the last team past them, none or
+  an empty one keeping the player's own); the fight context (`LeyLineChallengeContextNotify`, 7.3's
+  3815, stage `BATTLE` while a boss fights, else `PREPARE`, the one owner as player list, the current battlefield as round, its gallery
+  info, each battlefield's team in the player's state and in its record) on `SceneInitFinished`, at each preparation and each battlefield, which the client's exit
+  button waits on; the fight's
   first `ChallengeStarted` on the scene, and a `DungeonSettled` holding `LeyLineFight` for its
   creator only: `fight_won` timed from that start (`clear_time`), else `fight_lost`; the artifact
   claim (22026): feature-activity's `reliquary_claim` and `roll_reliquary_items`, or without a drop
@@ -159,6 +173,20 @@ beside it, each behind the extra features it needs.
   `pay_claim`), answered by 9785; the claim's resin (`claim_rolls` times the statue's) to
   `claim_paid`; the claim ended on every scene leave and on a confirmed fight
   (`end_reliquary_claim`).
+- `ley_line_challenge.rs`: The challenge a battlefield shows (`DungeonChallengeBeginNotify` of row
+  197, the Abyss's, its `ChallengeDataNotify` deadline and `DungeonChallengeFinishNotify`), sent straight to the
+  players: a world-group challenge would finish the dungeon's pass condition with the first boss.
+- `ley_line_page.rs`: The client's requests from inside a fight, a start answered by the two
+  replies that could be its own (`LeyLineChallengeStageRspC` and `D`; with only `A` and `B` the
+  key's page stays open and its team slots empty): `LeyLineChallengeGiveUpReq` (7.3's 27135) ends the
+  battlefield (`leave_battlefield`) and quits the dungeon, the three
+  `LeyLineChallengeStageReq*` start a prepared battlefield, retry a fought one or restart a settled
+  fight, and the round team and team order requests put checked teams on the battlefields
+  (`check_fight_teams`) and start the prepared one.
+- `ley_line_gallery.rs`: With world-play too, each battlefield's gallery, found by scene and type and
+  prepared for 2 s and started for 600 s (`start_timed_for`), whose `GalleryStarted` brings the boss
+  (`begin_fight`) and whose `GallerySettled` by time or by the client loses the
+  fight. The preparation's gallery stays off: its team ability bars skills.
 - `luminance.rs`: With world-play and feature-activity, a `GallerySettled` carrying 051's
   luminance stone settle goes to 062's `final_gallery_settled` for its player (a client quit as
   official `GALLERY_STOP_CLIENT_INTERRUPT`, home when the world's owner is that player).

@@ -175,6 +175,7 @@ fn build(r: &mut Registrar) {
         if r.has(open_shen_world_dungeon::PLUGIN.name) {
             activity::dungeon::register(r);
             activity::ley_line::register(r);
+            activity::ley_line_page::register(r);
             activity::rogue_diary::register(r);
             activity::roguelike::register(r);
             activity::trial_avatar::register(r);
@@ -200,6 +201,7 @@ fn build(r: &mut Registrar) {
         activity::coin_collect::register(r);
         activity::crystal_link::register(r);
         activity::effigy_v2::register(r);
+        activity::ley_line_gallery::register(r);
         activity::electrohercules::register(r);
         activity::fleur_fair::register(r);
         activity::fungus_fighter::register(r);
