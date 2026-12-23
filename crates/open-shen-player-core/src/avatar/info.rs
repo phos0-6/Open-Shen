@@ -108,7 +108,7 @@ pub fn avatar_info(world: &World, avatar: Entity) -> Option<AvatarInfo> {
         core_proud_skill_level: depot.map_or(0, |depot| depot.talents.len() as u32),
         skill_map: depots
             .zip(depot)
-            .map(|(depots, depot)| skill_map(world, avatar, depots.current, depot))
+            .map(|(depots, depot)| skill_map(world, avatar, depots.current, depot, &[]))
             .unwrap_or_default(),
         proud_skill_extra_level_map: super::skill::extra_levels_of(world, avatar)
             .into_iter()
@@ -253,12 +253,13 @@ fn avatar_type(world: &World, avatar: Entity) -> AvatarType {
     }
 }
 
-/// A skill is listed only with a cooldown left or a charge delta.
+/// A skill is listed only with a cooldown left or a charge delta, or when `always` names it.
 fn skill_map(
     world: &World,
     avatar: Entity,
     depot_id: SkillDepotId,
     depot: &DepotState,
+    always: &[SkillId],
 ) -> BTreeMap<u32, AvatarSkillInfo> {
     let tables = world.resource::<GameData>().0.avatar();
     let team = props::team_granted(world, avatar);
@@ -269,6 +270,7 @@ fn skill_map(
         .filter(|(_, delta)| **delta != 0)
         .map(|(skill, _)| *skill)
         .chain(cooling.keys().copied())
+        .chain(always.iter().copied())
         .collect();
 
     let mut map = BTreeMap::new();
@@ -331,10 +333,39 @@ pub fn notify_skill_info(world: &mut World, avatar: Entity) {
 pub fn skill_info_notify(world: &World, avatar: Entity) -> Option<AvatarSkillInfoNotify> {
     let guid = world.get::<ObjectGuid>(avatar)?.0;
     let depots = world.get::<AvatarDepots>(avatar)?;
-    let skill_map = skill_map(world, avatar, depots.current, depots.current_state()?);
+    let skill_map = skill_map(world, avatar, depots.current, depots.current_state()?, &[]);
     if skill_map.is_empty() {
         return None;
     }
+
+    Some(AvatarSkillInfoNotify { guid: guid.0, skill_map, ..Default::default() })
+}
+
+/// Puts every skill off cooldown and tells the avatar's own player.
+pub fn clear_skill_cooldowns(world: &mut World, avatar: Entity) {
+    // An empty map rather than a removal, which the save would not notice.
+    world.entity_mut(avatar).insert(SkillCooldowns::default());
+    notify_every_skill_info(world, avatar);
+}
+
+/// Lists every skill of the depot, so the client also learns which are off cooldown.
+pub fn notify_every_skill_info(world: &mut World, avatar: Entity) {
+    let Some((_, uid)) = owner_of(world, avatar) else {
+        return;
+    };
+    if let Some(notify) = every_skill_info_notify(world, avatar) {
+        send(world, Recipient::Player(uid), notify);
+    }
+}
+
+fn every_skill_info_notify(world: &World, avatar: Entity) -> Option<AvatarSkillInfoNotify> {
+    let guid = world.get::<ObjectGuid>(avatar)?.0;
+    let depots = world.get::<AvatarDepots>(avatar)?;
+    let tables = world.resource::<GameData>().0.avatar();
+    let slots = tables.skill_depots.get(depots.current)?.skill_slots();
+    let skills: Vec<SkillId> = slots.into_iter().map(|(skill, _)| skill).collect();
+    let depot = depots.current_state()?;
+    let skill_map = skill_map(world, avatar, depots.current, depot, &skills);
 
     Some(AvatarSkillInfoNotify { guid: guid.0, skill_map, ..Default::default() })
 }
@@ -672,6 +703,33 @@ mod tests {
         };
 
         assert_eq!(info.skill_map, [(90032, expected)].into());
+    }
+
+    #[test]
+    fn clearing_the_cooldowns_lists_the_cooled_skill_as_ready() {
+        let mut harness = Harness::spawned();
+        let avatar = obtain_other(&mut harness);
+        let player = harness.player;
+        let now = harness.world.get::<PausableClock>(player).unwrap().now_ms();
+        let cooling = SkillCooldown { start_ms: now, full_cd_ms: [6_000].into() };
+        let cooldowns = SkillCooldowns([(SkillId(90032), cooling)].into());
+        harness.world.entity_mut(avatar).insert(cooldowns);
+        harness.world.resource_mut::<Outbox>().take();
+
+        clear_skill_cooldowns(&mut harness.world, avatar);
+
+        let left = harness.world.get::<SkillCooldowns>(avatar);
+        assert_eq!(left, Some(&SkillCooldowns::default()));
+
+        let sent = harness.world.resource_mut::<Outbox>().take();
+        let notifies: Vec<AvatarSkillInfoNotify> = sent
+            .into_iter()
+            .filter_map(|out| out.packet.try_into().ok())
+            .collect();
+        assert_eq!(notifies.len(), 1);
+
+        let ready = AvatarSkillInfo { max_charge_count: 1, ..Default::default() };
+        assert_eq!(notifies[0].skill_map.get(&90032), Some(&ready));
     }
 
     #[test]

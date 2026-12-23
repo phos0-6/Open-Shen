@@ -60,7 +60,8 @@ the avatar save part and the avatar login notifies.
   (`special_passives`: the depot's special opens, such as the Witch's Revelation passives, and the
   Hexenzirkel topic passive; the 7.2 talent page fails on one in both), talents, core proud skill
   level, extra skill levels, the `skill_map` charges of
-  `ModifySkillPoint` merged with the cooldowns of the seam's `SkillCooldowns`, the worn trace effect and weapon skin, the focus flag and anim hash, equip guids, the
+  `ModifySkillPoint` merged with the cooldowns of the seam's `SkillCooldowns`
+  (`clear_skill_cooldowns` empties them, `notify_every_skill_info` lists the ready skills too), the worn trace effect and weapon skin, the focus flag and anim hash, equip guids, the
   `team_resonance_list` of team's `TeamResonances`, then the game's
   `WorldAvatarView` fill of the world-owned fields; its `life_state` read, alive without one),
   `avatar_data_notify` (team fields from
