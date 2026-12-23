@@ -297,10 +297,13 @@ beside them, and folders for activities split across several files.
   `current_schedule`, `level_for`, `validate_teams`, `popular_is_stale`, `dungeon_for` and
   `start_ley_line` (20391's checks, then the lowest boss with a server-only dungeon in
   `Server/LeyLineFight.json`, else the difficulty's dungeon, else the season's first, at the
-  level's revise level, `LeyLineFight` on the scene), `record_clear`, `kept_clears` (per player
+  level's revise level, `LeyLineFight` on the scene), `fight_battlefields` (the level's bosses
+  in the page's order, each row's first first-wave group monster with its level and affixes, a
+  season without rows borrowing the latest earlier one's), `record_clear`, `kept_clears` (per player
   in the `feature-activity/ley-line-clears` save part, so a new season's schedule keeps them),
   `migrate_clears` (the spawn moves a save's older detail clears in), `fight_won` (the best
-  clear, a new one resent in the detail, then 26544) and `fight_lost` (26544 unsuccessful);
+  clear, a new one resent in the detail, then 26544; `fight_won_by_round` adds each battlefield's
+  number (`round`, 1 to 3) and time as the settle's `team_record_list` and their count as `cur_round`) and `fight_lost` (26544 unsuccessful);
   `on_set_reliquary` (7624: the artifact domain pick, any `LeyLineReliquary` row, saved and
   resent, answered on 2624);
   `reliquary_claim` (during the season's outbreak, at the const level, once per won fight from
@@ -312,7 +315,7 @@ beside them, and folders for activities split across several files.
   refresh);
   the activity's watchers: a won fight moves `TRIGGER_LEY_LINE_CHALLENGE_FINISH_DIFFICULTY` (its
   difficulty or a harder one, within the time limit), `claim_paid` the resin one;
-  `unlock_value` (resident info 14, the hardest clear of a past season) and the confirm's
+  `unlock_value` (resident info 14, the hardest clear of any season, this one's included) and the confirm's
   lock below a difficulty's threshold; `SeasonWatch` and `next_season_edge` (a timer at each
   season edge, re-checked on `WallClockShifted`, cancelled on leaving, resending 8055 and the
   detail);

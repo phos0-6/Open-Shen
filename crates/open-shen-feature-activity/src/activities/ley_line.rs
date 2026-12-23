@@ -16,10 +16,12 @@ use open_shen_proto::game::{
 };
 use open_shen_protobuf::Message;
 use open_shen_resources::{
-    LeyLineDropItem, LeyLineLevelRow, LeyLineReliquaryDropRow, LeyLineScheduleRow, LeyLineTables,
-    NewActivityType, Table, TypeName, WatcherTriggerType,
+    LeyLineDropItem, LeyLineFightRow, LeyLineLevelRow, LeyLineReliquaryDropRow, LeyLineScheduleRow,
+    LeyLineTables, NewActivityType, Table, TypeName, WatcherTriggerType,
 };
-use open_shen_types::{AvatarId, DungeonId, ItemCount, Retcode, TimeZone, UnixMillis};
+use open_shen_types::{
+    AvatarId, ConfigId, DungeonId, ItemCount, MonsterId, Retcode, TimeZone, UnixMillis,
+};
 use tracing::warn;
 
 use crate::dungeon_context::{ActivityDungeon, DungeonStart, opening_of_type};
@@ -245,12 +247,16 @@ fn record_of(clear: &LeyLineClearBin) -> LeyLineChallengeRecord {
     }
 }
 
-/// Resident info 14: past seasons' hardest clear counts, this season's from the next.
-pub(crate) fn unlock_value(clears: &[LeyLineClearBin], season: Option<u32>) -> u32 {
-    let past = clears
+/// Resident info 14: the hardest clear of any season, this one's included.
+///
+/// The page tells a locked difficulty to clear the one below, and a clear opens it at once (seen on
+/// the official 7.3 client).
+pub(crate) fn unlock_value(clears: &[LeyLineClearBin]) -> u32 {
+    clears
         .iter()
-        .filter(|clear| season != Some(clear.schedule_id));
-    past.map(|clear| clear.difficulty).max().unwrap_or(0)
+        .map(|clear| clear.difficulty)
+        .max()
+        .unwrap_or(0)
 }
 
 /// Per player, not per record: a new season's schedule opens a fresh record and drops its detail.
@@ -340,7 +346,7 @@ pub fn start_ley_line(
     let level = level_for(schedule, &tables.levels, req.difficulty).ok_or(locked)?;
 
     let clears = kept_clears(world, player);
-    if is_locked(tables, &clears, schedule.schedule_id, req.difficulty) {
+    if is_locked(tables, &clears, req.difficulty) {
         return Err(locked);
     }
 
@@ -372,17 +378,38 @@ pub fn start_ley_line(
     })
 }
 
+/// Checks a running fight's rearranged teams as its confirm's; a battlefield without a team passes.
+pub fn check_fight_teams(
+    world: &World,
+    player: Entity,
+    fight: &LeyLineFight,
+    teams: &[Vec<AvatarId>],
+) -> Result<(), Retcode> {
+    let tables = &world.resource::<GameData>().0.activity().ley_line;
+    let rules = TeamRules {
+        max_teams: teams.len(),
+        exclusive_avatars: tables
+            .difficulties
+            .get(fight.difficulty)
+            .is_some_and(|row| row.exclusive_avatars),
+    };
+
+    let filled: Vec<Vec<AvatarId>> = teams
+        .iter()
+        .filter(|team| !team.is_empty())
+        .cloned()
+        .collect();
+    let owned: BTreeSet<AvatarId> = avatar::ids(world, player).into_iter().collect();
+
+    validate_teams(&filled, rules, |avatar_id| owned.contains(&avatar_id))
+}
+
 /// Below the difficulty row's threshold, or without a row, as the 7.2 client locks it.
-fn is_locked(
-    tables: &LeyLineTables,
-    clears: &[LeyLineClearBin],
-    schedule_id: u32,
-    difficulty: u32,
-) -> bool {
+fn is_locked(tables: &LeyLineTables, clears: &[LeyLineClearBin], difficulty: u32) -> bool {
     let Some(row) = tables.difficulties.get(difficulty) else {
         return true;
     };
-    unlock_value(clears, Some(schedule_id)) < row.unlock_threshold
+    unlock_value(clears) < row.unlock_threshold
 }
 
 /// The season's popular characters from the pack, empty without its row.
@@ -399,13 +426,14 @@ pub(crate) fn popular_is_stale(sent: &[u32], current: &[AvatarId]) -> bool {
     !sent.is_empty() && sent != current
 }
 
-/// Avatar id 0 is an empty slot and dropped.
 fn teams_of(req: &LeyLineChallengeConfirmTeamReq) -> Vec<Vec<AvatarId>> {
-    let team = |team: &LeyLineChallengeTeam| {
-        let slots = team.slot_list.iter().filter(|slot| slot.avatar_id != 0);
-        slots.map(|slot| AvatarId(slot.avatar_id)).collect()
-    };
-    req.team_list.iter().map(team).collect()
+    req.team_list.iter().map(team_avatars).collect()
+}
+
+/// Avatar id 0 is an empty slot and dropped.
+pub fn team_avatars(team: &LeyLineChallengeTeam) -> Vec<AvatarId> {
+    let slots = team.slot_list.iter().filter(|slot| slot.avatar_id != 0);
+    slots.map(|slot| AvatarId(slot.avatar_id)).collect()
 }
 
 /// The confirm names no boss, so the lowest boss with a dungeon in the pack, else the tables' pick.
@@ -429,8 +457,88 @@ pub(crate) fn dungeon_for(
     })
 }
 
+/// A monster a fight spawns at its recorded level and affixes.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct LeyLineBoss {
+    pub monster_id: MonsterId,
+    pub config_id: ConfigId,
+    pub level: u32,
+    pub affixes: Vec<u32>,
+}
+
+/// The fight's battlefields in the page's order, one boss each: the level's bosses
+/// (`DIBOJPCFGLL`) with their recorded first-wave group monster.
+///
+/// A season without rows at the difficulty borrows the latest earlier season's, in that season's
+/// order. A boss without a row is left out.
+pub fn fight_battlefields(
+    tables: &LeyLineTables,
+    schedule_id: u32,
+    difficulty: u32,
+) -> Vec<LeyLineBoss> {
+    let fights = tables.fights.iter();
+    let at_difficulty = fights.filter(|row| row.difficulty_id == difficulty);
+    let recorded = at_difficulty.filter(|row| row.schedule_id <= schedule_id);
+    let Some(season) = recorded.map(|row| row.schedule_id).max() else {
+        return Vec::new();
+    };
+
+    let rows: Vec<&LeyLineFightRow> = tables
+        .fights
+        .iter()
+        .filter(|row| row.schedule_id == season && row.difficulty_id == difficulty)
+        .collect();
+
+    let level = tables
+        .schedules
+        .get(season)
+        .and_then(|schedule| level_for(schedule, &tables.levels, difficulty));
+    let order = match level {
+        Some(level) => level.level_config_ids.clone(),
+        None => {
+            let mut ids: Vec<u32> = rows.iter().map(|row| row.level_config_id).collect();
+            ids.sort_unstable();
+            ids
+        }
+    };
+
+    let row_of = |boss: &u32| rows.iter().find(|row| row.level_config_id == *boss);
+    order
+        .iter()
+        .filter_map(row_of)
+        .filter_map(|row| boss_of(row))
+        .collect()
+}
+
+/// The row's first first-wave group monster; a groupless row is a summon its boss makes itself.
+fn boss_of(row: &LeyLineFightRow) -> Option<LeyLineBoss> {
+    let monster = row
+        .monsters
+        .iter()
+        .find(|monster| monster.wave == 1 && monster.group_id.0 != 0)?;
+
+    Some(LeyLineBoss {
+        monster_id: monster.monster_id,
+        config_id: monster.config_id,
+        level: monster.level,
+        affixes: monster.affix_ids.clone(),
+    })
+}
+
 /// A won fight: its clear kept unless 0 s, a new record resent in the detail, then 26544.
 pub fn fight_won(world: &mut World, player: Entity, fight: &LeyLineFight, cost_time_s: u32) {
+    fight_won_by_round(world, player, fight, cost_time_s, &[]);
+}
+
+/// `fight_won` with each battlefield's time in the page's order, which the 7.3 client lists on its
+/// settle page and totals.
+pub fn fight_won_by_round(
+    world: &mut World,
+    player: Entity,
+    fight: &LeyLineFight,
+    cost_time_s: u32,
+    round_times_s: &[u32],
+) {
     // 0 s means the fight's clock never ran, and no later clear could beat it.
     let is_new_record = cost_time_s > 0 && keep_clear(world, player, fight, cost_time_s);
     if is_new_record {
@@ -450,11 +558,20 @@ pub fn fight_won(world: &mut World, player: Entity, fight: &LeyLineFight, cost_t
         ..LeyLineChallengeTeamRecord::default()
     };
 
+    let round_record = |(round, cost_time): (u32, &u32)| LeyLineChallengeTeamRecord {
+        is_finished: true,
+        cost_time: *cost_time,
+        round,
+        ..LeyLineChallengeTeamRecord::default()
+    };
+
     let notify = LeyLineChallengeSettleNotify {
         is_succ: true,
         is_new_record,
         difficulty: fight.difficulty,
         team_record: Some(team_record),
+        team_record_list: (1..).zip(round_times_s).map(round_record).collect(),
+        cur_round: u32::try_from(round_times_s.len()).unwrap_or(u32::MAX),
         ..LeyLineChallengeSettleNotify::default()
     };
 
@@ -787,7 +904,7 @@ fn detail(world: &World, player: Entity, activity: ActivityId) -> Option<Detail>
     // Always sent: without one the 7.2 client locks every difficulty, Normal included.
     let resident_info = LeyLineChallengeResidentInfo {
         reliquary_id: saved.reliquary_id,
-        unlock_value: unlock_value(&clears, season),
+        unlock_value: unlock_value(&clears),
         ..LeyLineChallengeResidentInfo::default()
     };
 
@@ -848,8 +965,10 @@ fn load(cx: &mut LoadCx, bytes: &[u8]) -> Result<(), PartError> {
 mod tests {
     use open_shen_proto::game::{ActivityInfoNotify, GetActivityInfoReq, LeyLineChallengeTeamSlot};
     use open_shen_proto::{MessageKind, Packet};
-    use open_shen_resources::{LeyLineFightRow, LeyLinePopularAvatarRow, LocalTime};
-    use open_shen_types::ItemId;
+    use open_shen_resources::{
+        LeyLineFightMonster, LeyLineFightRow, LeyLinePopularAvatarRow, LocalTime,
+    };
+    use open_shen_types::{GroupId, ItemId};
 
     use super::*;
     use crate::testing::*;
@@ -1098,14 +1217,13 @@ mod tests {
     }
 
     #[test]
-    fn the_unlock_value_is_the_hardest_difficulty_cleared_before_the_current_season() {
+    fn the_unlock_value_is_the_hardest_difficulty_cleared_in_any_season() {
         let clears = [clear(13, 2, 90), clear(12, 5, 60), clear(13, 3, 150)];
 
-        assert_eq!(unlock_value(&clears, Some(13)), 5);
-        assert_eq!(unlock_value(&clears[..1], Some(13)), 0);
-        assert_eq!(unlock_value(&clears, Some(14)), 5);
-        assert_eq!(unlock_value(&clears[..1], None), 2);
-        assert_eq!(unlock_value(&[], Some(13)), 0);
+        assert_eq!(unlock_value(&clears), 5);
+        assert_eq!(unlock_value(&clears[..1]), 2);
+        assert_eq!(unlock_value(&[clear(13, 2, 90), clear(13, 3, 150)]), 3);
+        assert_eq!(unlock_value(&[]), 0);
     }
 
     #[test]
@@ -1331,7 +1449,7 @@ mod tests {
     }
 
     #[test]
-    fn a_confirm_stays_locked_until_a_past_season_clear_reaches_its_threshold() {
+    fn a_confirm_stays_locked_until_a_clear_of_any_season_reaches_its_threshold() {
         let mut harness = Harness::open(LEY_LINE);
         let mut past = Harness::open(LEY_LINE);
         let fourth =
@@ -1339,15 +1457,16 @@ mod tests {
         let locked = Err(Retcode::LEY_LINE_CHALLENGE_DIFFICULTY_NOT_OPEN);
 
         assert_eq!(fourth(&harness), locked);
-        won(&mut harness, 3, 90);
-        assert_eq!(fourth(&harness), locked);
+        won(&mut harness, 2, 90);
         won_in(&mut harness, LEY_LINE_SEASON - 1, 2, 90);
         assert_eq!(fourth(&harness), locked);
 
         let unowned = start(&harness, &confirm(4, &[&[10_000_099]], &[]));
         assert_eq!(unowned.map(|start| start.dungeon_id), locked);
+        won(&mut harness, 3, 90);
         won_in(&mut past, LEY_LINE_SEASON - 1, 3, 60);
 
+        assert_eq!(fourth(&harness), Ok(LEY_LINE_DUNGEON));
         assert_eq!(fourth(&past), Ok(LEY_LINE_DUNGEON));
     }
 
@@ -1416,6 +1535,34 @@ mod tests {
         won(&mut harness, 1, 100);
 
         assert_eq!(settles(&mut harness), [(true, false, 1, 100)]);
+    }
+
+    #[test]
+    fn a_fight_won_by_round_lists_each_battlefield_number_and_time_in_its_settle() {
+        let mut harness = Harness::open(LEY_LINE);
+        let player = harness.player;
+
+        fight_won_by_round(&mut harness.world, player, &fight(3), 60, &[19, 25, 16]);
+        harness.settle();
+
+        let sent = harness.sent_of::<LeyLineChallengeSettleNotify>();
+        let rows: Vec<(u32, u32)> = sent[0]
+            .team_record_list
+            .iter()
+            .map(|record| (record.round, record.cost_time))
+            .collect();
+        assert_eq!(
+            (rows, sent[0].cur_round),
+            (vec![(1, 19), (2, 25), (3, 16)], 3)
+        );
+        assert!(
+            sent[0]
+                .team_record_list
+                .iter()
+                .all(|record| record.is_finished)
+        );
+        let total = sent[0].team_record.clone().unwrap_or_default().cost_time;
+        assert_eq!((sent[0].is_new_record, total), (true, 60));
     }
 
     #[test]
@@ -1605,6 +1752,79 @@ mod tests {
 
         assert_eq!(recorded.dungeon_id, DungeonId(20_002));
         assert_eq!(unrecorded.dungeon_id, LEY_LINE_DUNGEON);
+    }
+
+    fn fight_monster(wave: u32, group: u32, monster: u32, level: u32) -> LeyLineFightMonster {
+        LeyLineFightMonster {
+            round: 1,
+            wave,
+            group_id: GroupId(group),
+            config_id: ConfigId(1003),
+            monster_id: MonsterId(monster),
+            level,
+            affix_ids: vec![1522, 5599],
+        }
+    }
+
+    fn boss(monster: u32, level: u32) -> LeyLineBoss {
+        LeyLineBoss {
+            monster_id: MonsterId(monster),
+            config_id: ConfigId(1003),
+            level,
+            affixes: vec![1522, 5599],
+        }
+    }
+
+    /// A fight row of `boss` whose first-wave group monster is `monster`, after a summon.
+    fn boss_row(schedule_id: u32, boss: u32, monster: u32) -> LeyLineFightRow {
+        let mut row = fight_row(schedule_id, 1, boss, Some(20_002));
+        row.monsters = vec![
+            fight_monster(2, 0, 26_160_105, 40),
+            fight_monster(1, 230_002_001, monster, 40),
+            fight_monster(1, 230_004_001, monster, 40),
+        ];
+        row
+    }
+
+    #[test]
+    fn the_battlefields_follow_the_level_order_one_first_wave_group_boss_each() {
+        let mut tables = ley_line_tables();
+        let rows = vec![
+            boss_row(LEY_LINE_SEASON, 1_006_043, 26_170_103),
+            boss_row(LEY_LINE_SEASON, 1_008_041, 26_302_104),
+            boss_row(LEY_LINE_SEASON, 1_013_041, 25_134_604),
+        ];
+        tables.fights = Table::from_rows("ley line fights", rows).unwrap();
+
+        let battlefields = fight_battlefields(&tables, LEY_LINE_SEASON, 1);
+
+        let expected = [
+            boss(25_134_604, 40),
+            boss(26_170_103, 40),
+            boss(26_302_104, 40),
+        ];
+        assert_eq!(battlefields, expected);
+        assert!(fight_battlefields(&tables, LEY_LINE_SEASON, 2).is_empty());
+    }
+
+    #[test]
+    fn a_season_without_fights_borrows_the_latest_earlier_season_in_its_order() {
+        let mut tables = ley_line_tables();
+        let rows = vec![
+            boss_row(LEY_LINE_SEASON - 1, 1_013_041, 26_302_104),
+            boss_row(LEY_LINE_SEASON, 1_006_043, 26_170_103),
+            boss_row(LEY_LINE_SEASON, 1_013_041, 25_134_604),
+            boss_row(LEY_LINE_SEASON + 1, 1_013_041, 26_170_104),
+        ];
+        tables.fights = Table::from_rows("ley line fights", rows).unwrap();
+
+        let borrowed = [boss(25_134_604, 40), boss(26_170_103, 40)];
+        assert_eq!(fight_battlefields(&tables, LEY_LINE_SEASON, 1), borrowed);
+        assert_eq!(
+            fight_battlefields(&tables, LEY_LINE_SEASON + 5, 1),
+            [boss(26_170_104, 40)]
+        );
+        assert!(fight_battlefields(&tables, LEY_LINE_SEASON - 2, 1).is_empty());
     }
 
     #[test]
@@ -2111,7 +2331,7 @@ mod tests {
     }
 
     #[test]
-    fn the_detail_always_carries_a_resident_info_with_the_past_seasons_unlock_value() {
+    fn the_detail_always_carries_a_resident_info_with_the_hardest_clear_as_unlock_value() {
         let mut harness = Harness::open(LEY_LINE);
         let resident = |harness: &Harness| detail_info(harness).resident_info;
         let none_yet = LeyLineChallengeResidentInfo::default();
@@ -2120,7 +2340,7 @@ mod tests {
         won_in(&mut harness, LEY_LINE_SEASON - 1, 3, 60);
         won(&mut harness, 5, 90);
         let unlocked = LeyLineChallengeResidentInfo {
-            unlock_value: 3,
+            unlock_value: 5,
             ..LeyLineChallengeResidentInfo::default()
         };
 
@@ -2197,7 +2417,7 @@ mod tests {
     }
 
     #[test]
-    fn the_season_handover_counts_the_ended_season_clears_in_the_unlock_value() {
+    fn the_unlock_value_keeps_the_ended_season_clears_across_the_handover() {
         let mut harness = handing_over();
         let unlock = |harness: &Harness| {
             let resident = detail_info(harness).resident_info.unwrap_or_default();
@@ -2209,7 +2429,7 @@ mod tests {
 
         harness.advance_to(at("2026-11-19 10:00:00"));
 
-        assert_eq!((before, unlock(&harness)), (0, 3));
+        assert_eq!((before, unlock(&harness)), (3, 3));
     }
 
     #[test]
