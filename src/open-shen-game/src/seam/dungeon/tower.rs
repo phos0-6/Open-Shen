@@ -126,6 +126,11 @@ fn enter_tower_level(
         .and_then(|records| records.schedule);
     let plan = level_plan(data.tower(), intent, schedule, entry_point);
 
+    let standing = dungeon_of(world, player)
+        .and_then(|scene| world.get::<TowerRun>(scene))
+        .map(|run| (run.floor_id, run.level_index));
+    let moves_on = moves_on(standing, intent);
+
     let guids = intent.avatars.iter().map(|(guid, _)| *guid);
     let overworld = read_avatars(world, player, guids);
 
@@ -149,10 +154,25 @@ fn enter_tower_level(
         put_on(world, player, *guid, *state);
     }
 
+    if !moves_on {
+        for (guid, _) in &intent.avatars {
+            if let Some(avatar) = avatar::by_guid(world, player, *guid) {
+                avatar::clear_skill_cooldowns(world, avatar);
+            }
+        }
+    }
+
     // Team 1 is set only after entering, so a refused entry keeps the live half.
     progress::set_up_team(world, player, intent.attempt, 1);
 
     Ok(())
+}
+
+/// Is the entry the walk from a chamber to a later one of its floor, not a new try?
+///
+/// `standing` is the floor and level index of the chamber the player stands in.
+fn moves_on(standing: Option<(u32, u32)>, intent: &EnterTowerLevel) -> bool {
+    standing.is_some_and(|(floor, index)| floor == intent.floor.0 && index < intent.level_index)
 }
 
 /// The avatars' values now.
@@ -252,10 +272,24 @@ fn tower_arrived(world: &mut World, finished: &TransferFinished) {
         return;
     };
 
-    if !tower::in_level(world, player) {
-        progress::leave_finished_floor(world, player);
-        unlock_team(world, player);
-        put_back_overworld(world, player);
+    if tower::in_level(world, player) {
+        tell_skill_info(world, player);
+        return;
+    }
+
+    progress::leave_finished_floor(world, player);
+    unlock_team(world, player);
+    put_back_overworld(world, player);
+}
+
+/// The init rows skip a skill off cooldown, so the client could keep the last try's cooldown.
+fn tell_skill_info(world: &mut World, player: Entity) {
+    let run = world.get::<TowerProgress>(player);
+    let guids = run.map(|run| run.teams.concat()).unwrap_or_default();
+    for guid in guids {
+        if let Some(avatar) = avatar::by_guid(world, player, guid) {
+            avatar::notify_every_skill_info(world, avatar);
+        }
     }
 }
 
@@ -522,6 +556,17 @@ mod tests {
             |plan: &TowerLevelPlan| (plan.monthly_level_config_id, plan.floor_level_config_id);
         assert_eq!(ids(&plan), (2209, 1313));
         assert_eq!(ids(&unscheduled), (0, 1313));
+    }
+
+    #[test]
+    fn only_a_later_chamber_of_the_same_floor_moves_on() {
+        let second = EnterTowerLevel { level_index: 2, ..intent() };
+
+        assert!(moves_on(Some((1001, 1)), &second));
+        assert!(!moves_on(Some((1001, 2)), &second), "the chamber again");
+        assert!(!moves_on(Some((1001, 3)), &intent()), "the floor again");
+        assert!(!moves_on(Some((1002, 1)), &second), "another floor");
+        assert!(!moves_on(None, &second), "from the spire");
     }
 
     #[test]

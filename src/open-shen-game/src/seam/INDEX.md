@@ -184,7 +184,10 @@ and info hooks, and the moderation callout.
   `TowerLevelEndNotify` in `DungeonSettleNotify.tower_level_end_notify`. Mirror avatars as
   state: an entry keeps the real HP and energy in 070's `OverworldAvatars` and puts the run's
   level start values on (revive or death at 0.01 HP); `DungeonLeft`, `PlayerPhase::Leaving` and
-  any arrival outside a tower level put the kept values back.
+  any arrival outside a tower level put the kept values back. A new try (from the spire, the same
+  chamber or an earlier one) also clears the team's skill cooldowns; the walk to a later chamber
+  keeps them (`moves_on`). Each arrival in a level lists every skill of the team
+  (player-core's `notify_every_skill_info`), the ones off cooldown included.
 - `exploration/fishing.rs`: With feature-exploration and world-gadget, the fishing requests
   (official `FishingHandler`) over world-gadget's fish pool, each step in official order:
   `EnterFishingReq` (the traveler swapped in to lead, official `changeDefaultAvatar`, the old team
