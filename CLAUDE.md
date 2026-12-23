@@ -192,6 +192,7 @@ itibaren her iş kurallara uygun `feat`/`fix`/`refactor` + `docs` commit'leriyle
 | 20 | 7.3 eşlemeleri: Abyss, harita noktaları, enerji küresi, `proto73.ps1` | çalışıyor (2026-12-19) |
 | 21 | 7.3 Abyss sezon 126'nın 12. kat bossları, `abyss73.ps1` | çalışıyor (2026-12-19), 11. kat eski sezonda |
 | 22 | Kasvetli Taarruz (Stygian Onslaught), hedef: resmî sunucudaki gibi | oynanıyor, yüklendi (2026-12-23); dört eksik var, upstream'in 7.3 protokolü gelince devam |
+| 23 | Abyss'te yeniden başlatınca bekleme süreleri sıfırlanıyor | çalışıyor (DUN-66, 2026-12-23) |
 
 ### 1. Odette ve Furina yetenek sorunu
 
@@ -1644,6 +1645,21 @@ CATALOGUE FUT-12'ye işaretsiz bir oyun içi kontrol, `TESTLER.md` A7.
 `DungeonExcelConfigData.json`, `Monster*ExcelConfigData.json`, `NewActivityExcelConfigData.json`,
 `EN.json`, `Scene/30001-30004`, `proto.txt` (v73'te `LeyLine` geçen satırlar), `v73.report.txt`.
 
+### 23. Abyss'te yeniden başlatınca bekleme süreleri (ÇALIŞIYOR, 2026-12-23)
+
+- **Şikâyet:** Abyss'te "mücadeleye en baştan başla" enerjiyi dolduruyor ama E ve Q'nun bekleme sürelerini
+  sıfırlamıyordu (resmî oyunda ikisi de geri gelir).
+- **Sebep:** `TowerEnterLevelReq` can ve enerjiyi `put_on` ile dolduruyor, `SkillCooldowns`'a dokunmuyordu; dolmamış
+  süreler sahneye girişte `AvatarSkillInfoNotify` ile istemciye yeniden gönderiliyordu.
+- **Düzeltme:** game `seam/dungeon/tower.rs`: yeni denemede (dışarıdan giriş, aynı ya da önceki oda) iki takımın süreleri
+  silinir (player-core `avatar/info.rs` `clear_skill_cooldowns`). Odaya her varışta takımın bütün yetenekleri, hazır
+  olanlar dahil listelenir (`notify_every_skill_info`), yoksa istemci eski süreyi tutabilir.
+- **Varsayım:** geçilen odadan sonrakine devam edince süreler korunur (`moves_on`), can ve enerji gibi. Resmî oyunda
+  doğrulanmadı; orada da sıfırlanıyorsa `moves_on` şartı kaldırılır.
+- Silahların kendi pasif bekleme süreleri (`AffixCooldowns`) sıfırlanmıyor.
+- **Kontrol (kullanıcının PC'si):** derlendi, iki yeni test geçti (`clearing_the_cooldowns_...`,
+  `only_a_later_chamber_...`), oyunda çalışıyor. clippy ve tam kapı çalıştırılmadı.
+
 ## 7.3 geçiş planı (2026-12-17)
 
 **Durum.**
@@ -1770,6 +1786,8 @@ CATALOGUE FUT-12'ye işaretsiz bir oyun içi kontrol, `TESTLER.md` A7.
   feature-activity `src/activities/{ley_line.rs,INDEX.md}`; world-play `src/gallery/mod.rs` (`start_timed_for`);
   world-scene `src/team/mod.rs` (`resend_scene_team`); game `src/seam/mod.rs`, `src/seam/activity/{mod.rs,ley_line.rs,
   INDEX.md}` ve yeni `ley_line_{challenge,gallery,page}.rs`; `docs/CATALOGUE.md` FUT-12 (22. madde)
+- player-core `src/avatar/{info,mod}.rs`, `src/avatar/INDEX.md`; game `src/seam/dungeon/tower.rs`, `src/seam/INDEX.md`;
+  `docs/CATALOGUE.md` DUN-66 (23. madde)
 
 ## Açık işler / sıradaki adımlar
 
@@ -1977,3 +1995,5 @@ Yeni satırı en alta ekle: `YYYY-MM-DD: ne yapıldı (commit)`.
   betikler, `feat(world-play)`, `feat(world-scene)`, `feat(feature-activity)`, `feat(game)`, `docs`.
 - 2026-12-23: GM modu 7.3'te çalışıyor: kurulu panel 0.1.2'ydi, 0.1.3 kuruldu (madde 19). Kod değişmedi.
   Commit: `docs`.
+- 2026-12-23: Madde 23: Abyss'te yeniden başlatınca iki takımın bekleme süreleri sıfırlanıyor, oyunda doğrulandı.
+  Commit'ler: `feat(player-core)`, `fix(game)`, `docs`.

@@ -122,6 +122,7 @@ Her yeni karakter için (`avatar add @s "<tam İngilizce ad>"`, `avatar level @s
 - [ ] 11. kat hâlâ sezon 125'in canavarlarıyla (önemli değil; istenirse madde 21'in yöntemiyle)
 - [ ] Bir katın 3. odası bitince sonraki kata geçiliyor ya da kat bitti ekranı geliyor (`next_floor_id`,
   `continue_state` 2)
+- [x] "Mücadeleye en baştan başla": E ve Q bekleme süreleri sıfırlanıyor (madde 23) (2026-12-23)
 - [ ] Sezon özeti / "Ödülleri Al" ekranı çıkarsa düğme çalışıyor mu (madde 10). Takılırsa logu sakla:
   düğmenin cmd id'sini burada yakalarız
 - [ ] 12. katın bir odası: canavarlar doğuyor, süre işliyor, yıldızlar sayılıyor, ikinci yarıya geçiş
