@@ -36,7 +36,7 @@ the avatar save part and the avatar login notifies.
   its guid; a refused avatar keeps its reward and its retcode goes into `retcode_list`) and the
   login burst notify listing every formal avatar.
 - `fetter.rs`: Friendship: `AvatarFetter` (formal avatars, level 1 from obtain or `Spawned`),
-  `walk_exp` and `add_exp` (official `addExpNumber`, the exp dropped at the top level, none for a
+  `max_level_count` (avatars at the top level), `walk_exp` and `add_exp` (official `addExpNumber`, the exp dropped at the top level, none for a
   mirror, one `FetterLevelUp` when the level moved),
   `add_team_exp` (team's `team_product_avatars` but the travelers, one `AvatarFetterDataNotify`),
   `add_exp_for` (listed avatar ids, one notify; the home's companionship exp), the
@@ -173,12 +173,13 @@ the avatar save part and the avatar login notifies.
   `AVATAR_IDENTITY_MASTER` avatar) and `check_avatar_element` (the same checks on any avatar, on
   the field or not).
 - `skill/gm.rs`: `SkillSlot` (normal attack, elemental skill, burst), `set_skill_level_by_gm` and
-  `GmSkillError`: any level up to `CONST_VALUE_ACTIVE_SKILL_MAX_LEVEL` that has a proud skill row,
+  `SkillGmError`: any level up to `CONST_VALUE_ACTIVE_SKILL_MAX_LEVEL` that has a proud skill row,
   lower ones included, free and past the ascension, with `AvatarSkillChangeNotify`.
 - `skill/mod.rs`: `DepotState` (skill levels, unlocked talents, inherent proud skills),
   `ProudSkillId`, `TalentId`, `open_depot` (the skills and inherent proud skills a depot opens,
   official `checkOpenSkillDepot`), `check_skill_upgrade` and `upgrade_skill` (which rebuilds
   `Talent`) with the `AvatarSkillUpgradeReq` handler (official `upgradeAvatarSkill`),
+  `set_skill_levels_by_gm` (the depot's three `SkillLevels`, free, all or none),
   `check_unlock_talent` and `unlock_talent` with the
   `UnlockAvatarTalentReq` handler (official `unlockTalent`), `constellation_talents` and
   `unlock_constellations` (official GM `TALENT UNLOCK` by count, free), `reset_constellations`

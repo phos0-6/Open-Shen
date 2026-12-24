@@ -22,12 +22,11 @@ the shared `PlayerEvent` and the player-to-world intents.
   pinned by `proto/schema.lock`.
 - `src/avatar/`: The `player-core/avatars` part, indexed in `src/avatar/INDEX.md`.
 - `src/basic/`: The `player-core/basic` part, indexed in `src/basic/INDEX.md`.
-- `src/commands/`: The plugin's admin commands, `commands` and `register`: `avatar add|level`,
-  `talent reset|unlock` (`avatar.rs`), `chatban`, `relog` and its `reconnect` (`moderation.rs`),
-  `lockpoint`, `openstate`, `relic` (`relic.rs`: an artifact at a chosen level with a chosen main
-  stat and sub stats),
-  `daily refresh` (`progress.rs`), `skill` (`skill.rs`: talent levels of the active avatar, team or
-  every avatar).
+- `src/commands/`: The plugin's admin commands, `commands` and `register`: `artifact give`
+  (`artifact.rs`), `avatar add|level|skill`, `talent reset|unlock` (`avatar.rs`), `chatban`, `relog`
+  and its `reconnect` (`moderation.rs`), `lockpoint`, `openstate`, `relic` (`relic.rs`: an artifact
+  at a chosen level with a chosen main stat and sub stats), `daily refresh` (`progress.rs`), `skill`
+  (`skill.rs`: talent levels of the active avatar, team or every avatar).
 - `src/dungeon_records/`: The `player-core/dungeon-records` part, indexed in
   `src/dungeon_records/INDEX.md`.
 - `src/equip/`: Wearing weapons and artifacts, indexed in `src/equip/INDEX.md`.
@@ -41,7 +40,7 @@ the shared `PlayerEvent` and the player-to-world intents.
   `GadgetChainLevelChanged`, `DungeonFinished`, `MonsterSeen` and `LoggedIn`),
   `ProfileField`, `emit_player`.
 - `src/intent.rs`: Shared intents `TransferPlayer`, `HealAvatar`, `AddAvatarEnergy`,
-  `ReviveAvatar`, `AddServerBuff`, `DelServerBuff`, `RequestSave`, `SubmitAudit`,
+  `ReviveAvatar`, `AddServerBuff`, `DelServerBuff`, `UseGainedItem`, `RequestSave`, `SubmitAudit`,
   `SubmitRenameAudit`, `SendMail`, `SendKeyedMail` (appended under a caller's dedup key),
   `SendOverflowMail`, `EnterDungeon`, and the `OutgoingMail` shape.
 - `src/item/`: The `player-core/items` part, indexed in `src/item/INDEX.md`.

@@ -42,8 +42,8 @@ use crate::persist::{
     respawn_saved_monsters,
 };
 use crate::proto::GroupStateCompBin;
-use crate::records::{GroupRecords, replaceable};
-use crate::scripts::timer::cancel_group_timers;
+use crate::records::{GroupRecords, recover_oneoff_loot, replaceable};
+use crate::scripts::timer::{cancel_group_timers, has_group_timer};
 use crate::scripts::vm::{RunningLua, ScriptVm, lua_running, with_vm};
 use crate::scripts::{GroupLoadMesh, SceneGroups, SceneScripts};
 use crate::spawn::{RemoveMode, remove_member, warn_without_builders};
@@ -923,6 +923,7 @@ fn spawn_restored(
         }
     }
 
+    recover_oneoff_loot(world, group);
     let restored = world.resource::<GroupLoadHooks>().restored.clone();
     for hook in restored {
         hook(world, group);
@@ -1600,13 +1601,27 @@ pub(crate) fn update_group_loading(world: &mut World, _: Fired) {
         }
     }
 
-    let holds = world.resource::<GroupLoadHooks>().unload_holds.clone();
-    due.retain(|(_, _, group)| !holds.iter().any(|hold| hold(world, *group)));
+    due.retain(|(_, _, group)| can_unload(world, *group));
     due.sort_unstable();
     let cap = usize::try_from(config.max_unloads_per_pass).unwrap_or(usize::MAX);
     for (_, _, group) in due.into_iter().take(cap) {
         unload_group(world, group, UnloadReason::OutOfRange);
     }
+}
+
+/// A running script timer holds a group too, but nothing holds one the world mode shuts out.
+fn can_unload(world: &World, group: Entity) -> bool {
+    let Some(held) = world.get::<Group>(group) else {
+        return false;
+    };
+
+    if !load_strategy_allows(world, held.entry.load_strategy) {
+        return true;
+    }
+
+    let holds = &world.resource::<GroupLoadHooks>().unload_holds;
+
+    !has_group_timer(world, group) && !holds.iter().any(|hold| hold(world, group))
 }
 
 /// Notifies the suite to active viewers, and only for a group with NPCs.
@@ -1737,6 +1752,7 @@ mod tests {
         unregister_dynamic_group,
     };
     use crate::group::variable::{set_variable, variable};
+    use crate::scripts::timer::{AxisRepeat, create_timer, init_time_axis};
     use crate::scripts::vm::{ScriptInputs, run_lua_call};
     use crate::suite::{RefreshRequest, SuiteRef, add_extra_suite, refresh, set_suite};
     use crate::testing::{BIG_WORLD, Harness, OWNER, Setup};
@@ -2545,6 +2561,63 @@ suites = { { regions = { 1 }, rand_weight = 100 } }
         assert!(loaded(&harness, scene).is_empty());
     }
 
+    const BELL: &str = r#"
+triggers = { { config_id = 11, name = "bell", event = EventType.EVENT_TIMER_EVENT, source = "", action = "action_bell", trigger_count = 0 } }
+init_config = { suite = 1 }
+suites = { { triggers = { "bell" }, rand_weight = 100 } }
+function action_bell(context, evt) Record(context, evt.source_name) end
+"#;
+
+    #[test]
+    fn a_group_out_of_range_stays_loaded_until_its_timer_fired() {
+        let groups = [(1, NEAR, PLAIN), (7, NEAR, BELL)];
+        let (mut harness, scene) = harness(&groups, &[], GroupLoadConfig::default());
+        harness.enter(OWNER, scene, NEAR);
+        harness.tick();
+        let group = harness.group(scene, 7).unwrap();
+        create_timer(&mut harness.world, group, "bell", secs(20)).unwrap();
+        harness.move_anchor(OWNER, FAR);
+
+        harness.advance(secs(15));
+        let held = loaded(&harness, scene);
+        harness.advance(secs(5));
+        harness.advance(secs(1));
+
+        assert_eq!(held, [7]);
+        assert!(harness.log().contains(&"7 bell".to_owned()));
+        assert!(loaded(&harness, scene).is_empty());
+    }
+
+    #[test]
+    fn a_time_axis_does_not_keep_a_group_out_of_range_loaded() {
+        let (mut harness, scene) = harness(&[(1, NEAR, PLAIN)], &[], GroupLoadConfig::default());
+        harness.enter(OWNER, scene, NEAR);
+        harness.tick();
+        let group = harness.group(scene, 1).unwrap();
+        init_time_axis(&mut harness.world, group, "a", &[60_000], AxisRepeat::Once).unwrap();
+        harness.move_anchor(OWNER, FAR);
+
+        harness.advance(secs(12));
+
+        assert!(loaded(&harness, scene).is_empty());
+    }
+
+    #[test]
+    fn a_timer_does_not_hold_a_group_the_world_mode_shuts_out() {
+        let keys = [(1, "load_strategy = 1")];
+        let (mut harness, scene) = harness(&[(1, NEAR, PLAIN)], &keys, GroupLoadConfig::default());
+        harness.enter(OWNER, scene, NEAR);
+        harness.tick();
+        let group = harness.group(scene, 1).unwrap();
+        create_timer(&mut harness.world, group, "bell", secs(60)).unwrap();
+        harness.world.resource_mut::<WorldState>().mode = WorldMode::Multi;
+        harness.move_anchor(OWNER, FAR);
+
+        harness.advance(secs(12));
+
+        assert!(loaded(&harness, scene).is_empty());
+    }
+
     #[test]
     fn a_clock_set_back_still_unloads_a_group_out_of_range_after_the_delay() {
         let (mut harness, scene) = harness(&[(1, NEAR, PLAIN)], &[], GroupLoadConfig::default());
@@ -3016,6 +3089,55 @@ suites = { { rand_weight = 100 }, { rand_weight = 100, ban_refresh = true } }
                 .last_refresh,
             now
         );
+    }
+
+    const ONEOFF_LOOT: &str = r#"
+gadgets = {
+    { config_id = 1, gadget_id = 1, pos = { x = 150, y = 0, z = 150 }, level = 1, isOneoff = true },
+    { config_id = 2, gadget_id = 1, pos = { x = 150, y = 0, z = 150 }, level = 1, isOneoff = true },
+    { config_id = 3, gadget_id = 1, pos = { x = 150, y = 0, z = 150 }, level = 1 },
+    { config_id = 4, gadget_id = 1, pos = { x = 150, y = 0, z = 150 }, level = 1, isOneoff = true },
+}
+init_config = { suite = 1 }
+suites = { { gadgets = { 1, 2, 3, 4 }, rand_weight = 100 } }
+"#;
+
+    /// Refreshes a save with chests 1 and 3 opened, 2 picked and 4 removed by a script.
+    ///
+    /// Answers its one-off records.
+    fn oneoffs_of_an_old_save(entry: &str) -> Vec<u32> {
+        let groups = [(1, NEAR, ONEOFF_LOOT)];
+        let (mut harness, scene) = harness(&groups, &[(1, entry)], GroupLoadConfig::default());
+        let group = harness.load(scene, 1);
+        let now = harness.world.resource::<WallClock>().now();
+        let mut records = harness.world.get_mut::<GroupRecords>(group).unwrap();
+        records.opened_chests.extend([ConfigId(1), ConfigId(3)]);
+        records.gather_refresh.insert(ConfigId(2), now);
+        let gone = [1, 2, 3, 4].map(|config| (MemberKind::Gadget, ConfigId(config)));
+        records.dead.extend(gone);
+        unload_group(&mut harness.world, group, UnloadReason::OutOfRange);
+        harness.settle();
+        harness.advance(secs(301));
+
+        let group = harness.load(scene, 1);
+
+        let records = harness.world.get::<GroupRecords>(group).unwrap();
+        assert!(records.dead.is_empty() && records.opened_chests.is_empty());
+        let oneoffs = records.oneoff_dead.keys();
+
+        oneoffs.map(|(_, config)| config.0).collect()
+    }
+
+    #[test]
+    fn a_refresh_keeps_loot_taken_before_its_script_said_oneoff() {
+        assert_eq!(oneoffs_of_an_old_save("refresh_id = 1"), [1, 2]);
+    }
+
+    #[test]
+    fn an_old_save_recovers_no_oneoffs_where_the_entry_version_forgets_them() {
+        let entry = "refresh_id = 1, \
+            is_replaceable = { value = true, version = 1, new_bin_only = false }";
+        assert!(oneoffs_of_an_old_save(entry).is_empty());
     }
 
     #[test]

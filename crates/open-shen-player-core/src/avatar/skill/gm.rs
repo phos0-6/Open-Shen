@@ -32,7 +32,7 @@ impl SkillSlot {
 }
 
 #[derive(Debug, thiserror::Error, PartialEq, Eq)]
-pub enum GmSkillError {
+pub enum SkillGmError {
     #[error("the avatar has no current skill depot")]
     NoDepot,
     #[error("the depot has no levelled skill in that slot")]
@@ -49,30 +49,30 @@ pub fn set_skill_level_by_gm(
     avatar: Entity,
     slot: SkillSlot,
     level: u32,
-) -> Result<(u32, u32), GmSkillError> {
+) -> Result<(u32, u32), SkillGmError> {
     let max = active_skill_max_level(world);
     if level == 0 || level > max {
-        return Err(GmSkillError::OutOfRange(max));
+        return Err(SkillGmError::OutOfRange(max));
     }
 
     let mut depots = world
         .get::<AvatarDepots>(avatar)
         .cloned()
-        .ok_or(GmSkillError::NoDepot)?;
+        .ok_or(SkillGmError::NoDepot)?;
     let current = depots.current;
     let data = world.resource::<GameData>().0.clone();
     let tables = data.avatar();
     let row = tables
         .skill_depots
         .get(current)
-        .ok_or(GmSkillError::NoDepot)?;
-    let skill = slot.skill(row).ok_or(GmSkillError::NoSkill)?;
+        .ok_or(SkillGmError::NoDepot)?;
+    let skill = slot.skill(row).ok_or(SkillGmError::NoSkill)?;
     let group = tables
         .skills
         .get(skill)
         .map_or(0, |row| row.proud_skill_group_id);
     if group == 0 {
-        return Err(GmSkillError::NoSkill);
+        return Err(SkillGmError::NoSkill);
     }
 
     let has_level = tables
@@ -80,14 +80,14 @@ pub fn set_skill_level_by_gm(
         .iter()
         .any(|row| row.proud_skill_group_id == group && row.level == level);
     if !has_level {
-        return Err(GmSkillError::NoLevel(level));
+        return Err(SkillGmError::NoLevel(level));
     }
 
     let held = depots
         .depots
         .get_mut(&current)
         .and_then(|state| state.skill_levels.get_mut(&skill))
-        .ok_or(GmSkillError::NoSkill)?;
+        .ok_or(SkillGmError::NoSkill)?;
     let old_level = std::mem::replace(held, level);
     if old_level == level {
         return Ok((old_level, level));
@@ -210,10 +210,10 @@ mod tests {
         let no_row = set_skill_level_by_gm(world, avatar, SkillSlot::Normal, 4);
         let burst = set_skill_level_by_gm(world, avatar, SkillSlot::Burst, 2);
 
-        assert_eq!(zero, Err(GmSkillError::OutOfRange(10)));
-        assert_eq!(past, Err(GmSkillError::OutOfRange(10)));
-        assert_eq!(no_row, Err(GmSkillError::NoLevel(4)));
-        assert_eq!(burst, Err(GmSkillError::NoLevel(2)));
+        assert_eq!(zero, Err(SkillGmError::OutOfRange(10)));
+        assert_eq!(past, Err(SkillGmError::OutOfRange(10)));
+        assert_eq!(no_row, Err(SkillGmError::NoLevel(4)));
+        assert_eq!(burst, Err(SkillGmError::NoLevel(2)));
         assert_eq!(level_of(&harness, avatar), 1);
         assert!(changes(&mut harness).is_empty());
     }

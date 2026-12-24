@@ -148,7 +148,7 @@ beside it, each behind the extra features it needs.
   dropped and `EVENT_SELECT_DIFFICULTY`, `IrodoriMasterGalleryCgEndNotify` (the clock and
   `EVENT_IRODORI_MASTER_READY`) and the `GallerySettled` recycle (the group unregistered before
   the owner is looked up), `IrodoriMasterGallerySettleNotify` and 062's `master_settled`.
-- `ley_line.rs`: With feature-activity, the Stygian Onslaught team confirm (20391): 14271
+- `ley_line/mod.rs`: With feature-activity, the Stygian Onslaught team confirm (20391): 14271
   from inside the fight and 14283 from a co-op world, then feature-activity's `start_ley_line`
   and `seam/dungeon/mod.rs`'s `enter_activity_dungeon` at point 0, answered by 28510; on each
   `DungeonStarted` of the fight's scene, feature-activity's `fight_battlefields` one at a time
@@ -173,16 +173,18 @@ beside it, each behind the extra features it needs.
   `pay_claim`), answered by 9785; the claim's resin (`claim_rolls` times the statue's) to
   `claim_paid`; the claim ended on every scene leave and on a confirmed fight
   (`end_reliquary_claim`).
+- `ley_line/context.rs`: The context the exit button and Esc wait for in a Stygian Onslaught domain
+  without a fight, a GM's `dungeon`; a fight's own comes from `mod.rs`.
 - `ley_line_challenge.rs`: The challenge a battlefield shows (`DungeonChallengeBeginNotify` of row
   197, the Abyss's, its `ChallengeDataNotify` deadline and `DungeonChallengeFinishNotify`), sent straight to the
   players: a world-group challenge would finish the dungeon's pass condition with the first boss.
-- `ley_line_page.rs`: The client's requests from inside a fight, a start answered by the two
-  replies that could be its own (`LeyLineChallengeStageRspC` and `D`; with only `A` and `B` the
-  key's page stays open and its team slots empty): `LeyLineChallengeGiveUpReq` (7.3's 27135) ends the
-  battlefield (`leave_battlefield`) and quits the dungeon, the three
-  `LeyLineChallengeStageReq*` start a prepared battlefield, retry a fought one or restart a settled
-  fight, and the round team and team order requests put checked teams on the battlefields
-  (`check_fight_teams`) and start the prepared one.
+- `ley_line_page.rs`: The client's requests from inside a fight: `LeyLineChallengeStartRoundReq`
+  starts the prepared battlefield with the page's team and is answered by
+  `LeyLineChallengeChangeTeamRsp`, which closes the key's page (its own reply has no name yet);
+  `LeyLineChallengeChangeTeamReq` puts checked teams on the battlefields (`check_fight_teams`) and
+  leaves the current one prepared; `LeyLineChallengeRestartBattleReq` retries a fought battlefield or
+  restarts a settled fight; `LeyLineChallengeQuitBattleReq` ends the battlefield
+  (`leave_battlefield`) and quits the dungeon.
 - `ley_line_gallery.rs`: With world-play too, each battlefield's gallery, found by scene and type and
   prepared for 2 s and started for 600 s (`start_timed_for`), whose `GalleryStarted` brings the boss
   (`begin_fight`) and whose `GallerySettled` by time or by the client loses the

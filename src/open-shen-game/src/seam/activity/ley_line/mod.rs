@@ -1,5 +1,7 @@
 //! The ley line challenge: team confirm into its dungeon, reliquary claims and settled fights.
 
+mod context;
+
 use std::collections::HashMap;
 use std::time::Duration;
 
@@ -14,12 +16,12 @@ use open_shen_player_core::avatar::{self, AvatarCore};
 use open_shen_player_core::item::{ActionReason, check_loose, flush_item_notifies, grant};
 use open_shen_player_core::team::specified::{set_entry_team, set_scene_team};
 use open_shen_proto::game::{
-    ActionReasonType, GadgetBornType, ItemParam, LeyLineChallengeConfirmTeamReq,
-    LeyLineChallengeConfirmTeamRsp, LeyLineChallengeContextNotify, LeyLineChallengePlayer,
-    LeyLineChallengePlayerAvatar, LeyLineChallengePlayerState, LeyLineChallengePlayerTeam,
-    LeyLineChallengeStage, LeyLineChallengeTakeReliquaryRewardReq,
-    LeyLineChallengeTakeReliquaryRewardRsp, LeyLineChallengeTeamInfo, LeyLineChallengeTeamRecord,
-    MonsterBornType, ResinCostType, SocialShowAvatarInfo, VisionType,
+    ActionReasonType, DungeonTeamBuilderAvatarInfo, DungeonTeamBuilderTeamInfo, GadgetBornType,
+    ItemParam, LeyLineChallengeConfirmTeamReq, LeyLineChallengeConfirmTeamRsp,
+    LeyLineChallengeContextNotify, LeyLineChallengePlayerInfo, LeyLineChallengeStage,
+    LeyLineChallengeTakeReliquaryRewardReq, LeyLineChallengeTakeReliquaryRewardRsp,
+    LeyLineChallengeTeamInfo, LeyLineChallengeTeamRecord, MonsterBornType, ResinCostType,
+    SocialShowAvatarInfo, VisionType,
 };
 use open_shen_types::{
     AvatarId, DropId, DungeonId, EntityId, GadgetId, GroupId, Guid, ItemCount, ItemLimitType,
@@ -76,6 +78,7 @@ pub(in crate::seam) fn register(r: &mut Registrar) {
     r.on_event(on_boss_died);
     r.on_event(on_scene_init_finished);
     r.on_event(on_dungeon_settled);
+    r.on_event(context::on_arrived);
 }
 
 /// How far ahead of the scene's born point a boss spawns, in metres.
@@ -951,7 +954,7 @@ fn send_context_to_all(world: &mut World, scene: Entity) {
 ///
 /// The stage is `BATTLE` while a boss fights: in `PREPARE` the 7.3 client shows a battlefield no
 /// skills, clock or boss bar. The player list holds the one owner, a solo run.
-fn send_context(world: &mut World, scene: Entity, uid: Uid) {
+pub(super) fn send_context(world: &mut World, scene: Entity, uid: Uid) {
     let context = world.get::<ActivityDungeon>(scene);
     let Some(ActivityDungeon::LeyLine(fight)) = context.cloned() else {
         return;
@@ -983,12 +986,9 @@ fn send_context(world: &mut World, scene: Entity, uid: Uid) {
         difficulty: fight.difficulty,
         owner_uid: uid.0,
         cur_round,
-        player_list: vec![LeyLineChallengePlayer {
-            uid: uid.0,
-            ..LeyLineChallengePlayer::default()
-        }],
+        player_list: vec![context::brief(world, uid)],
         gallery_info: gallery_info(world, scene),
-        player_state_list: vec![player_state(uid, &teams)],
+        player_info_list: vec![player_info(uid, &teams)],
         team_record_list: battlefield_records(uid, &teams, &round_times_s),
         ..LeyLineChallengeContextNotify::default()
     };
@@ -1050,21 +1050,21 @@ fn shown_teams(
         .collect()
 }
 
-fn player_state(uid: Uid, teams: &[Vec<ShownAvatar>]) -> LeyLineChallengePlayerState {
-    let avatar = |shown: &ShownAvatar| LeyLineChallengePlayerAvatar {
+fn player_info(uid: Uid, teams: &[Vec<ShownAvatar>]) -> LeyLineChallengePlayerInfo {
+    let avatar = |shown: &ShownAvatar| DungeonTeamBuilderAvatarInfo {
         guid: shown.guid.0,
         avatar_id: shown.avatar_id.0,
-        ..LeyLineChallengePlayerAvatar::default()
+        ..DungeonTeamBuilderAvatarInfo::default()
     };
-    let team = |team: &Vec<ShownAvatar>| LeyLineChallengePlayerTeam {
+    let team = |team: &Vec<ShownAvatar>| DungeonTeamBuilderTeamInfo {
         avatar_info_list: team.iter().map(avatar).collect(),
-        ..LeyLineChallengePlayerTeam::default()
+        ..DungeonTeamBuilderTeamInfo::default()
     };
 
-    LeyLineChallengePlayerState {
+    LeyLineChallengePlayerInfo {
         uid: uid.0,
         team_info_list: teams.iter().map(team).collect(),
-        ..LeyLineChallengePlayerState::default()
+        ..LeyLineChallengePlayerInfo::default()
     }
 }
 
@@ -1093,7 +1093,7 @@ fn battlefield_records(
             is_finished: time_s.is_some(),
             cost_time: time_s.unwrap_or_default(),
             round,
-            round_team_list: vec![LeyLineChallengeTeamInfo {
+            team_info_list: vec![LeyLineChallengeTeamInfo {
                 uid: uid.0,
                 avatar_info_list: team.iter().map(avatar).collect(),
                 ..LeyLineChallengeTeamInfo::default()
@@ -1239,8 +1239,8 @@ mod tests {
     use open_shen_player_core::item;
     use open_shen_proto::Command;
     use open_shen_proto::game::{
-        LeyLineChallengeSetReliquaryReq, LeyLineChallengeSetReliquaryRsp,
-        LeyLineChallengeSettleNotify,
+        LeyLineChallengeContextNotify, LeyLineChallengeSetReliquaryReq,
+        LeyLineChallengeSetReliquaryRsp, LeyLineChallengeSettleNotify, LeyLineChallengeStage,
     };
     use open_shen_resources::{
         ActivityTables, ConstValueRow, ConstValues, CountRange, DropEntry, DropRow, DropTables,
@@ -1256,7 +1256,8 @@ mod tests {
     };
     use open_shen_world_dungeon::{DungeonDef, PlayerSettle, PlayerStats, SettleResult};
     use open_shen_world_gadget::{Monster, kill_monster};
-    use open_shen_world_scene::enter::{ScenePresence, leave_world};
+    use open_shen_world_scene::enter::{ScenePresence, TransferReason, leave_world};
+    use open_shen_world_scene::events::TransferFinished;
     use open_shen_world_scene::kind::SceneKind;
     use open_shen_world_scene::scene::{SceneLayout, despawn_scene, get_or_spawn_scene_of_kind};
 
@@ -1307,7 +1308,11 @@ mod tests {
             ..ActivityTables::default()
         });
 
-        let dungeon = DungeonRow { id: DUNGEON, ..DungeonRow::default() };
+        let dungeon = DungeonRow {
+            id: DUNGEON,
+            dungeon_type: "DUNGEON_LEY_LINE_CHALLENGE".to_owned(),
+            ..DungeonRow::default()
+        };
         let domain = |id, statue_drop| DungeonRow {
             id,
             statue_cost_id: RESIN,
@@ -1803,6 +1808,39 @@ mod tests {
         fixture.world.entity_mut(fixture.owner).insert(presence);
     }
 
+    /// The contexts sent to the owner once a transfer to the scene they stand in is done.
+    fn contexts(fixture: &mut Fixture) -> Vec<LeyLineChallengeContextNotify> {
+        let arrived = TransferFinished {
+            uid: OWNER,
+            scene_id: SceneId(30_002),
+            reason: TransferReason::DungeonEnter,
+        };
+        context::on_arrived(&mut fixture.world, &arrived);
+
+        let sent = fixture.world.resource_mut::<Outbox>().take();
+        let to_owner = sent.into_iter().filter(|out| out.to == to_owner());
+
+        to_owner
+            .filter_map(|out| LeyLineChallengeContextNotify::try_from(out.packet).ok())
+            .collect()
+    }
+
+    #[test]
+    fn an_arena_without_a_fight_gets_a_context_and_a_place_outside_none() {
+        let mut fixture = fixture();
+        let outside = contexts(&mut fixture);
+        stand_in_fight(&mut fixture);
+        let fighting = contexts(&mut fixture);
+        let scene = fixture.scene;
+        fixture.world.entity_mut(scene).remove::<ActivityDungeon>();
+
+        let bare = contexts(&mut fixture);
+
+        assert!(outside.is_empty() && fighting.is_empty());
+        let difficulties: Vec<u32> = bare.iter().map(|context| context.difficulty).collect();
+        assert_eq!(difficulties, [1]);
+    }
+
     #[test]
     fn a_claim_after_leaving_the_fight_is_refused_as_outside_the_challenge() {
         let mut fixture = with_resin(30);
@@ -2099,55 +2137,75 @@ mod tests {
         };
         let teams = vec![vec![avatar], vec![avatar], Vec::new()];
 
-        let state = player_state(OWNER, &teams);
+        let info = player_info(OWNER, &teams);
         let records = battlefield_records(OWNER, &teams, &[30]);
 
-        assert_eq!((state.uid, state.team_info_list.len()), (OWNER.0, 3));
+        assert_eq!((info.uid, info.team_info_list.len()), (OWNER.0, 3));
         assert_eq!(
-            state.team_info_list[0].avatar_info_list[0].avatar_id,
+            info.team_info_list[0].avatar_info_list[0].avatar_id,
             10_000_005
         );
         assert_eq!(records.len(), 3);
         assert!(records[0].is_finished && !records[1].is_finished);
         assert_eq!((records[0].round, records[0].cost_time), (1, 30));
-        assert_eq!(records[0].round_team_list[0].avatar_info_list[0].level, 90);
+        assert_eq!(records[0].team_info_list[0].avatar_info_list[0].level, 90);
     }
 
     #[test]
-    fn a_stage_request_starts_a_prepared_battlefield_and_retries_a_fought_one() {
-        use open_shen_proto::game::LeyLineChallengeStageReqA;
+    fn a_round_start_opens_the_prepared_battlefield_and_a_restart_prepares_it_again() {
+        use open_shen_proto::game::{
+            LeyLineChallengeRestartBattleReq, LeyLineChallengeStartRoundReq,
+        };
 
         let mut fixture = running_fight();
-        ask(&mut fixture, LeyLineChallengeStageReqA::default());
+        ask(&mut fixture, LeyLineChallengeRestartBattleReq::default());
+        assert!(progress(&fixture).prepare.is_some());
+
+        ask(&mut fixture, LeyLineChallengeStartRoundReq::default());
         wait_prepare(&mut fixture);
         assert!(progress(&fixture).alive.is_some());
 
-        ask(&mut fixture, LeyLineChallengeStageReqA::default());
+        ask(&mut fixture, LeyLineChallengeRestartBattleReq::default());
         assert!(progress(&fixture).prepare.is_some());
     }
 
     #[test]
-    fn a_start_is_answered_by_the_replies_that_close_the_key_page() {
-        use open_shen_proto::game::{
-            LeyLineChallengeStageReqA, LeyLineChallengeStageRspA, LeyLineChallengeStageRspB,
-            LeyLineChallengeStageRspC, LeyLineChallengeStageRspD,
-        };
+    fn a_round_start_is_answered_by_the_reply_that_closes_the_key_page() {
+        use open_shen_proto::game::{LeyLineChallengeChangeTeamRsp, LeyLineChallengeStartRoundReq};
 
         let mut fixture = running_fight();
         fixture.world.resource_mut::<Outbox>().take();
-        ask(&mut fixture, LeyLineChallengeStageReqA::default());
+        ask(&mut fixture, LeyLineChallengeStartRoundReq::default());
 
         let sent = fixture.world.resource_mut::<Outbox>().take();
-        let kinds: Vec<_> = sent.iter().map(|out| out.packet.kind()).collect();
-        assert!(kinds.contains(&LeyLineChallengeStageRspC::KIND));
-        assert!(kinds.contains(&LeyLineChallengeStageRspD::KIND));
-        assert!(!kinds.contains(&LeyLineChallengeStageRspA::KIND));
-        assert!(!kinds.contains(&LeyLineChallengeStageRspB::KIND));
+        let replies = sent
+            .iter()
+            .filter(|out| out.packet.kind() == LeyLineChallengeChangeTeamRsp::KIND);
+        assert_eq!(replies.count(), 1);
+    }
+
+    #[test]
+    fn a_team_change_leaves_the_battlefield_prepared() {
+        use open_shen_proto::game::{LeyLineChallengeChangeTeamReq, LeyLineChallengeChangeTeamRsp};
+
+        let mut fixture = running_fight();
+        let ctx = ctx(&fixture);
+        let registry = fixture.registry.clone();
+        let Some(Handler::Request(handler)) = registry.handler(LeyLineChallengeChangeTeamReq::KIND)
+        else {
+            panic!("the team change has no request handler");
+        };
+        let request = LeyLineChallengeChangeTeamReq::default();
+        let reply = handler(&mut fixture.world, &ctx, request.into());
+
+        let reply = LeyLineChallengeChangeTeamRsp::try_from(reply).unwrap();
+        assert_eq!(reply.retcode, Retcode::SUCC.0);
+        assert!(progress(&fixture).prepare.is_some());
     }
 
     #[test]
     fn giving_up_settles_the_fight_as_left() {
-        use open_shen_proto::game::LeyLineChallengeGiveUpReq;
+        use open_shen_proto::game::LeyLineChallengeQuitBattleReq;
 
         let mut fixture = running_fight();
         let mut instance = fixture
@@ -2159,7 +2217,7 @@ mod tests {
         press(&mut fixture);
         fixture.world.resource_mut::<Outbox>().take();
 
-        ask(&mut fixture, LeyLineChallengeGiveUpReq::default());
+        ask(&mut fixture, LeyLineChallengeQuitBattleReq::default());
 
         assert_eq!(stages(&mut fixture), [LeyLineChallengeStage::PREPARE]);
         let fights = fixture.world.resource::<FightBosses>();

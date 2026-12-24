@@ -51,12 +51,13 @@ pub use skill::depot::{
     DepotPlan, change_element, check_avatar_element, check_change_element, check_change_element_to,
     element, traveler,
 };
-pub use skill::gm::{GmSkillError, SkillSlot, set_skill_level_by_gm};
+pub use skill::gm::{SkillGmError, SkillSlot, set_skill_level_by_gm};
 pub use skill::{
     ConstellationError, DepotState, ProudSkillId, SkillPlan, TalentId, TalentPlan,
     check_skill_upgrade, check_unlock_talent, constellation_talents, extra_levels,
     reset_constellations, unlock_constellations, unlock_talent, upgrade_skill,
 };
+pub(crate) use skill::{GmSkillError, SkillLevels, set_skill_levels_by_gm};
 pub use skin::fashion::{
     CostumeId, CostumePlan, FlycloakId, FlycloakPlan, change_costume, check_change_costume,
     check_wear_flycloak, unlock_costume, unlock_flycloak, wear_flycloak,

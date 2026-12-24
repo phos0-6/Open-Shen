@@ -17,12 +17,21 @@ message CallerInfo {
   string language = 5; // a `Lang` suffix such as "EN" or a BCP 47 tag; empty: not sent
 }
 
-// weapon_level or weapon_rank set: weapons only, made at them; an offline target is refused
+// all_weapons reads weapon_level and weapon_rank and refuses an offline target; else both are unread
 message GrantItemsOp {
   repeated open_shen.common.ItemCount items = 1;
-  uint32 weapon_level = 2; // 0: a new weapon's level
-  uint32 weapon_rank = 3; // refinement as players count it, 1 to 5; 0: a new weapon's
+  uint32 weapon_level = 2;
+  uint32 weapon_rank = 3; // refinement as players count it, 1 to 5
   bool all_weapons = 4; // one of every 3 to 5 star weapon in the game's pack; items unread
+}
+
+// An op of its own, as a game older than it would give the item without the stats
+message GrantWeaponOp {
+  uint32 item_id = 1;
+  uint32 count = 2;
+  uint32 level = 3;
+  optional uint32 ascension = 4;  // unset: the lowest that allows the level
+  uint32 refinement_rank = 5;     // as shown, from 1
 }
 
 // scene_id 0: the current scene; born: the scene's born point, x, y and z unread
@@ -195,6 +204,7 @@ message AdminOp {
     ResetAvatarRename reset_avatar_rename = 20;               // appended as an offline op
     WorldMembersOp world_members = 21;                        // what @w means, read by the router
     TeleportToPlayerOp teleport_to_player = 22;
+    GrantWeaponOp grant_weapon = 23;
   }
 }
 

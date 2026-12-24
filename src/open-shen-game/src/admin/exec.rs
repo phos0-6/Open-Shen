@@ -13,8 +13,9 @@ use open_shen_i18n::Locale;
 use open_shen_player_core::basic::props::{self, PlayerProp, PropOwner, set_prop};
 use open_shen_player_core::event::{PlayerEventKind, emit_player};
 use open_shen_player_core::item::{
-    ActionReason, Cost, Currency, EquipInit, GmWeaponError, check_cost, check_grant, count,
-    gm_weapon_init, grant, grant_equipment, pay, set_debt,
+    ActionReason, Cost, Currency, EquipInit, GmWeaponError, WeaponGrant, WeaponGrantError,
+    check_cost, check_grant, count, gm_weapon_init, grant, grant_equipment, grant_weapon, pay,
+    set_debt,
 };
 use open_shen_player_core::scene_progress::{MapCategory, open_all, unlock_all};
 use open_shen_player_quest::content::ContentList;
@@ -30,9 +31,9 @@ use open_shen_proto::game::{
 };
 use open_shen_resources::{Lang, NameKind};
 use open_shen_transport::admin::{
-    AdminError, AdminOp, CustomOp, GodmodeOp, GrantItemsOp, GrantProductOp, QuestAction,
-    QuestContentList, QuestOp, QuestStepState, SetPropOp, SpawnKind, SpawnOp, TeleportOp,
-    UnlockMapCategory, UnlockMapOp, admin_op,
+    AdminError, AdminOp, CustomOp, GodmodeOp, GrantItemsOp, GrantProductOp, GrantWeaponOp,
+    QuestAction, QuestContentList, QuestOp, QuestStepState, SetPropOp, SpawnKind, SpawnOp,
+    TeleportOp, UnlockMapCategory, UnlockMapOp, admin_op,
 };
 use open_shen_types::{
     GadgetId, ItemCount, ItemId, ItemLimitType, LifeState, MainQuestId, MonsterId, QuestId,
@@ -158,6 +159,7 @@ pub fn exec(
     let locale = Locale::from(lang);
     let lines = match &op.op {
         Some(admin_op::Op::GrantItems(op)) => give(world, player, op, locale),
+        Some(admin_op::Op::GrantWeapon(op)) => give_weapon(world, player, op, locale),
         Some(admin_op::Op::Teleport(op)) => teleport(world, player, op, locale),
         Some(admin_op::Op::Spawn(op)) => spawn(world, player, op, locale),
         Some(admin_op::Op::SetProp(op)) => set(world, player, op, locale),
@@ -214,17 +216,10 @@ fn give(
     }
 
     let items: Vec<ItemCount> = op.items.iter().cloned().map(ItemCount::from).collect();
-    let weapons = weapon_inits(world, op, &items)?;
     check_grant(world, player, &items, GM_REASON)
         .map_err(|retcode| ExecError::Rejected(Retcode(retcode.0)))?;
 
-    let lost = match weapons {
-        Some(inits) => {
-            grant_weapons(world, player, &items, &inits);
-            Vec::new()
-        }
-        None => grant(world, player, &items, GM_REASON).lost,
-    };
+    let lost = grant(world, player, &items, GM_REASON).lost;
 
     let uid = world
         .get::<PlayerUid>(player)
@@ -307,29 +302,6 @@ fn every_weapon<'a>(
     weapons
 }
 
-/// One init per line, `None` when the op sets neither a weapon level nor a rank.
-fn weapon_inits(
-    world: &World,
-    op: &GrantItemsOp,
-    items: &[ItemCount],
-) -> Result<Option<Vec<EquipInit>>, ExecError> {
-    if op.weapon_level == 0 && op.weapon_rank == 0 {
-        return Ok(None);
-    }
-
-    let data = world.resource::<GameData>().0.clone();
-    let level = (op.weapon_level != 0).then_some(op.weapon_level);
-    let rank = (op.weapon_rank != 0).then_some(op.weapon_rank);
-    let mut inits = Vec::with_capacity(items.len());
-    for line in items {
-        let init = gm_weapon_init(&data, line.item, level, rank)
-            .map_err(|error| ExecError::Custom(weapon_refusal(line.item, &error)))?;
-        inits.push(init);
-    }
-
-    Ok(Some(inits))
-}
-
 fn weapon_refusal(item: ItemId, error: &GmWeaponError) -> String {
     let item = item.0;
     match error {
@@ -352,6 +324,50 @@ fn grant_weapons(world: &mut World, player: Entity, items: &[ItemCount], inits: 
             grant_equipment(world, player, line.item, *init);
         }
     }
+}
+
+fn give_weapon(
+    world: &mut World,
+    player: Entity,
+    op: &GrantWeaponOp,
+    locale: Locale,
+) -> Result<Vec<Text>, ExecError> {
+    let weapon = WeaponGrant {
+        item: ItemId(op.item_id),
+        count: op.count,
+        level: op.level,
+        ascension: op.ascension,
+        rank: op.refinement_rank,
+    };
+
+    let report = grant_weapon(world, player, weapon, GM_REASON)
+        .map_err(|error| weapon_refused(&error, weapon.item, locale))?;
+
+    let uid = world
+        .get::<PlayerUid>(player)
+        .map(|uid| uid.0)
+        .unwrap_or_default();
+    let line = ItemCount { item: weapon.item, count: weapon.count };
+
+    Ok(gave(&[line], &report.lost, uid, locale))
+}
+
+fn weapon_refused(error: &WeaponGrantError, item: ItemId, locale: Locale) -> ExecError {
+    let item: (&str, &dyn Display) = ("item", &item);
+    let text = match error {
+        WeaponGrantError::NotWeapon(_) => said(locale, "admin-weapon-not-weapon", &[item]),
+        WeaponGrantError::Level(top) => {
+            said(locale, "admin-weapon-bad-level", &[item, ("top", top)])
+        }
+        WeaponGrantError::Ascension { ascension, level } => {
+            let args = [item, ("ascension", ascension), ("level", level)];
+            said(locale, "admin-weapon-bad-ascension", &args)
+        }
+        WeaponGrantError::Rank(top) => said(locale, "admin-weapon-bad-rank", &[item, ("top", top)]),
+        WeaponGrantError::Refused(retcode) => return ExecError::Rejected(Retcode(retcode.0)),
+    };
+
+    ExecError::Custom(text)
 }
 
 /// Each line as given, less what the grant lost of its item.
@@ -1450,24 +1466,6 @@ mod tests {
     }
 
     #[test]
-    fn a_weapon_level_on_an_item_that_is_no_weapon_is_refused_before_the_grant() {
-        let (mut world, player) = world();
-        let unknown = ItemCount { item: ItemId(999_999), count: 1 };
-        let give = op(admin_op::Op::GrantItems(GrantItemsOp {
-            items: vec![unknown.into()],
-            weapon_level: 90,
-            ..GrantItemsOp::default()
-        }));
-
-        let ran = exec(&mut world, player, &give, Lang::En);
-
-        let refusal = "Item 999999 is not a weapon, so it takes no level or rank.";
-        assert_eq!(ran, Err(ExecError::Custom(refusal.to_owned())));
-        let count = open_shen_player_core::item::count(&world, player, ItemId(999_999));
-        assert_eq!(count, 0);
-    }
-
-    #[test]
     fn a_give_skips_the_lifetime_item_limit() {
         let keepsake = ItemId(101_501);
         let row = MaterialRow {
@@ -1518,6 +1516,29 @@ mod tests {
             20
         );
         assert_eq!(world.get::<ObtainTotals>(player), None);
+    }
+
+    #[test]
+    fn each_weapon_refusal_comes_from_the_locale_files() {
+        let refused =
+            |error| weapon_refused(&error, ItemId(11501), Locale::EnUs).message(Locale::EnUs);
+
+        assert_eq!(
+            refused(WeaponGrantError::NotWeapon(ItemId(11501))),
+            "Item 11501 is not a weapon, so it takes no level, ascension or refinement."
+        );
+        assert_eq!(
+            refused(WeaponGrantError::Level(90)),
+            "Weapon 11501 takes a level from 1 to 90."
+        );
+        assert_eq!(
+            refused(WeaponGrantError::Ascension { ascension: 1, level: 19 }),
+            "Weapon 11501 cannot be at ascension 1 and level 19."
+        );
+        assert_eq!(
+            refused(WeaponGrantError::Rank(5)),
+            "Weapon 11501 takes a refinement rank from 1 to 5."
+        );
     }
 
     #[test]

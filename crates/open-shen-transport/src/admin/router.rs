@@ -796,14 +796,12 @@ impl AdminRouter {
                 };
             }
             (admin_op::Op::TeleportToPlayer(_), Some(uid)) => {
-                return match self.on_game(scope, uid, request).await {
-                    // A game older than the op reads it as unset.
-                    Err(AdminError::WrongServer) => Err(AdminError::BadArgument(format!(
-                        "The game server of player {uid} must be updated before it can \
-                         teleport to a player."
-                    ))),
-                    ran => ran,
-                };
+                let action = "teleport to a player";
+                return self.on_newer_game(scope, uid, request, action).await;
+            }
+            (admin_op::Op::GrantWeapon(_), Some(uid)) => {
+                let action = "give a weapon at a chosen level";
+                return self.on_newer_game(scope, uid, request, action).await;
             }
             (_, Some(uid)) => return self.on_game(scope, uid, request).await,
         };
@@ -812,6 +810,24 @@ impl AdminRouter {
             let reply = Reply { status: Status::Success, lines, breaks: Vec::new() };
             AdminOutcome::from_reply(&reply)
         })
+    }
+
+    /// `on_game` for an op newer than the first release.
+    ///
+    /// A game older than the op reads it as unset, so it asks for an update.
+    async fn on_newer_game(
+        &self,
+        scope: &Scope,
+        uid: Uid,
+        request: &AdminRequest,
+        action: &str,
+    ) -> Result<AdminOutcome, AdminError> {
+        match self.on_game(scope, uid, request).await {
+            Err(AdminError::WrongServer) => Err(AdminError::BadArgument(format!(
+                "The game server of player {uid} must be updated before it can {action}."
+            ))),
+            ran => ran,
+        }
     }
 
     async fn kick(&self, scope: &Scope, uid: Uid) -> Result<Vec<Text>, AdminError> {
@@ -909,8 +925,8 @@ impl AdminRouter {
         uid: Uid,
         op: &GrantItemsOp,
     ) -> Result<AdminOutcome, AdminError> {
-        // The offline grant has no field for them, so a weapon made to order needs the target online.
-        if op.weapon_level != 0 || op.weapon_rank != 0 || op.all_weapons {
+        // The offline grant has no field for a weapon's level, so every weapon needs the target online.
+        if op.all_weapons {
             return Err(AdminError::PlayerOffline(uid));
         }
 
@@ -1945,6 +1961,7 @@ const GM_REASON: u32 = ActionReasonType::GM.0.cast_unsigned();
 pub fn op_name(op: Option<&admin_op::Op>) -> &'static str {
     match op {
         Some(admin_op::Op::GrantItems(_)) => "grant_items",
+        Some(admin_op::Op::GrantWeapon(_)) => "grant_weapon",
         Some(admin_op::Op::Teleport(_)) => "teleport",
         Some(admin_op::Op::Spawn(_)) => "spawn",
         Some(admin_op::Op::SetProp(_)) => "set_prop",

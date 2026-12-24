@@ -100,7 +100,8 @@ lookup their arguments resolve through, the dispatcher every frontend awaits (`C
 - `player/element.rs`: `element <player> <element>`, a world command of the game's own: the
   player's Traveler, field or not, moved to that element's candidate depot with player-core's
   `check_avatar_element` and `change_element`, its old energy zeroed first.
-- `player/give.rs`: `give <player> <item> [count]` with the named weapon `lv` and `r`, `mail <player> <title> <body>
+- `player/give.rs`: `give <player> <item> [count]` with the named `lv`, `asc` and `r` of a weapon
+  (a `GrantWeaponOp`), `mail <player> <title> <body>
   [<item_id>:<count>...]` with the named `limit`, `recharge <player> mcoin|card <product> |
   battle-pass`: their op builders.
 - `player/ops.rs`: `tp <player> <player|x y z [scene]>`, `tp <player> scene <scene>` (the scene's

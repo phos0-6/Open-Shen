@@ -93,7 +93,7 @@ and the save parts.
   `ServerLuaTriggerEvent` executor into world-ability's `Executors`).
 - `src/load.rs`: `GroupLoadConfig`, `GroupLoadHooks` (048's steps after the restore, after a
   suite pick that changes the saved suite and after the suites; `unload_holds`, other crates'
-  legs of official `canUnload`), `GroupReload`,
+  legs of official `canUnload`, whose script timer leg is here), `GroupReload`,
   `load_around_anchors`, validity, `load_group` (with official `cleanBin` when the suite pick
   changes the saved suite or finds it gone, which also drops the saved extra suites),
   `unload_group` (will-unload held as `WillUnloadPending` inside a Lua call, run when the unload
@@ -134,8 +134,9 @@ and the save parts.
   (official `isGroupReplaceable`'s save and entry rule; an applied entry stores its version + 1,
   as `loadGroupFromContext`), `DeathKind`, `on_member_died`, `record_deleted` (official
   `addDeletedEntityRecord`: only a current-suite monster or gadget stays dead),
-  `record_oneoff_death`, `group_cleared`; a gadget 017's `ViewpointOneoffs` lists counts as
-  `isOneoff` (048's every-viewpoint-one-off deviation).
+  `record_oneoff_death`, `recover_oneoff_loot` (at load, opened chests and picked points of a save
+  from before their script said `isOneoff`), `group_cleared`; a gadget 017's `ViewpointOneoffs`
+  lists counts as `isOneoff` (048's every-viewpoint-one-off deviation).
 - `src/region.rs`: `ScriptRegion` containment per shape, `RegionMembers`, `PlayerControlled`,
   `update_regions` for current avatars and player-controlled entities (a hidden one stands in
   no region), `leave_on_disappear` (a hidden or departing avatar leaves at once), reload
