@@ -24,11 +24,8 @@ cargo run -p open-shen --bin open-shen -- --config resources/open-shen-7.3.toml 
 Eski Windows PowerShell 5.1'de aynı satır `cmd /c "... 2>&1" | Tee-Object -FilePath sunucu73.log` biçiminde
 yazılır; log UTF-16 olur.
 
-- Önce 7.3 protokol düzeltmeleri uygulanmış olmalı (`CLAUDE.md` madde 19-20). Depo kökünden
-  `.\proto73.ps1` (5.1'de `powershell -ExecutionPolicy Bypass -File .\proto73.ps1`): sonunda yeşil "tamam" yazmalı, kırmızı
-  `ATLANDI` olmamalı (`9 files changed`). `git submodule update`'ten sonra ya da
-  `git -C crates\open-shen-proto diff --stat` başka bir şey gösteriyorsa yeniden çalıştır (betik her
-  seferinde temizleyip baştan uygular).
+- Önce `.\proto73.ps1` çalıştırılmış olmalı (`CLAUDE.md` madde 24): sonunda yeşil "tamam" ve
+  `1 file changed` yazmalı. `git submodule update`'ten sonra yeniden çalıştır.
 - Abyss 12. katı yeni sezonun (126) bosslarıyla açmak için depo kökünden `.\abyss73.ps1` (`CLAUDE.md`
   madde 21): sonunda yeşil "tamam" yazmalı. Pack yeniden derlenince tekrar çalıştır; geri almak için
   `.\abyss73.ps1 -Geri`. Sunucu kapalıyken çalıştır, sonra sunucuyu yeniden aç.
@@ -92,8 +89,8 @@ mesaj demektir (madde 19'daki `defense_id` ve Skirk düzeltmeleri gibi).
 - [x] Yae: Witch's Revelation pasifi açık, ulti Sesshou Sakura'ları yok etmiyor, değiştirince pasif
   açık kalıyor; Wriothesley de (madde 11) (2026-12-18)
 - [x] Zibai (4'lü Night of the Sky's Unveiling) + Columbina: Lunar tepkiden 4 sn içinde kritik +%30;
-  tek Moonsign karakteriyle +%15 (ACC-396) (2026-12-18, kritik buff'ı)
-- [ ] Aino (4'lü Silken Moon's Serenade): takım EM'si tek Moonsign'la +60, ikiyle +120 (ACC-396)
+  tek Moonsign karakteriyle +%15 (ACC-403) (2026-12-18, kritik buff'ı)
+- [ ] Aino (4'lü Silken Moon's Serenade): takım EM'si tek Moonsign'la +60, ikiyle +120 (ACC-403)
 - [ ] Sunucu açılış logunda `no row fills` yok (madde 17; 2026-12-18 açılışlarında yoktu)
 - [x] Gerçek pack testi 7.3 pack'inde geçti: `the_real_pack_fills_...` (2026-12-18)
 
@@ -133,16 +130,16 @@ Her yeni karakter için (`avatar add @s "<tam İngilizce ad>"`, `avatar level @s
 
 ### A5. Bizim komutlarımız 7.3'te
 
-- [ ] `build @s arlecchino dps`: liste geliyor, 5 parça giyiliyor (ACC-393)
+- [ ] `build @s arlecchino dps`: liste geliyor, 5 parça giyiliyor (ACC-401)
 - [x] `build @s anastasya` ve `build @s danica`: yeni buildler listeleniyor; `build @s anastasya epochal`
   4'lü Epochal Advent (Kritik Hasar taç) giydiriyor, `build @s danica furnace-support` ER kum ve ATK% taçlı
-  Heart of the Furnace giydiriyor (ACC-393) (2026-12-18)
+  Heart of the Furnace giydiriyor (ACC-401) (2026-12-18)
 - [x] `give @s weapons all 90 5`: sayı makul (7.2'de 244), çanta doğru (ACC-397) (2026-12-18, `give`
   dal sırası düzeltmesinden sonra)
-- [ ] `give @s 11509 lv90 r5` ve `give @s 11509 lv80` (ACC-395); `lv90 r5` 2026-12-18'de çalıştı, `lv80`
+- [ ] `give @s 11509 lv90 r5` ve `give @s 11509 lv80` (ACC-394); `lv90 r5` 2026-12-18'de çalıştı, `lv80`
   denenmedi
 - [ ] `relic @s 81521 20 cr cd:5 atk% er em` (madde 2)
-- [ ] `skill @s active all 10`, `skill @s active 3 9` (ACC-394)
+- [ ] `skill @s active all 10`, `skill @s active 3 9` (ACC-402)
 - [ ] `element @s electro` Gezgin sahadayken (ACC-398)
 - [ ] `talent reset @s active` C6 bir karakterde, relog sonrası takımyıldız yok (ACC-399)
 
@@ -188,13 +185,27 @@ Henüz denenmeyenler:
 - [ ] Zor+ artifact ödülü (öncelikli değil)
 - [ ] Yeni bossların 1-5. zorluklardaki canı makul (1-3'te ve 4'te kurt için tahmin)
 
+### A8. Upstream v0.1.8 (madde 24, `test/upstream-0.1.8` dalı)
+
+- [ ] Derleme geçiyor, giriş normal, sürüm 0.1.8
+- [ ] Hızlı regresyon (eski düzeltmelerimiz artık upstream protokolünden): canavar hasar alıyor, enerji küresi
+  düşüyor, haritada noktalar açık, Skirk'ün göstergesi doluyor
+- [ ] Cadılık ve Moonsign kritikleri (ability hash'leri artık açık): Varka +%20, Zibai + Columbina +%30
+- [ ] Abyss: kat/oda başlığı ve soldaki yıldız şartları doğru
+- [ ] Kasvetli Taarruz: anahtarın sayfasında takım kutuları dolu
+- [ ] Kasvetli Taarruz: "Başla" sayfayı kapatıyor ve boss doğuyor
+- [ ] Kasvetli Taarruz: takımı değiştirip kaydedince dövüş başlamıyor; "Başla" ile yeni takım sahada
+- [ ] Kasvetli Taarruz: yeniden dene ve "Mücadeleyi Bırak" çalışıyor
+- [ ] `give @s 11509 lv90 r5`, `give @s weapons all 90 5`, `build`, `relic`, `skill` çalışıyor
+- [ ] Haritadaki bölge seçicide açılmış ülkeler görünüyor
+
 ## B. Açık kalan eski testler (7.2'den; artık 7.3'te de yapılabilir)
 
-- [ ] ACC-394: `skill @s active all 10` (3 yetenek 10, relog'suz), `skill @s active 3 9`
-- [ ] ACC-394: `skill @s team e 6` dört sahip olunan karakterle; takımyıldız +3 üstüne ekleniyor
-- [ ] ACC-394: `skill @s all all 10`, relog; hepsi 10'da kalıyor
-- [ ] ACC-395: `give @s 11509 lv90 r5` (90/90, R5), `give @s 11509 lv80` (80/80, R1)
-- [ ] ACC-395: `give @s 202 1000 lv20` reddediliyor (silah değil); hedef offline iken `give @<uid>
+- [ ] ACC-402: `skill @s active all 10` (3 yetenek 10, relog'suz), `skill @s active 3 9`
+- [ ] ACC-402: `skill @s team e 6` dört sahip olunan karakterle; takımyıldız +3 üstüne ekleniyor
+- [ ] ACC-402: `skill @s all all 10`, relog; hepsi 10'da kalıyor
+- [ ] ACC-394: `give @s 11509 lv90 r5` (90/90, R5), `give @s 11509 lv80` (80/80, R1)
+- [ ] ACC-394: `give @s 202 1000 lv20` reddediliyor (silah değil); hedef offline iken `give @<uid>
   11509 lv90` reddediliyor
 - [ ] WLD-263 co-op: ev sahibi Furina'nın E'sini kullanıp değiştiriyor; misafir Salon üyelerini görüyor
 - [ ] WLD-263 co-op: kalan iki işaretsiz kontrol (`docs/CATALOGUE.md`)

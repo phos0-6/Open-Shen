@@ -176,10 +176,10 @@ itibaren her iş kurallara uygun `feat`/`fix`/`refactor` + `docs` commit'leriyle
 | 1 | Odette/Furina: summon'lar ve special proud skill açılışı | çalışıyor, gadget hook'u kaba çözüm |
 | 2 | `relic` komutu | çalışıyor (`COMMANDS.md`'de, madde 18) |
 | 3 | Cadılık `SGV_HexenzirkelLevel` | çalışıyor (madde 17'de pack'e bağlandı) |
-| 4, 8 | `build` komutu ve 465 build (8a: Anastasya, Danica) | çalışıyor (ACC-393), yüklendi |
-| 5, 6 | `skill`, `give ... lv r` | çalışıyor, oyun içi kontroller işaretsiz (ACC-394/395) |
+| 4, 8 | `build` komutu ve 465 build (8a: Anastasya, Danica) | çalışıyor (ACC-401), yüklendi |
+| 5, 6 | `skill`, `give ... lv r` | çalışıyor, oyun içi kontroller işaretsiz (ACC-402, `give` için ACC-394) |
 | 7, 7a | Cadılık pasifleri ve set kritiği | çalışıyor |
-| 9 | Moonsign `SGV_MoonPhaseLevel` | çalışıyor (ACC-396) |
+| 9 | Moonsign `SGV_MoonPhaseLevel` | çalışıyor (ACC-403) |
 | 10 | Abyss "Ödülleri Al" takılması | açık, sezon sıfırlamasında log |
 | 11 | Witch's Revelation pasifleri | çalışıyor |
 | 12 | Disenchantment kritiği statlarda yok | hata değil |
@@ -193,6 +193,7 @@ itibaren her iş kurallara uygun `feat`/`fix`/`refactor` + `docs` commit'leriyle
 | 21 | 7.3 Abyss sezon 126'nın 12. kat bossları, `abyss73.ps1` | çalışıyor (2026-12-19), 11. kat eski sezonda |
 | 22 | Kasvetli Taarruz (Stygian Onslaught), hedef: resmî sunucudaki gibi | oynanıyor, yüklendi (2026-12-23); dört eksik var, upstream'in 7.3 protokolü gelince devam |
 | 23 | Abyss'te yeniden başlatınca bekleme süreleri sıfırlanıyor | çalışıyor (DUN-66, 2026-12-23) |
+| 24 | Upstream v0.1.8 merge, 7.3 protokolü `ed0171d` | test dalında (`test/upstream-0.1.8`), oyunda denenmedi |
 
 ### 1. Odette ve Furina yetenek sorunu
 
@@ -271,7 +272,7 @@ kullanıcıyla doğrula ve buraya yaz.
 
 Commit'ler: `c79c460` (`feat(player-core)`: `gm_set_rolls`) ve `0a08753` (`feat(game)`: `build`
 komutu). Kullanıcı Windows'ta derledi ve oyunda Varka ile denedi: liste geldi, build giyildi
-(ACC-393'ün Varka kontrolü işaretli). Arlecchino/Gezgin/5 alt statlı Mizuki kontrolleri açık.
+(ACC-401'ün Varka kontrolü işaretli). Arlecchino/Gezgin/5 alt statlı Mizuki kontrolleri açık.
 
 - Kullanım: `build <player> <avatar>` build adlarını listeler (ör. `build @s arlecchino` ->
   `Builds of Arlecchino: dps.`); `build <player> <avatar> <build>` buildi verir ve giydirir.
@@ -296,7 +297,7 @@ komutu). Kullanıcı Windows'ta derledi ve oyunda Varka ile denedi: liste geldi,
   `commands/player/mod.rs`, `commands/mod.rs` (`stock_commands`), `seam/avatar/equip.rs` ve
   `seam/mod.rs` (`send_equip_change` `pub(crate)`), game `Cargo.toml` (`toml` normal dependency),
   `item/relic/upgrade.rs`, `item/mod.rs`, ilgili `INDEX.md`'ler, `docs/wiki/COMMANDS.md`,
-  `docs/CATALOGUE.md` (ACC-393), `docs/CHECKLIST.md`.
+  `docs/CATALOGUE.md` (ACC-401), `docs/CHECKLIST.md`.
 
 ### 5. Yetenek (talent) seviyeleri: `skill` komutu
 
@@ -339,7 +340,7 @@ komutu). Kullanıcı Windows'ta derledi ve oyunda Varka ile denedi: liste geldi,
   submodule'ü indirilemedi); yalnız stable `rustfmt` ile yeni dosyalar formatlandı.
 - Kullanıcının Windows makinesinde (2026-12-15): patch `git apply` ile uygulandı, `cargo build`
   geçti (sunucu açıldı). Kullanıcı oyunda `skill` ve `give ... lv r`'yi denedi ve "çalışıyor"
-  dedi; **hangi ACC-394/395 adımlarının denendiği yazılmadı**, CATALOGUE kutuları bu yüzden boş.
+  dedi; **hangi ACC-402/394 adımlarının denendiği yazılmadı**, CATALOGUE kutuları bu yüzden boş.
 - Testler: yalnız `cargo test -p open-shen-player-core gm` çalıştı ve görünen son satır
   `0 passed; ... 12 filtered out` idi. Bu büyük ihtimalle doc-test grubunun satırı; birim
   testlerinin geçip geçmediği **bilinmiyor**. Hiç çalıştırılmayanlar:
@@ -348,7 +349,7 @@ komutu). Kullanıcı Windows'ta derledi ve oyunda Varka ile denedi: liste geldi,
   `command_reference` (`COMMANDS.md` elle yazıldı; `relic` girdisi zaten eksikti, büyük ihtimalle
   başarısız olur -> `OPEN_SHEN_BLESS_COMMANDS=1` ile yeniden üret), `clippy`, tüm workspace testi.
 - Sıradaki oturumda ilk iş: bu testleri tek tek çalıştırıp çıktının **tamamına** bak
-  (her test binary'si için ayrı `test result` satırı vardır), ACC-394/395 adımlarını tek tek dene.
+  (her test binary'si için ayrı `test result` satırı vardır), ACC-402/394 adımlarını tek tek dene.
 
 ### 5–6 için sorun giderme rehberi (bir hata çıkarsa buradan başla)
 
@@ -601,7 +602,7 @@ bu dosya güncellendi. Kullanıcı derleyip oyunda tekrar doğruladı.
 
 ### 8. Artifact build veritabanı baştan yazıldı (`builds.toml`, 2026-12-16)
 
-Kod değişmedi; yalnız veri, `INDEX.md` satırı, CATALOGUE ACC-393 ve bu dosya.
+Kod değişmedi; yalnız veri, `INDEX.md` satırı, CATALOGUE ACC-401 ve bu dosya.
 
 - Sonuç: 123 karakter, 456 build (orijinal 176). Orijinal adların 172'si korundu ve yenilendi;
   4'ü kaldırıldı: Candace `bloom`/`dps`, Ifa `dps`, Lan Yan `driver` (hiçbir kaynakta karşılığı yok).
@@ -624,7 +625,7 @@ Kod değişmedi; yalnız veri, `INDEX.md` satırı, CATALOGUE ACC-393 ve bu dosy
 - Oyunda doğrulandı (2026-12-16, ara patch): `2345x` Blizzard parçaları 4'lü bonusla, `2382x`
   Celestial Gift, 4★ Instructor +16'da duruyor, Sandrone listeleniyor. Tam patch de oyunda denendi
   ve çalıştı: Arlecchino'nun 6 build'i listeleniyor, `dps` giyiliyor; Eula `pale-bloodstained` iki
-  2'li bonusu gösteriyor; Gezgin `anemo` giyiliyor; her parça +20 ve 4 alt statlı. ACC-393'ün bütün
+  2'li bonusu gösteriyor; Gezgin `anemo` giyiliyor; her parça +20 ve 4 alt statlı. ACC-401'ün bütün
   kontrolleri işaretli, CHECKLIST satırı silindi. `cargo test -p open-shen-game build` çıktısı
   bildirilmedi.
 - Araçlar ve notlar depoda değil, kullanıcıya zip olarak verildi (`buildwork`): `scripts/pack.py`
@@ -637,7 +638,7 @@ Kod değişmedi; yalnız veri, `INDEX.md` satırı, CATALOGUE ACC-393 ve bu dosy
 ### 8a. 7.3 karakterleri `build`'e: Anastasya ve Danica (ÇALIŞIYOR, YÜKLENDİ, 2026-12-18)
 
 Yalnız veri (`builds.toml`, iki karakter, 9 build; toplam 125 karakter, 465 build), `INDEX.md`
-satırı, CATALOGUE ACC-393'e işaretsiz bir kontrol, `TESTLER.md` A5.
+satırı, CATALOGUE ACC-401'e işaretsiz bir kontrol, `TESTLER.md` A5.
 
 - Kaynak: kullanıcının verdiği Game8 sayfaları (`archives/606902` Anastasya, `606910` Danica; game8
   WebFetch'i reddediyor, bulut tarayıcıyla okundu, insan doğrulamasını kullanıcı geçti).
@@ -660,7 +661,7 @@ satırı, CATALOGUE ACC-393'e işaretsiz bir kontrol, `TESTLER.md` A5.
   (5 parça, benzersiz build/ikon adı) tüm dosyada denendi.
 - PC (2026-12-18): `cargo test -p open-shen-game build` build testlerini geçirdi ama madde 13'ten kalan
   iki kırmızı `handler` testini gösterdi; `give` dal sırası düzeltmesinden sonra build ve give komutları
-  oyunda doğrulandı (ACC-393'ün 7.3 kontrolü işaretli). `command_reference` sonucu ayrıca bildirilmedi.
+  oyunda doğrulandı (ACC-401'ün 7.3 kontrolü işaretli). `command_reference` sonucu ayrıca bildirilmedi.
 
 ### 9. Moonsign seviyesi: `SGV_MoonPhaseLevel` (ÇALIŞIYOR, 2026-12-16)
 
@@ -683,7 +684,7 @@ satırı, CATALOGUE ACC-393'e işaretsiz bir kontrol, `TESTLER.md` A5.
   feature tag 2001 (`MOON_PHASE_CONST_VALUE_FEATURE_TAG_ID`) olan karakter sayısı, en fazla 2
   (1 = Nascent Gleam, 2 = Ascendant Gleam). Liste kodda sabit değil. Upstream'in
   `player-core/team/counters.rs` notify'ı sayıyı kırpmadan gönderiyor; dokunulmadı.
-- **Oyunda doğrulandı (CATALOGUE ACC-396):** Zibai + Columbina: Lunar tepkide krit +%30; Zibai tek
+- **Oyunda doğrulandı (CATALOGUE ACC-403):** Zibai + Columbina: Lunar tepkide krit +%30; Zibai tek
   Moonsign (Xingqiu, Chongyun, Heizou): +%15; relog'suz Columbina geri gelince +%30; Aino'da
   Silken Moon 60/120 EM. Test takımı: Zibai (Night 4'lü), Linnea, Columbina, Xilonen.
 - **Teşhis yöntemi (tekrar kullanılabilir):** `invoke/meta.rs` `modifier_change`'e geçici log:
@@ -997,7 +998,7 @@ karakteri gelince elle eklenmesi gerekiyordu.
 
 **Dosyalar:** resources `src/{load.rs,excel/avatar/mod.rs,binout/talent.rs,INDEX.md}`,
 `tests/load.rs`; world-ability `src/lib.rs`, `INDEX.md`; `docs/CATALOGUE.md` ACC-400 (bölüm 1.34,
-ACC-396'nın altında); bu dosya. CHECKLIST'e satır eklenip doğrulanınca geri çıkarıldı (net değişiklik yok).
+ACC-403'nın altında); bu dosya. CHECKLIST'e satır eklenip doğrulanınca geri çıkarıldı (net değişiklik yok).
 
 ### 18. Upstream v0.1.6 merge ve küçük temizlik (ÇALIŞIYOR, YÜKLENDİ, 2026-12-17)
 
@@ -1125,6 +1126,8 @@ Derleme gerekmez: kod test dalıyla aynı (yalnız `CLAUDE.md` farklı).
   Cadılık); yeni WLD-263 kontrolü (Furina'nın Salon üyeleri).
 
 ### 19. 7.3 denemesi: kendi 7.3 kurulumumuz (ÇALIŞIYOR, DEVAM EDİYOR, 2026-12-18)
+
+**Madde 24'ten sonra:** bu maddenin ve madde 20'nin protokol düzeltmeleri upstream'de; `proto73.ps1` tek alana indi.
 
 Kullanıcı upstream'in 7.3 desteğini beklemeden 7.3'te karakter mekaniklerini ve Abyss'i denemek
 istedi; eksikleri birlikte düzeltip upstream'in asıl desteği gelince ona geçeceğiz. Yapılacak bütün
@@ -1660,6 +1663,58 @@ CATALOGUE FUT-12'ye işaretsiz bir oyun içi kontrol, `TESTLER.md` A7.
 - **Kontrol (kullanıcının PC'si):** derlendi, iki yeni test geçti (`clearing_the_cooldowns_...`,
   `only_a_later_chamber_...`), oyunda çalışıyor. clippy ve tam kapı çalıştırılmadı.
 
+### 24. Upstream v0.1.8 merge ve yeni 7.3 protokolü (TEST DALINDA, OYUNDA DENENMEDİ, 2026-12-24)
+
+`work/current-state` (`f39a434b`) + `upstream/main` (`646528619`, v0.1.8, 59 commit: v0.1.7 ve v0.1.8). Dal
+`test/upstream-0.1.8`, bundle ile verildi. Protokol submodule'ü `043fb2c` -> `ed0171d` (kullanıcının zip'inden okundu);
+client submodule'ü değişmedi.
+
+**Protokol:** `proto73.ps1`'in 1-12. düzeltmelerinin hepsi (`defense_id`, özel enerji, enerji küresi, summon, gadget,
+harita noktaları, Abyss, Kasvetli Taarruz) artık upstream'de, aynı alan numaralarıyla. 7.3'te eksik komut 674'ten 469'a
+indi. `LeyLineChallengeConfirmTeamRsp`, `SetReliquaryRsp`, `AvailableReliquaryNotify` da eşlendi.
+- **Tek fark, Abyss yıldız şartı** (`TowerLevelStarCondData`): upstream `cond_value` 2, `star_cond_index` 7; bizimki
+  tersi ve oyunda doğru göründü (2026-12-19). Sunucu yalnız `star_cond_index` gönderiyor. `proto73.ps1` artık yalnız
+  bunu çevirir (`1 file changed`), `-Geri` upstream'e döner.
+
+**Çakışmalar (11 dosya) ve kararlar:**
+- `give`: upstream'in `GrantWeaponOp`'u (`lv`, `asc`, `r`) alındı, bizim tek silah yolumuz (`weapon_inits`) silindi;
+  `give <player> weapons all <lv> <rank>` duruyor. `rank=` yerine `refinement=`; `r5` aynı.
+- Upstream'in `artifact give` ve `avatar skill`'i bizim `relic` ve `skill`'in yanında duruyor. Aynı adlı iki
+  `GmSkillError` vardı (git görmedi, derleme gösterdi); bizimki `SkillGmError`.
+- CATALOGUE: upstream ACC-393..396'yı kullandı. Bizimkiler: `build` 393 -> **401**, `skill` 394 -> **402**, Moonsign
+  396 -> **403**; `give lv r` (395) silindi, upstream'in ACC-394'ü kapsıyor. 397-400 aynı. Günlükteki eski
+  satırlar eski numaraları taşır.
+- `give weapons all`'ın kullanım metnini beklemeyen eski üç kırmızı test düzeltildi.
+
+**Kasvetli Taarruz (madde 22'nin 1. ve 2. eksiği):** upstream istemciyi çözüp gerçek adları verdi
+(`names.toml` kanıtları), bizim A-D tahminleri kalktı:
+- 24444 `StartRoundReq` = "Başla"; 24017 `ChangeTeamReq` = takım düzenleme, dövüş **başlatmaz** (eskiden başlatıyorduk);
+  6596 `RestartBattleReq` = yeniden dene; 27135 `QuitBattleReq` = bırak; 4806 yalnız co-op.
+- 27833 (eski D) `ChangeTeamRsp`: istemcide sayfayı kapatan cevap. "Başla"nın kendi cevabı hâlâ adsız (büyük ihtimalle
+  eski C, 20958); o yüzden "Başla"ya da 27833 gidiyor. A (1923) ve B (25459) hiç gitmiyor: kutuları boşaltan
+  bunlardan biriydi. Oyunda denenmedi.
+- 27528 `EvtAiSyncSkillCdNotify` imiş (canavar bekleme süreleri), eksik değil.
+- Upstream'in `ley_line/context.rs`'i takımsız bağlam gönderiyordu; dövüş varken susuyor, yalnız GM'in `dungeon`'uyla
+  girilen boş arenada gönderiyor. Bizimki artık oyuncunun adını da taşıyor (`context::brief`).
+- Upstream'de boss doğurma, hazırlık ve savaş alanı akışı yok; bizimki duruyor. Eksik 3, 4, 6, 7 sürüyor.
+
+**Upstream'den gelenler (bizi ilgilendiren):** ability hash'leri açık (`is_use_ability_hash`; boş phlogiston
+çubuğu), haritada bölge seçici, sandık yenilenmesi, zindandan zindana geçen görevler, 200'e kadar init invoke, profil
+sayıları, TCG deste kodu. 7.3 pack'i de güncellenmiş (3. sahnenin eksik blokları, 242 görev koşulu, 62 gadget
+denetleyicisi); pack'i yeniden derlemek isteğe bağlı, sonra `abyss73.ps1`, `taarruz73.ps1`, `taarruz-boss73.ps1` yine.
+
+**Kontrol (sandbox; stable derleyici, protokolün kök paketi zip'te olmadığı için taklit):** bütün sunucu (`open-shen`,
+v72 ve v73) `cargo check` ile geçti. Testler: game 1556 (`feature-activity,world-play`), player-core 1188,
+feature-activity 1279, transport 516, resources 1302, ability 515, scene 343, group 484, play 373, dungeon 656 geçti;
+gadget 902 geçti, 2 kırmızı v65-v70 istiyor (zip'te yok). Dört değişen paketin clippy'si temiz, `command_reference`
+geçti. Çalışmayan: plugin (WASM) testleri, tam workspace testi, gerçek pack testleri; `proto73.ps1` PowerShell'de
+denenmedi.
+- Bütün özelliklerle derlenince 9 Kasvetli Taarruz testi `ServerCalls` yok diye düşer: test kurulumunun eksiği, gerçek
+  dünyada `runtime/task.rs` ekliyor.
+
+**PC'de deneme:** `TESTLER.md` A8. Geri dönüş: `git switch work/current-state`, `git submodule update`, eski
+`proto73.ps1`.
+
 ## 7.3 geçiş planı (2026-12-17)
 
 **Durum.**
@@ -1687,7 +1742,7 @@ CATALOGUE FUT-12'ye işaretsiz bir oyun içi kontrol, `TESTLER.md` A7.
   İki tarafın da dokunduğu dosyalar: `resources/src/load.rs`, `transport/proto/schema.lock`,
   `transport/INDEX.md`, CATALOGUE, CHECKLIST, `COMMANDS.md`, game `INDEX.md`, `commands/INDEX.md`,
   `seam/INDEX.md`. (Madde 17'den önce ölçüldü; madde 17 `load.rs`'e eklediği için merge'de tekrar bak.)
-- **CATALOGUE numara riski:** bizim ACC-393..400 (ve WLD-265'e eklenen kontrol) kullanıldı;
+- **CATALOGUE numara riski (madde 24'te gerçekleşti ve çözüldü):** bizim ACC-393..400 (ve WLD-265'e eklenen kontrol) kullanıldı;
   upstream'in en büyüğü ACC-392. Upstream ACC-393+ eklerse metin çakışması olmasa da aynı numara iki
   özelliğe gider; merge'den sonra `grep -n "\*\*ACC-39[3-9]\*\*\|\*\*ACC-400\*\*" docs/CATALOGUE.md`
   ile bak, çakışırsa bizimkileri upstream'in en büyüğünden sonrasına yeniden numarala (CLAUDE.md,
@@ -1762,7 +1817,7 @@ CATALOGUE FUT-12'ye işaretsiz bir oyun içi kontrol, `TESTLER.md` A7.
   `src/avatar/skill/depot.rs`, `src/avatar/INDEX.md`, `src/scene_progress/mod.rs`,
   `src/team/counters.rs` (7. madde)
 - `crates/open-shen-world-ability/src/lib.rs` (`moon_phase_level`, `moonsign_level`, test modülü),
-  `crates/open-shen-world-ability/INDEX.md`, `docs/CATALOGUE.md` ACC-396 (9. madde)
+  `crates/open-shen-world-ability/INDEX.md`, `docs/CATALOGUE.md` ACC-403 (9. madde)
 - `give.rs`, `admin/exec.rs`, `admin.proto`, `schema.lock`, `router.rs`, `COMMANDS.md`,
   `CATALOGUE.md` ACC-397, `CHECKLIST.md` (13. madde)
 - `crates/open-shen-world-gadget/src/monster/summon.rs` (`has_room`, test),
@@ -1791,7 +1846,9 @@ CATALOGUE FUT-12'ye işaretsiz bir oyun içi kontrol, `TESTLER.md` A7.
 
 ## Açık işler / sıradaki adımlar
 
-**Sıradaki iş (2026-12-23): upstream'in 7.3 protokolünü beklemek.** Kasvetli Taarruz (madde 22) oynanıyor ve yüklendi;
+**Sıradaki iş (2026-12-24): v0.1.8 merge'ünü oyunda denemek (madde 24, `TESTLER.md` A8), sonra yüklemek.**
+
+**Önceki (2026-12-23): upstream'in 7.3 protokolünü beklemek (geldi, madde 24).** Kasvetli Taarruz (madde 22) oynanıyor ve yüklendi;
 kullanıcı kalan eksiklere (takım kutuları, sayfanın kapanması, üst can çubuğu, sol panel) upstream protokolü
 güncelleyince dönmek istiyor. İlk iş o zaman madde 22'nin "Devam ederken" paragrafı.
 
@@ -1806,7 +1863,7 @@ sezon 127 başlayınca yeni katların Lua'sı yine elle yazılacak.
 pack'ini (R2/R3) ve oyun içi 7.3 doğrulamasını (V1) beklemek; o sırada `git fetch upstream` ile
 `upstream/main`'i ara ara kontrol et (`git log --oneline main..upstream/main`). Bekleme sırasında
 yapılabilecek küçük işler: Abyss "Ödülleri Al" (sezon sıfırlamasında), Perpetual yeniden çağırma
-kontrolü, `skill`/`give lv r` oyun kontrolleri (ACC-394/395), Kasvetli Taarruz (rafta). Ardından 7.3 planı adım 3 (upstream'in 7.3 pack'ini beklemek).
+kontrolü, `skill`/`give lv r` oyun kontrolleri (ACC-402, `give` için ACC-394), Kasvetli Taarruz (rafta). Ardından 7.3 planı adım 3 (upstream'in 7.3 pack'ini beklemek).
 
 - Cadılık (7. madde) testleri: temizlikteki `info.rs` testi, `fmt --check` ve paket clippy'si
   kullanıcı PC'sinde çalıştırılmadı (bkz. 7a "Test durumu"). Nicole görevi 76159'un oda kapısı
@@ -1830,7 +1887,7 @@ kontrolü, `skill`/`give lv r` oyun kontrolleri (ACC-394/395), Kasvetli Taarruz 
     `--exclude open-shen-client` ile çalıştırılmalı, henüz sonucu yok. `gm_rewrite` test
     modülünden sonra durduğu için `items_after_test_module` uyarısı bekleniyor.
   - `cargo test --workspace` henüz çalıştırılmadı.
-- `build`: oyun içi kontroller tamam (ACC-393). Açık kalanlar: `cargo test -p open-shen-game build`
+- `build`: oyun içi kontroller tamam (ACC-401). Açık kalanlar: `cargo test -p open-shen-game build`
   çıktısını gör; Keqing'in Icy Veins sayfası eski (Night build'i foxievi'den), Barbara, Collei,
   Ningguang, Razor, Tartaglia ve Gezgin'in Cryo dışı elementleri KQM/genel bilgiye dayanıyor;
   bunlar güncel bir kaynakla tekrar gözden geçirilebilir. İsteğe bağlı: ad aramasına kısa adlar
@@ -1997,3 +2054,5 @@ Yeni satırı en alta ekle: `YYYY-MM-DD: ne yapıldı (commit)`.
   Commit: `docs`.
 - 2026-12-23: Madde 23: Abyss'te yeniden başlatınca iki takımın bekleme süreleri sıfırlanıyor, oyunda doğrulandı.
   Commit'ler: `feat(player-core)`, `fix(game)`, `docs`.
+- 2026-12-24: Madde 24: upstream v0.1.8 `test/upstream-0.1.8` dalında birleştirildi, Kasvetli Taarruz upstream'in
+  gerçek mesaj adlarına geçti, `proto73.ps1` tek alana indi. Oyunda denenmedi, yüklenmedi.
