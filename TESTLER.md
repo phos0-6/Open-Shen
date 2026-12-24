@@ -204,17 +204,20 @@ Henüz denenmeyenler:
 
 - [x] Derleme geçiyor, giriş normal; canavar hasar alıyor, enerji küresi düşüyor, harita açık (2026-12-24)
 - [x] Abyss: 12. katta yeni bosslar (`abyss73.ps1` yeniden çalıştı), yıldız şartları doğru (2026-12-24)
-- [ ] Abyss: yeniden başlatınca bekleme süreleri sıfırlanıyor; boss seviyeleri 95 / 98 / 100 civarı
+- [x] Abyss: yeniden başlatınca bekleme süreleri sıfırlanıyor (2026-12-24)
+- [ ] Abyss: boss seviyeleri 95 / 98 / 100 civarı
 - [ ] Kasvetli Taarruz: sayfa açık, sezon 5269014, eski zorluk kayıtları duruyor
 - [x] Kasvetli Taarruz: zindanda ortada anahtar (2026-12-24)
 - [x] Kasvetli Taarruz: üstte boss can çubuğu (2026-12-24)
 - [ ] Kasvetli Taarruz: anahtarın sayfasında takım kutuları dolu
   - FAIL 2026-12-24: v0.1.10'da da boş; kullanıcı için önemli değil
 - [x] Kasvetli Taarruz: "Başla" yükleme ekranıyla arenayı yeniden açıyor, sayfa kapanıyor, 5 sn sonra boss geliyor (2026-12-24)
-- [ ] Kasvetli Taarruz: sayfadan seçilen savaş alanının bossu geliyor
+- [x] Kasvetli Taarruz: sayfadan seçilen savaş alanının bossu yükleme ekranıyla geliyor, resmîdeki gibi (2026-12-24)
 - [ ] Kasvetli Taarruz: boss ölünce bitiş ekranı ve süre; anahtar geri geliyor; üçü bitince çıkış beliriyor
 - [ ] Kasvetli Taarruz: yeniden dene; bırakınca hazırlığa dönüyor, oradan çıkılıyor
-- [ ] Kasvetli Taarruz: Tehlikeli+ süresi 2 dakika, süre bitince kayıp
+- [x] Kasvetli Taarruz: Tehlikeli+ süresi 2 dakika, süre bitince kayıp ve başarısız ekranı (2026-12-24)
+- [ ] Kasvetli Taarruz: kalan süre ekranda yazıyor
+  - FAIL 2026-12-24: süre işliyor ama ekranda görünmüyor (eski kodumuzda 10:00'dan geri sayıyordu); acil değil
 - [x] `build`, `relic`, `skill` çalışıyor (2026-12-24)
 - [ ] `give @s weapons all 90 5` çalışıyor
 - [ ] Artifact'i menüden yükseltme normal; `relic`'ten sonra da

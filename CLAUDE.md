@@ -1731,7 +1731,10 @@ denenmedi.
 
 **Kullanıcı oyunda doğruladı (2026-12-24):** giriş, hasar, enerji küresi, harita; Abyss 12. katın yeni bossları ve yıldız
 şartları; Kasvetli Taarruz'da anahtar, "Başla"dan sonra sayfanın kapanması, boss ve üstteki can çubuğu (madde 22'nin 2.
-ve 3. eksiği); `build`, `relic`, `skill`. **Kalan:** takım kutuları boş (önemli değil), sol panel sorulmadı.
+ve 3. eksiği); `build`, `relic`, `skill`. Ayrıca seçilen savaş alanının bossu,
+2 dakikalık sürenin bitince kaybettirmesi, Abyss'te sıfırlanan bekleme süreleri. **Kalan (ikisi de acil değil):** takım
+kutuları boş; Taarruz'da kalan süre ekranda yazmıyor (eski kodumuzun galerisi 10:00'dan geri sayıyordu, önce
+`bf6679612`'deki `ley_line_gallery.rs` ile upstream'in `arena.rs` `start_battle`'ını karşılaştır). Sol panel sorulmadı.
 
 `work/current-state` (`bf6679612`) + `upstream/main` (`696c3b26a`, v0.1.10). Dal `test/upstream-0.1.10`, bundle ile
 verildi. Protokol submodule'ü `ed0171d` -> `412cbe2` (kullanıcının zip'inden okundu). Taarruz mesajları ve
