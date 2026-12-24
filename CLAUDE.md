@@ -195,7 +195,7 @@ itibaren her iş kurallara uygun `feat`/`fix`/`refactor` + `docs` commit'leriyle
 | 23 | Abyss'te yeniden başlatınca bekleme süreleri sıfırlanıyor | çalışıyor (DUN-66, 2026-12-23) |
 | 24 | Upstream v0.1.8 merge, 7.3 protokolü `ed0171d` | çalışıyor, yüklendi (2026-12-24); Kasvetli Taarruz'un takım kutuları ve sayfanın kapanması düzelmedi |
 | 25 | Upstream v0.1.10 merge, Kasvetli Taarruz upstream'in kodu | çalışıyor, yüklendi (2026-12-24); Taarruz'un sayfası kapanıyor, can çubuğu geldi, takım kutuları hâlâ boş |
-| 26 | Sıfırdan dünya: `sunucu73-sifirdan.bat`, artırılmış ödüller (`[game.boost]`), `banner` komutu | yazıldı, oyunda denenmedi (ACC-908/909) |
+| 26 | Sıfırdan dünya: `sunucu73-sifirdan.bat`, artırılmış ödüller (`[game.boost]`), `banner` komutu | ayrı dalda yüklü (`test/sifirdan-dunya`), kullanıcı oynuyor; Abyss, boss, günlük görev, banner denenmedi (ACC-908/909) |
 
 ### 1. Odette ve Furina yetenek sorunu
 
@@ -1787,10 +1787,14 @@ testleri, tam workspace testi, gerçek pack testleri.
 **PC'de deneme:** `TESTLER.md` A9. Geri dönüş: `git switch work/current-state`, submodule güncelle, `proto73.ps1`, ve
 **eski pack** (`pack\7.3-yedek`) ile kayıt yedeği (`data73-yedek2`) geri.
 
-### 26. Sıfırdan dünya: ayrı kayıt, artırılmış ödüller, seçmeli banner (OYUNDA DENENMEDİ, 2026-12-25)
+### 26. Sıfırdan dünya: ayrı kayıt, artırılmış ödüller, seçmeli banner (AYRI DALDA, DENENİYOR, 2026-12-25)
 
 **Kullanıcının isteği:** eski hesap (her şeyi açık, test hesabı) kaybolmadan ikinci bir hesabı sıfırdan, normale yakın
 oynamak; karakterleri bannerdan çıkarmak. Dal `test/sifirdan-dunya` (taban `0113cb334`), bundle ile verildi.
+
+**Dal GitHub'da ayrı duruyor (kullanıcının kararı, 2026-12-25):** `work/current-state`'e, bütün ödüller ve banner oyunda
+görülünce ve kullanıcı onaylayınca birleştirilir. Bu dünyayla ilgili düzeltmeler ve yeni istekler o zamana kadar bu
+dala gider. Kullanıcının PC'si bu dalda. İlk izlenim "düzgün görünüyor"; madde madde sonuç `TESTLER.md` A10'da.
 
 - **Ayrı dünya:** `sunucu73-sifirdan.bat` -> `resources/open-shen-7.3-sifirdan.toml`, kayıt `data73-sifirdan/` (kendisi
   oluşur), log `sunucu73-sifirdan.log`. Eski dünya `sunucu73.bat` ve `data73/`; kod ortak, ayarlar yalnız yeni config'te.
@@ -1955,7 +1959,8 @@ oynamak; karakterleri bannerdan çıkarmak. Dal `test/sifirdan-dunya` (taban `01
 
 ## Açık işler / sıradaki adımlar
 
-**Sıradaki iş (2026-12-25): madde 26'nın oyun içi denemesi (`TESTLER.md` A10), sonra onayla yükleme.**
+**Sıradaki iş (2026-12-25): madde 26'nın oyun içi denemesi (`TESTLER.md` A10), sonra onayla `work/current-state`'e
+birleştirme.**
 Önceki: `TESTLER.md` A9'un kalanı; istenirse Kasvetli Taarruz'un takım kutuları.
 
 **Önceki (2026-12-23): upstream'in 7.3 protokolünü beklemek (geldi, madde 24).** Kasvetli Taarruz (madde 22) oynanıyor ve yüklendi;
@@ -2170,4 +2175,4 @@ Yeni satırı en alta ekle: `YYYY-MM-DD: ne yapıldı (commit)`.
   Taarruz upstream'in koduna geçti, iki `taarruz` betiği silindi, bizim ACC kayıtları 9xx'e taşındı. `abyss73.ps1` yeni
   pack'e uyarlandı. Kullanıcı ana kontrolleri oyunda doğruladı.
 - 2026-12-25: Madde 26: sıfırdan oynanacak ikinci 7.3 dünyası, `[game.boost]` ödülleri ve `banner` komutu
-  `test/sifirdan-dunya` dalında yazıldı; oyunda denenmedi.
+  `test/sifirdan-dunya` dalında yazıldı; kullanıcının isteğiyle ayrı dal olarak yüklendi, birleştirme denemeden sonra.
