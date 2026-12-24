@@ -195,6 +195,7 @@ itibaren her iş kurallara uygun `feat`/`fix`/`refactor` + `docs` commit'leriyle
 | 23 | Abyss'te yeniden başlatınca bekleme süreleri sıfırlanıyor | çalışıyor (DUN-66, 2026-12-23) |
 | 24 | Upstream v0.1.8 merge, 7.3 protokolü `ed0171d` | çalışıyor, yüklendi (2026-12-24); Kasvetli Taarruz'un takım kutuları ve sayfanın kapanması düzelmedi |
 | 25 | Upstream v0.1.10 merge, Kasvetli Taarruz upstream'in kodu | çalışıyor, yüklendi (2026-12-24); Taarruz'un sayfası kapanıyor, can çubuğu geldi, takım kutuları hâlâ boş |
+| 26 | Sıfırdan dünya: `sunucu73-sifirdan.bat`, artırılmış ödüller (`[game.boost]`), `banner` komutu | yazıldı, oyunda denenmedi (ACC-908/909) |
 
 ### 1. Odette ve Furina yetenek sorunu
 
@@ -1786,6 +1787,33 @@ testleri, tam workspace testi, gerçek pack testleri.
 **PC'de deneme:** `TESTLER.md` A9. Geri dönüş: `git switch work/current-state`, submodule güncelle, `proto73.ps1`, ve
 **eski pack** (`pack\7.3-yedek`) ile kayıt yedeği (`data73-yedek2`) geri.
 
+### 26. Sıfırdan dünya: ayrı kayıt, artırılmış ödüller, seçmeli banner (OYUNDA DENENMEDİ, 2026-12-25)
+
+**Kullanıcının isteği:** eski hesap (her şeyi açık, test hesabı) kaybolmadan ikinci bir hesabı sıfırdan, normale yakın
+oynamak; karakterleri bannerdan çıkarmak. Dal `test/sifirdan-dunya` (taban `0113cb334`), bundle ile verildi.
+
+- **Ayrı dünya:** `sunucu73-sifirdan.bat` -> `resources/open-shen-7.3-sifirdan.toml`, kayıt `data73-sifirdan/` (kendisi
+  oluşur), log `sunucu73-sifirdan.log`. Eski dünya `sunucu73.bat` ve `data73/`; kod ortak, ayarlar yalnız yeni config'te.
+  İkisi aynı portları kullanır, aynı anda açılmaz. Bir test iki config'in ortak veritabanı olmadığını denetler.
+  `default_permissions = ["command.*"]` (yoksa yeni hesap sohbetten komut çalıştıramaz), `free_recharge = false`.
+- **Ödüller (`[game.boost]`, player-core `item/boost.rs`, ACC-908):** sandık 500/1000/2000/4000 primogem, sandıktaki mora,
+  kitap ve malzeme 3 kat, artifact 2 kat, tecrübe aynı; görev başı 5000 + Katheryne 5000 (günde 25.000); Abyss oda ve yıldız
+  ödülleri 10 kat, 11. ve 12. katta 3/6/9 yıldızda 1/1/2 iksir (üreticisi olmayana üretici de); resin sınırı 1000,
+  dakikada 1; CR/CD ağırlığı 3 kat (ana özellik, yeni alt özellik, yükseltme); üreticide set sınırı yok (istemciye
+  tanımlama sayısı hiç söylenmez, yoksa düğmeyi kendisi kapatır). Anahtar yazılmazsa resmî değer.
+  - Artırılan miktarlar pack'in üretim sınırlarını (`ItemLimit`) atlar. Sandığın nadirliği gadget'ın adından
+    (`FallbackKind`), yani pack'te hiç primogem'i olmayan düşük seviye Mondstadt sandıkları da 500 verir.
+  - Ekranda eski sayılar kalabilir (`/200`, görev sayfasının önizlemesi): istemcinin kendi verisi.
+- **`banner character|weapon @s <isim>` (`[game.gacha] pick_banner`, feature-gacha `pick.rs`, ACC-909):** seçilen 5 yıldızın
+  etkinlik bannerı, o türün öncekinin yerine. Kaybedince başka **sınırlı** 5 yıldız (standart havuzdakiler 0 ağırlıkta),
+  sonraki kesin seçilen; pity, garanti ve Capturing Radiance seçim değişince sürer (bütün seçimler tek kayıt takvimi
+  numarasında). Silahta kader yolu kendiliğinden seçilene ayarlı. Seçim oyuncunun kaydında. Satırı olmayan (Mitya, bazı
+  silahlar) en yeni bannerın görseliyle açılır.
+- **Bilinmeyen:** 7.3'te yeni hesap açma (`SetPlayerBornDataRsp` artık eşli ama oyunda denenmedi) ve hikâyenin baştan
+  oynanması. Doğuş ekranı takılırsa `[game.debug] auto_born = true`.
+- **Sonraya kalan (kullanıcıya önerildi, B yolu):** tek bannerda bütün karakterler, resmî Chronicled Wish ekranı (tür 500).
+  Panelinin adı bilinmiyor, 7.3'ün `GachaInfo`'sunda `CLNFFFPCMJA` (829) ve `KNLNGGGFJDI` (1936) eşlenmemiş.
+
 ## 7.3 geçiş planı (2026-12-17)
 
 **Durum.**
@@ -1914,10 +1942,17 @@ testleri, tam workspace testi, gerçek pack testleri.
   INDEX.md}` ve yeni `ley_line_{challenge,gallery,page}.rs`; `docs/CATALOGUE.md` FUT-12 (22. madde)
 - player-core `src/avatar/{info,mod}.rs`, `src/avatar/INDEX.md`; game `src/seam/dungeon/tower.rs`, `src/seam/INDEX.md`;
   `docs/CATALOGUE.md` DUN-66 (23. madde)
+- `sunucu73-sifirdan.bat`, `resources/open-shen-7.3-sifirdan.toml` (yeni); player-core `item/{boost.rs (yeni),mod.rs,
+  equipment.rs}`, `item/relic/{mod,upgrade,offer,dust}.rs`, `basic/{mod,resin}.rs`; player-quest `daily/mod.rs`;
+  feature-tower `settle/reward.rs`; feature-gacha `{pick.rs (yeni),banner,handlers,lib,save,state,testing}.rs`,
+  `proto/{save.proto,schema.lock}`; game `config.rs`, `preset.rs`, `builder.rs`, `seam/{interact,gacha}.rs`,
+  `commands/{mod.rs,banner.rs (yeni)}`; types `command_grants.rs`; open-shen `all_in_one/mod.rs` (test); `.gitignore`;
+  `docs/CATALOGUE.md` ACC-908/909 (26. madde)
 
 ## Açık işler / sıradaki adımlar
 
-**Sıradaki iş (2026-12-24): `TESTLER.md` A9'un kalanı; istenirse Kasvetli Taarruz'un takım kutuları.**
+**Sıradaki iş (2026-12-25): madde 26'nın oyun içi denemesi (`TESTLER.md` A10), sonra onayla yükleme.**
+Önceki: `TESTLER.md` A9'un kalanı; istenirse Kasvetli Taarruz'un takım kutuları.
 
 **Önceki (2026-12-23): upstream'in 7.3 protokolünü beklemek (geldi, madde 24).** Kasvetli Taarruz (madde 22) oynanıyor ve yüklendi;
 kullanıcı kalan eksiklere (takım kutuları, sayfanın kapanması, üst can çubuğu, sol panel) upstream protokolü
@@ -2130,3 +2165,5 @@ Yeni satırı en alta ekle: `YYYY-MM-DD: ne yapıldı (commit)`.
 - 2026-12-24: Madde 24 yüklendi. Madde 25: upstream v0.1.10 `test/upstream-0.1.10` dalında birleştirildi; Kasvetli
   Taarruz upstream'in koduna geçti, iki `taarruz` betiği silindi, bizim ACC kayıtları 9xx'e taşındı. `abyss73.ps1` yeni
   pack'e uyarlandı. Kullanıcı ana kontrolleri oyunda doğruladı.
+- 2026-12-25: Madde 26: sıfırdan oynanacak ikinci 7.3 dünyası, `[game.boost]` ödülleri ve `banner` komutu
+  `test/sifirdan-dunya` dalında yazıldı; oyunda denenmedi.

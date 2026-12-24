@@ -222,6 +222,22 @@ Henüz denenmeyenler:
 - [ ] `give @s weapons all 90 5` çalışıyor
 - [ ] Artifact'i menüden yükseltme normal; `relic`'ten sonra da
 
+### A10. Sıfırdan dünya (madde 26, `test/sifirdan-dunya` dalı)
+
+`sunucu73-sifirdan.bat` ile aç (log `sunucu73-sifirdan.log`). Eski dünya `sunucu73.bat`; ikisi aynı anda açılmaz.
+
+- [x] Eski hesapta artifact üretici: iksirle istenen kadeh geliyor (2026-12-25)
+- [ ] Yeni kullanıcı adıyla giriş; doğuş ekranı ve oyunun başı açılıyor
+- [ ] Sıradan sandık 500 primogem veriyor, ekranda tek satırda
+- [ ] `banner character @s furina`: dilek menüsünde onun bannerı var; başka karakter yazınca o geliyor
+- [ ] 50/50 kaybında başka sınırlı karakter, sonraki 5 yıldız seçilen karakter
+- [ ] `banner weapon @s <silah>`: silah bannerı ve kader yolu seçilen silahta
+- [ ] Resin dakikada 1 doluyor, 200'ü geçiyor
+- [ ] Görev başı 5000, Katheryne'de 5000 primogem
+- [ ] Abyss ödülleri 10 kat; 11. ve 12. katta 4'er iksir
+- [ ] Üreticide aynı set üçüncü kez tanımlanıyor
+- [ ] `sunucu73.bat` ile eski dünya: eski hesap yerinde, ödüller eskisi gibi
+
 ## B. Açık kalan eski testler (7.2'den; artık 7.3'te de yapılabilir)
 
 - [ ] ACC-906: `skill @s active all 10` (3 yetenek 10, relog'suz), `skill @s active 3 9`
