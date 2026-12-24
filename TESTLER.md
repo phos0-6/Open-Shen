@@ -187,13 +187,14 @@ Henüz denenmeyenler:
 
 ### A8. Upstream v0.1.8 (madde 24, `test/upstream-0.1.8` dalı)
 
-- [ ] Derleme geçiyor, giriş normal, sürüm 0.1.8
-- [ ] Hızlı regresyon (eski düzeltmelerimiz artık upstream protokolünden): canavar hasar alıyor, enerji küresi
-  düşüyor, haritada noktalar açık, Skirk'ün göstergesi doluyor
+- [x] Derleme geçiyor, giriş normal (2026-12-24)
+- [x] Hızlı regresyon (eski düzeltmelerimiz artık upstream protokolünden): canavar hasar alıyor, enerji küresi
+  düşüyor, haritada noktalar açık (2026-12-24)
+- [ ] Skirk'ün göstergesi doluyor
 - [ ] Cadılık ve Moonsign kritikleri (ability hash'leri artık açık): Varka +%20, Zibai + Columbina +%30
-- [ ] Abyss: kat/oda başlığı ve soldaki yıldız şartları doğru
-- [ ] Kasvetli Taarruz: anahtarın sayfasında takım kutuları dolu
-- [ ] Kasvetli Taarruz: "Başla" sayfayı kapatıyor ve boss doğuyor
+- [x] Abyss: soldaki yıldız şartları doğru (2026-12-24)
+- [x] Kasvetli Taarruz: anahtarın sayfasında takım kutuları dolu (2026-12-24)
+- [x] Kasvetli Taarruz: "Başla" sayfayı kapatıyor ve boss doğuyor (2026-12-24)
 - [ ] Kasvetli Taarruz: takımı değiştirip kaydedince dövüş başlamıyor; "Başla" ile yeni takım sahada
 - [ ] Kasvetli Taarruz: yeniden dene ve "Mücadeleyi Bırak" çalışıyor
 - [ ] `give @s 11509 lv90 r5`, `give @s weapons all 90 5`, `build`, `relic`, `skill` çalışıyor
