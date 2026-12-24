@@ -39,10 +39,6 @@ pub(super) mod irodori_chess;
 #[cfg(feature = "world-play")]
 pub(super) mod irodori_master;
 pub(super) mod ley_line;
-mod ley_line_challenge;
-#[cfg(feature = "world-play")]
-pub(super) mod ley_line_gallery;
-pub(super) mod ley_line_page;
 #[cfg(feature = "world-play")]
 pub(super) mod luminance;
 #[cfg(feature = "world-play")]

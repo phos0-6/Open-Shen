@@ -6,6 +6,7 @@ pub mod exec;
 pub mod grant;
 pub mod instance;
 pub mod invoke;
+mod level_bank;
 pub mod modifier;
 pub mod sync;
 pub mod values;
@@ -31,7 +32,8 @@ pub use exec::actions::{
 };
 pub use exec::mixins::{
     HeldAreaLevel, MixinSlot, MixinSource, MixinState, MixinStates, PhlogistonChange,
-    PhlogistonChanged, ShieldSourceNumUpdated, VehiclePhlogistonChanged, held_area_level,
+    PhlogistonChanged, PhlogistonOverflow, ShieldSourceNumUpdated, VehiclePhlogistonChanged,
+    add_energy as add_snezhnaya_energy, held_area_level,
 };
 pub use exec::predicates::{
     FeatureTags, GadgetEntityType, PredicateCtx, PredicateFn, run_predicates,
@@ -64,10 +66,10 @@ pub use modifier::{
 pub use open_shen_resources::{AbilityKey, key_hash};
 pub use sync::{PoseParameters, ability_control_block, ability_sync_state, send_ability_change};
 pub use values::{
-    GlobalValueUpdate, GlobalValues, OverrideMap, ServerDynamicValues, ServerGlobalValues,
-    TeamServerGlobalValueChanged, add_server_global_value, dynamic_value,
-    seed_server_global_values, send_global_value_update, set_server_dynamic_value,
-    set_server_global_value,
+    GlobalValueUpdate, GlobalValueUpdated, GlobalValues, OverrideMap, ServerDynamicValues,
+    ServerGlobalValues, TeamServerGlobalValueChanged, add_server_global_value, dynamic_value,
+    seed_server_global_values, send_global_value_update, server_value_write,
+    set_server_dynamic_value, set_server_global_value,
 };
 
 pub const PLUGIN: Plugin = Plugin { name: "world-ability", api: 1, build };
@@ -141,6 +143,7 @@ fn init_world(world: &mut World, _: &WorldInit) {
     hooks.avatar_left.push(invoke::init::clear_abilities);
     hooks.joining.push(grant::area::drop_on_scene_change);
     hooks.joining.push(grant::zone::drop_on_scene_change);
+    hooks.joining.push(level_bank::drop_on_scene_change);
     hooks.team_updated.push(grant::tell_field_grants);
     hooks.team_updated.push(set_team_counter_values);
 }

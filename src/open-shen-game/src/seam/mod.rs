@@ -10,6 +10,7 @@ mod avatar;
 mod char_amusement;
 #[cfg(feature = "feature-craft")]
 mod craft;
+mod dive;
 mod dungeon;
 #[cfg(feature = "feature-exploration")]
 pub(crate) mod exploration;
@@ -21,6 +22,7 @@ mod gcg;
 pub(crate) mod home;
 mod intents;
 mod interact;
+mod legend;
 mod monster_drop;
 mod phlogiston;
 pub(crate) mod play;
@@ -88,6 +90,7 @@ fn build(r: &mut Registrar) {
         r.command(crate::commands::hp());
         r.command(crate::commands::serverbuff());
         scene::climate::register(r);
+        dive::register(r);
         if r.has(open_shen_player_quest::PLUGIN.name) {
             scene::climate::register_quest(r);
         }
@@ -144,6 +147,7 @@ fn build(r: &mut Registrar) {
         }
         if r.has(open_shen_world_gadget::PLUGIN.name) {
             watcher::register_world(r);
+            legend::register(r);
         }
         #[cfg(feature = "world-play")]
         if r.has(open_shen_world_play::PLUGIN.name) {
@@ -175,7 +179,6 @@ fn build(r: &mut Registrar) {
         if r.has(open_shen_world_dungeon::PLUGIN.name) {
             activity::dungeon::register(r);
             activity::ley_line::register(r);
-            activity::ley_line_page::register(r);
             activity::rogue_diary::register(r);
             activity::roguelike::register(r);
             activity::trial_avatar::register(r);
@@ -196,12 +199,14 @@ fn build(r: &mut Registrar) {
         activity::aster::register(r);
         activity::bounce_conjuring::register(r);
         activity::buoyant_combat::register(r);
+        if r.has(open_shen_world_dungeon::PLUGIN.name) {
+            activity::ley_line::register_battles(r);
+        }
         char_amusement::register_activity(r);
         activity::chess::register(r);
         activity::coin_collect::register(r);
         activity::crystal_link::register(r);
         activity::effigy_v2::register(r);
-        activity::ley_line_gallery::register(r);
         activity::electrohercules::register(r);
         activity::fleur_fair::register(r);
         activity::fungus_fighter::register(r);
@@ -249,6 +254,8 @@ fn build(r: &mut Registrar) {
         exploration::register(r);
         exploration::fishing::register(r);
         exploration::hunting::register(r);
+        exploration::snezhnaya::register(r);
+        exploration::material_hint::register(r);
         exploration::pari::register(r);
     }
     #[cfg(feature = "feature-exploration")]

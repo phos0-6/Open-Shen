@@ -387,11 +387,6 @@ pub(crate) fn send_team_change(world: &mut World, except: Option<Uid>) {
     run_team_updated(world);
 }
 
-/// Tells the world its scene teams again, as an unchanged team sends no update.
-pub fn resend_scene_team(world: &mut World) {
-    send_team_change(world, None);
-}
-
 /// A field cut for co-op grows from `team`.
 pub fn grow_field(world: &mut World, player: Entity, team: &[Entity]) -> Option<Vec<Entity>> {
     let presence = world.get::<ScenePresence>(player).copied()?;

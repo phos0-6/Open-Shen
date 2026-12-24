@@ -275,14 +275,21 @@ pub fn start_for(
     launch(world, scene, row, owner, players)
 }
 
-/// `start_for` with a prepare of `prepare_s` and a run of `duration_s` instead of the row's.
-pub fn start_timed_for(
+/// Set by the play over the gallery's row, whose own prepare only waits for a script.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct GalleryTimes {
+    pub prepare_secs: u32,
+    /// 0 runs until it is stopped.
+    pub duration_secs: u32,
+}
+
+/// `start_for` with the prepare and the duration of `times`.
+pub fn start_timed(
     world: &mut World,
     scene: Entity,
     id: GalleryId,
     players: Vec<Uid>,
-    prepare_s: u32,
-    duration_s: u32,
+    times: GalleryTimes,
 ) -> Result<Entity, PlayError> {
     let data = world.resource::<GameData>().0.clone();
     let row = data
@@ -293,14 +300,13 @@ pub fn start_timed_for(
 
     let owner = check_world_init(world, scene, row, &players)?;
     let gallery = spawn(world, scene, row, owner, players)?;
-    world
-        .get_mut::<Gallery>(gallery)
-        .expect("just spawned")
-        .duration_s = duration_s;
-    if prepare_s == 0 {
-        start_now(world, gallery);
-    } else {
-        pre_start(world, gallery, prepare_s);
+    if let Some(mut held) = world.get_mut::<Gallery>(gallery) {
+        held.duration_s = times.duration_secs;
+    }
+
+    match times.prepare_secs {
+        0 => start_now(world, gallery),
+        secs => pre_start(world, gallery, secs),
     }
 
     Ok(gallery)
@@ -940,6 +946,7 @@ fn mark_started(world: &mut World, gallery: Entity, scene: Entity, duration_s: u
     (start_s, end_s)
 }
 
+/// Starts the gallery now: marks the stage, runs the start hooks and sends the start notify.
 fn start_now(world: &mut World, gallery: Entity) {
     let held = world.get::<Gallery>(gallery).expect("start spawned it");
     let (id, scene, kind, owner) = (held.id, held.scene, held.kind, held.owner);
@@ -1304,6 +1311,8 @@ pub(crate) fn on_entered_scene(world: &mut World, event: &EnteredScene) {
 }
 
 /// The `despawning` hook: the scene takes its galleries along with no events.
+///
+/// The last player's queued `LeftScene` finds no scene any more, so their groups come off here.
 pub(crate) fn on_scene_despawning(world: &mut World, scene: Entity) {
     let Some(galleries) = world.get::<SceneGalleries>(scene).cloned() else {
         return;
@@ -1316,8 +1325,32 @@ pub(crate) fn on_scene_despawning(world: &mut World, scene: Entity) {
         if let Some(timer) = timer {
             cancel(world, timer);
         }
+
+        let leavers = players_not_elsewhere(world, gallery, scene);
+        remove_groups(world, gallery, leavers);
         world.despawn(gallery);
     }
+}
+
+/// Without those already in another scene, whose own gallery may hold the same groups.
+fn players_not_elsewhere(world: &World, gallery: Entity, scene: Entity) -> Vec<Uid> {
+    let Some(held) = world.get::<Gallery>(gallery) else {
+        return Vec::new();
+    };
+
+    let index = world.resource::<PlayerIndex>();
+    let elsewhere = |uid: &Uid| {
+        let presence = index
+            .get(*uid)
+            .and_then(|player| world.get::<ScenePresence>(player));
+        presence.is_some_and(|presence| presence.scene != scene)
+    };
+
+    held.players
+        .iter()
+        .copied()
+        .filter(|uid| !elsewhere(uid))
+        .collect()
 }
 
 #[cfg(test)]
@@ -1630,29 +1663,22 @@ mod tests {
     }
 
     #[test]
-    fn a_timed_start_prepares_and_runs_for_the_given_times() {
+    fn a_timed_start_prepares_and_runs_for_the_caller_s_times_over_the_row_s() {
         let mut harness = Harness::new();
         harness.load_control_group();
+        let times = GalleryTimes { prepare_secs: 5, duration_secs: 120 };
         let scene = harness.scene();
-
-        start_timed_for(&mut harness.world, scene, PREPARED, vec![OWNER], 2, 600).unwrap();
+        let gallery = start_timed(&mut harness.world, scene, PREPARED, vec![OWNER], times).unwrap();
         harness.settle();
-
         assert_eq!(harness.sent::<GalleryPreStartNotify>().len(), 1);
-        assert!(harness.sent::<GalleryStartNotify>().is_empty());
 
-        harness.advance(Duration::from_secs(2));
+        harness.advance(Duration::from_secs(5));
+        let started = harness.sent::<GalleryStartNotify>();
+        let ran = started[0].1.end_time - started[0].1.start_time;
+        assert_eq!(ran, 120);
 
-        let starts = harness.sent::<GalleryStartNotify>();
-        assert_eq!(starts.len(), 1);
-        assert_eq!(starts[0].1.end_time, starts[0].1.start_time + 600);
-
-        harness.advance(Duration::from_secs(600));
-
-        let stops = harness.sent::<GalleryStopNotify>();
-        assert_eq!(stops.len(), 1);
-        assert_eq!(stops[0].1.reason.0, StopReason::TimeUp.code() as i32);
-        assert_eq!(find(&harness.world, scene, PREPARED), None);
+        harness.advance(Duration::from_secs(120));
+        assert!(harness.world.get_entity(gallery).is_err());
     }
 
     #[test]

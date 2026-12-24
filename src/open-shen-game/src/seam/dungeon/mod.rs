@@ -28,7 +28,7 @@ use open_shen_proto::game::{
     PlayerEnterDungeonRsp, StrengthenPointData,
 };
 use open_shen_resources::{ItemUse, ItemUseOp};
-use open_shen_types::{DungeonId, Guid, PointId, QuestId, Retcode, Uid, Vec3};
+use open_shen_types::{DungeonId, Guid, PointId, QuestId, Retcode, SceneId, Uid, Vec3};
 use open_shen_world_dungeon::combat_end::{self, CombatEnd};
 use open_shen_world_dungeon::def::{DungeonKind, SettleShow};
 use open_shen_world_dungeon::enter::candidate::{self, MATCH_TYPE_REQUEST, MemberState};
@@ -46,6 +46,8 @@ use tracing::{debug, warn};
 
 use super::quest::exec::own_world;
 use entry::live_start;
+
+const MAIN_WORLD_SCENE: SceneId = SceneId(3);
 
 pub(super) fn register(r: &mut Registrar) {
     r.on_request(player_enter_dungeon);
@@ -88,18 +90,7 @@ fn player_enter_dungeon(
     ctx: &HandlerCtx,
     req: PlayerEnterDungeonReq,
 ) -> PlayerEnterDungeonRsp {
-    let dungeon_id = DungeonId(req.dungeon_id);
-    let point_id = PointId(req.point_id);
-    let mut plan = plan_from(world, ctx.player, dungeon_id, point_id);
-
-    let entered = check_exists(world, ctx.player, dungeon_id, point_id)
-        .and_then(|()| quest_arrival(world, ctx.player, dungeon_id, req.enter_pos_info.as_ref()))
-        .and_then(|arrival| {
-            plan.arrival = arrival;
-            enter_requested(world, ctx.player, plan)
-        });
-
-    let retcode = match entered {
+    let retcode = match enter_as_asked(world, ctx.player, &req) {
         Ok(()) => Retcode::SUCC,
         Err(retcode) => {
             debug!(
@@ -116,6 +107,63 @@ fn player_enter_dungeon(
         point_id: req.point_id,
         ..PlayerEnterDungeonRsp::default()
     }
+}
+
+fn enter_as_asked(
+    world: &mut World,
+    player: Entity,
+    req: &PlayerEnterDungeonReq,
+) -> Result<(), Retcode> {
+    let dungeon_id = DungeonId(req.dungeon_id);
+    let point_id = PointId(req.point_id);
+    let mut found = Err(Retcode::NOT_FOUND_CONFIG);
+    for scene_id in entry_scenes(world, player, req)? {
+        found = check_exists(world, player, scene_id, dungeon_id, point_id).map(|()| scene_id);
+        if found.is_ok() {
+            break;
+        }
+    }
+    let scene_id = found?;
+
+    let plan = EnterPlan {
+        dungeon_id,
+        entry_point: (point_id != PointId(0)).then_some((scene_id, point_id)),
+        arrival: quest_arrival(world, player, dungeon_id, req.enter_pos_info.as_ref())?,
+        players: vec![player],
+    };
+
+    enter_requested(world, player, plan)
+}
+
+/// The scenes the entrance may be a point of: the one a quest names, else the player's own.
+///
+/// A client that asks from inside a dungeon means an entrance outside, and names no scene.
+fn entry_scenes(
+    world: &World,
+    player: Entity,
+    req: &PlayerEnterDungeonReq,
+) -> Result<Vec<SceneId>, Retcode> {
+    let here = world
+        .get::<ScenePresence>(player)
+        .ok_or(Retcode::NOT_IN_SELF_SCENE)?
+        .scene_id;
+    let quest_led = req
+        .enter_pos_info
+        .as_ref()
+        .is_some_and(|info| info.quest_id != 0);
+    let named = SceneId(req.entry_scene_id);
+    if quest_led && named != SceneId(0) {
+        return Ok(vec![named]);
+    }
+
+    let mut scenes = vec![here];
+    let instance = dungeon_of(world, player).and_then(|scene| world.get::<DungeonScene>(scene));
+    if let Some(instance) = instance {
+        scenes.extend(instance.entry_point.map(|(outside, _)| outside));
+        scenes.push(MAIN_WORLD_SCENE);
+    }
+
+    Ok(scenes)
 }
 
 /// An entry from inside a dungeon leads on into the next one, and one into the same does nothing.
@@ -139,16 +187,14 @@ fn enter_requested(world: &mut World, player: Entity, plan: EnterPlan) -> Result
     Ok(())
 }
 
-/// The player must be in a scene, and the dungeon row and its entrance must exist.
+/// The dungeon row and its entrance must exist.
 fn check_exists(
     world: &World,
     player: Entity,
+    scene_id: SceneId,
     dungeon_id: DungeonId,
     point_id: PointId,
 ) -> Result<(), Retcode> {
-    let presence = world
-        .get::<ScenePresence>(player)
-        .ok_or(Retcode::NOT_IN_SELF_SCENE)?;
     let data = &world.resource::<GameData>().0;
     if data.dungeon().dungeons.get(dungeon_id).is_none() {
         return Err(Retcode::FAIL);
@@ -161,13 +207,7 @@ fn check_exists(
     let started = |quest| live_start(book.and_then(|book| book.quest(quest)));
     let roster = |roster_id| roster_dungeons(data, roster_id, now, daily);
     let exists = dungeon_exists(
-        data,
-        presence.scene_id,
-        point_id,
-        dungeon_id,
-        week_day,
-        started,
-        roster,
+        data, scene_id, point_id, dungeon_id, week_day, started, roster,
     );
 
     exists.then_some(()).ok_or(Retcode::NOT_FOUND_CONFIG)
@@ -796,8 +836,8 @@ mod tests {
         WeaponTables,
     };
     use open_shen_types::{
-        ItemCount, ItemId, ItemType, MainQuestId, RewardId, SceneId, SceneType, SkillDepotId,
-        SkillId, UnixMillis,
+        ItemCount, ItemId, ItemType, MainQuestId, RewardId, SceneType, SkillDepotId, SkillId,
+        UnixMillis,
     };
     use open_shen_world_dungeon::def::DungeonKind;
     use open_shen_world_dungeon::enter::candidate::CandidateMember;
@@ -805,6 +845,7 @@ mod tests {
         DungeonDef, DungeonPhase, FailReason, PassCond, PassLogic, PassRule, PassTracker,
         PlayerSettle, PlayerStats, SettleResult, TowerLevelPlan,
     };
+    use open_shen_world_scene::kind::SceneKind;
     use open_shen_world_scene::scene::{DummyPoint, SceneDummyPoints};
 
     use super::*;
@@ -1121,6 +1162,40 @@ mod tests {
         assert_eq!(sent_advice(&mut world), [vec![(4, 6000, 4200)]]);
     }
 
+    /// `OWNER` stands in `DUNGEON`, entered at `entry_point`.
+    fn inside(world: &mut World, entry_point: Option<(SceneId, PointId)>) -> Entity {
+        let def = DungeonDef::resolve(world.resource::<GameData>(), DUNGEON).unwrap();
+        let mut instance = DungeonScene::new(def, OWNER, None);
+        instance.entry_point = entry_point;
+        let scene = world.spawn(instance).id();
+        let owner = player(world, OWNER);
+        world.entity_mut(owner).insert(ScenePresence {
+            scene,
+            scene_id: DUNGEON_SCENE,
+            kind: SceneKind::Dungeon,
+        });
+
+        owner
+    }
+
+    #[test]
+    fn an_entry_from_inside_a_dungeon_looks_for_its_entrance_outside() {
+        let mut world = world();
+        let req = PlayerEnterDungeonReq {
+            point_id: 185,
+            dungeon_id: 102,
+            ..Default::default()
+        };
+
+        let owner = inside(&mut world, Some((SceneId(5), PointId(1))));
+        let entered_there = entry_scenes(&world, owner, &req).unwrap();
+        let owner = inside(&mut world, None);
+        let entered_nowhere = entry_scenes(&world, owner, &req).unwrap();
+
+        assert_eq!(entered_there, [DUNGEON_SCENE, SceneId(5), MAIN_WORLD_SCENE]);
+        assert_eq!(entered_nowhere, [DUNGEON_SCENE, MAIN_WORLD_SCENE]);
+    }
+
     #[test]
     fn the_strengthen_hook_reads_the_dungeon_off_its_scene() {
         let mut world = world();
@@ -1231,27 +1306,41 @@ mod tests {
         let world = world();
         let owner = player(&world, OWNER);
 
-        let refused = check_exists(&world, owner, DUNGEON, PointId(1));
+        let refused = entry_scenes(&world, owner, &PlayerEnterDungeonReq::default());
 
         assert_eq!(refused, Err(Retcode::NOT_IN_SELF_SCENE));
     }
 
     #[test]
-    fn an_entry_to_a_dungeon_without_a_row_fails_before_the_existence_check() {
-        use open_shen_world_scene::kind::SceneKind;
-
+    fn only_a_quest_may_name_another_scene_s_entrance() {
         let mut world = world();
         let owner = player(&world, OWNER);
         let scene = world.spawn_empty().id();
-        let presence = ScenePresence {
+        world.entity_mut(owner).insert(ScenePresence {
             scene,
-            scene_id: SceneId(3),
-            kind: SceneKind::BigWorld,
+            scene_id: DUNGEON_SCENE,
+            kind: SceneKind::Dungeon,
+        });
+        let asked = |entry_scene_id, quest| {
+            let req = PlayerEnterDungeonReq {
+                entry_scene_id,
+                enter_pos_info: Some(pos_info(quest, 1)),
+                ..PlayerEnterDungeonReq::default()
+            };
+            entry_scenes(&world, owner, &req)
         };
 
-        world.entity_mut(owner).insert(presence);
+        assert_eq!(asked(3, ENTRY_QUEST), Ok(vec![SceneId(3)]));
+        assert_eq!(asked(0, ENTRY_QUEST), Ok(vec![DUNGEON_SCENE]));
+        assert_eq!(asked(3, QuestId(0)), Ok(vec![DUNGEON_SCENE]));
+    }
 
-        let refused = check_exists(&world, owner, DungeonId(9999), PointId(1));
+    #[test]
+    fn an_entry_to_a_dungeon_without_a_row_fails_before_the_existence_check() {
+        let world = world();
+        let owner = player(&world, OWNER);
+
+        let refused = check_exists(&world, owner, SceneId(3), DungeonId(9999), PointId(1));
 
         assert_eq!(refused, Err(Retcode::FAIL));
     }
