@@ -4,6 +4,8 @@
 mod activity;
 #[cfg(all(feature = "world-play", feature = "feature-activity"))]
 mod activity_play;
+#[cfg(feature = "feature-gacha")]
+mod banner;
 #[cfg(feature = "feature-exploration")]
 mod fishing;
 #[cfg(feature = "feature-gcg")]
@@ -34,6 +36,8 @@ use open_shen_transport::admin::{AdminOp, admin_op};
 pub(crate) use activity::act_dungeon;
 #[cfg(all(feature = "world-play", feature = "feature-activity"))]
 pub(crate) use activity_play::commands as activity_play_commands;
+#[cfg(feature = "feature-gacha")]
+pub(crate) use banner::banner;
 #[cfg(feature = "feature-exploration")]
 pub(crate) use fishing::fishing;
 #[cfg(feature = "feature-gcg")]

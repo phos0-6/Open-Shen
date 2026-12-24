@@ -12,6 +12,7 @@ use super::open_state::OpenStateId;
 use super::props::{self, is_open};
 use crate::avatar;
 use crate::event::{PlayerEvent, PlayerEventKind};
+use crate::item::boost::ResinBoost;
 use crate::item::{
     Cost, Currency, ItemHistory, add_to_stack, check_cost, check_grant, count, grant, pay,
 };
@@ -69,6 +70,22 @@ impl ResinRules {
             buy_amount: consts.u32_at(RESIN_PARAM, 3)?,
             buy_costs,
         })
+    }
+
+    /// `[game.boost.resin]` over the pack's rules; the bag holds at least twice the cap.
+    pub fn boosted(self, boost: ResinBoost) -> Self {
+        let regen_cap = boost.cap.unwrap_or(self.regen_cap);
+        let regen_every = match boost.minutes {
+            Some(minutes) => Duration::from_secs(u64::from(minutes.max(1)) * 60),
+            None => self.regen_every,
+        };
+
+        Self {
+            hard_max: self.hard_max.max(regen_cap.saturating_mul(2)),
+            regen_cap,
+            regen_every,
+            ..self
+        }
     }
 }
 
@@ -848,6 +865,20 @@ mod tests {
         );
         assert_eq!(resin(&harness), 0);
         assert_eq!(record(&harness).bought_today, 0);
+    }
+
+    #[test]
+    fn a_resin_boost_raises_the_cap_and_the_pace_and_leaves_room_past_the_cap() {
+        let boost = ResinBoost { cap: Some(1500), minutes: Some(1) };
+
+        let boosted = ResinRules::default().boosted(boost);
+
+        assert_eq!((boosted.regen_cap, boosted.hard_max), (1500, 3000));
+        assert_eq!(boosted.regen_every, Duration::from_secs(60));
+        let hour = UnixMillis(60 * 60 * 1000);
+        assert_eq!(regen(0, Some(UnixMillis(60_000)), hour, &boosted).0, 60);
+        let unset = ResinRules::default().boosted(ResinBoost::default());
+        assert_eq!(unset, ResinRules::default());
     }
 
     #[test]

@@ -11,6 +11,7 @@ use open_shen_player_core::dungeon_records::{
     count_dungeon_boss_chest_take, count_weekly_discount, discount_info, dungeon_boss_chest_full,
     is_weekly_boss_chest, weekly_boss_cost,
 };
+use open_shen_player_core::item::boost::RewardBoost;
 use open_shen_player_core::item::{
     ActionReason, Cost, CostToken, GrantReport, auto_pick_drop_info, check_and_record_output_count,
     check_and_record_reward, check_cost, check_grant, check_loose, classify, flush_item_notifies,
@@ -28,9 +29,8 @@ use open_shen_types::{
 use open_shen_world_combat::{BuffId, add_team_buff};
 use open_shen_world_dungeon::settle::statue;
 use open_shen_world_gadget::Interactable;
-use open_shen_world_gadget::chest::Chest;
-use open_shen_world_gadget::chest::blossom;
 use open_shen_world_gadget::chest::boss::{self, BossChestClaim};
+use open_shen_world_gadget::chest::{Chest, FallbackKind, blossom};
 use open_shen_world_gadget::interact::ui::UiInteract;
 use open_shen_world_gadget::interact::{
     self, InteractKind, InteractOp, InteractPlan, InteractReward, ItemLimit, deshret_obelisk,
@@ -55,6 +55,7 @@ const BLOSSOM_REASON: ActionReasonType = ActionReasonType::OPEN_BLOSSOM_CHEST;
 const GENERAL_REWARD_REASON: ActionReasonType = ActionReasonType::TAKE_GENERAL_REWARD;
 const BOSS_CHEST_REASON: ActionReasonType = ActionReasonType::OPEN_WORLD_BOSS_CHEST;
 const ORIGINAL_RESIN: ItemId = ItemId(106);
+const PRIMOGEM: ItemId = ItemId(201);
 
 /// LunaRite and Treasure Seelie coins, virtual items `classify` refuses.
 const ACTIVITY_COINS: [ItemId; 2] = [ItemId(131), ItemId(145)];
@@ -824,12 +825,24 @@ fn roll_act(
     plan: &InteractPlan,
     data: &ResourcePack,
 ) -> Result<ActRoll, Retcode> {
-    let items = reward_items(world, player, &plan.reward)?;
+    let mut items = reward_items(world, player, &plan.reward)?;
+    let boosted = match plan.kind {
+        InteractKind::OpenChest => boosted_chest(world, plan.gadget, data, &items),
+        _ => None,
+    };
     let picked = world.get::<Trifle>(plan.gadget).copied();
     let reason_type = picked.map_or(reward_reason(plan.kind), |trifle| trifle.reason);
-    let reason = ActionReason::limited(reason_type, plan.reward.item_limit());
+    let mut reason = ActionReason::limited(reason_type, plan.reward.item_limit());
+    if let Some(boosted) = boosted {
+        items = boosted;
+        // The chest's output caps are set for the official amounts.
+        reason.item_limit = ItemLimitType::NONE;
+    }
 
-    let drops = land(data, plan.kind, &items, world.resource::<DropConfig>());
+    let mut drops = land(data, plan.kind, &items, world.resource::<DropConfig>());
+    if plan.kind == InteractKind::OpenChest {
+        join_primogems(&mut drops);
+    }
     let kept = kept(data, plan.kind, &drops);
     check_reward(world, player, plan.kind, &bag_checked(data, &kept), reason)?;
 
@@ -967,6 +980,48 @@ fn land(
     let bag = |item: &ItemCount| Landed { item: *item, landing: Landing::Bag };
 
     items.iter().map(bag).collect()
+}
+
+/// `[game.boost.chest]` on what a common chest rolled.
+///
+/// Investigation spots, bosses and a chest outside any group stay official.
+fn boosted_chest(
+    world: &World,
+    gadget: Entity,
+    data: &ResourcePack,
+    items: &[ItemCount],
+) -> Option<Vec<ItemCount>> {
+    let boost = world.get_resource::<RewardBoost>()?.chest;
+    let chest = world.get::<Chest>(gadget).filter(|_| boost.is_on())?;
+    let primogems = match chest.fallback? {
+        FallbackKind::Common => boost.common,
+        FallbackKind::Exquisite => boost.exquisite,
+        FallbackKind::Precious => boost.precious,
+        FallbackKind::Luxurious => boost.luxurious,
+        FallbackKind::Crude => None,
+        FallbackKind::SearchPoint | FallbackKind::WorldBoss | FallbackKind::WeeklyBoss => {
+            return None;
+        }
+    };
+
+    Some(boost.apply(data, items, primogems))
+}
+
+/// One line for a chest's Primogems, which the split would show as thirty and a rest.
+fn join_primogems(drops: &mut Vec<Landed>) {
+    let is_primogem = |drop: &Landed| drop.item.item == PRIMOGEM && drop.landing == Landing::Bag;
+    let count: u32 = drops
+        .iter()
+        .filter(|drop| is_primogem(drop))
+        .map(|drop| drop.item.count)
+        .sum();
+    let Some(first) = drops.iter().position(is_primogem) else {
+        return;
+    };
+
+    drops.retain(|drop| !is_primogem(drop));
+    let item = ItemCount { item: PRIMOGEM, count };
+    drops.insert(first, Landed { item, landing: Landing::Bag });
 }
 
 /// A ground or shown line `classify` refuses skips the check: pickup refuses it, `grant` drops it.
@@ -1170,7 +1225,6 @@ mod tests {
     const RESIN: ItemId = ItemId(106);
     const CONDENSED_RESIN: ItemId = ItemId(220_007);
     const TRANSIENT_RESIN: ItemId = ItemId(107_012);
-    const PRIMOGEM: ItemId = ItemId(201);
     /// Three ore.
     const TAKE_REWARD: RewardId = RewardId(9_000);
 
@@ -2064,6 +2118,93 @@ mod tests {
             Some(&Interactable::Enabled)
         );
         assert_eq!(world.get::<GadgetStateComp>(chest), Some(&state));
+    }
+
+    #[test]
+    fn a_boosted_chest_pays_its_rarity_and_a_spot_or_a_default_server_does_not() {
+        use open_shen_player_core::item::boost::ChestBoost;
+
+        let opened = |fallback, chest| {
+            let (mut world, _) = world_at(30);
+            world.insert_resource(WallClock::new(UnixMillis(1_795_003_200_000)));
+            world.init_resource::<DailyRules>();
+            world.init_resource::<Outbox>();
+            world.init_resource::<SignalQueue>();
+            world.insert_resource(DropConfig::default());
+            world.insert_resource(RewardBoost { chest, ..RewardBoost::default() });
+            let uid = Uid(100_000_001);
+            let player = spawn_player(&mut world, uid).unwrap();
+            world.entity_mut(player).insert(PlayerLevel(30));
+            let chest = Chest {
+                drop: None,
+                drop_tag: None,
+                level: 1,
+                kind: ChestKind::Common,
+                auto_pick: false,
+                item_limit: ItemLimitType::NONE,
+                fallback: Some(fallback),
+            };
+            let gadget = world.spawn(chest).id();
+            let plan = InteractPlan {
+                uid,
+                gadget,
+                gadget_id: GadgetId(70_210_101),
+                kind: InteractKind::OpenChest,
+                op: InteractOp::Finish,
+                cost: None,
+                reward: InteractReward::Drop {
+                    drop: LEVEL_30_CHEST,
+                    count: 1,
+                    owner_items: ItemLimit::Chest(ItemLimitType::NONE),
+                },
+                effect: InteractEffect::OpenChest,
+                chain_buff: None,
+            };
+            let data = world.resource::<GameData>().0.clone();
+            let Ok(roll) = roll_act(&mut world, player, &plan, &data) else {
+                panic!("the chest does not open");
+            };
+
+            let of = |item| {
+                let lines = roll.items.iter().filter(|line| line.item == item);
+                lines.map(|line| line.count).sum::<u32>()
+            };
+            (of(PRIMOGEM), of(ORE))
+        };
+        let on = ChestBoost {
+            common: Some(500),
+            luxurious: Some(4000),
+            items: 3,
+            ..ChestBoost::default()
+        };
+
+        let official = opened(FallbackKind::Common, ChestBoost::default());
+
+        assert!(official.1 > 0);
+        let ore = official.1 * 3;
+        assert_eq!(opened(FallbackKind::Common, on), (500, ore));
+        assert_eq!(opened(FallbackKind::Luxurious, on), (4000, ore));
+        assert_eq!(opened(FallbackKind::Crude, on), (official.0, ore));
+        assert_eq!(opened(FallbackKind::SearchPoint, on), official);
+    }
+
+    #[test]
+    fn a_chests_primogems_land_as_one_line() {
+        let piece = |item, count, landing| Landed { item: line(item, count), landing };
+        let mut drops = vec![
+            piece(ORE, 1, Landing::Ground),
+            piece(PRIMOGEM, 1, Landing::Bag),
+            piece(PRIMOGEM, 1, Landing::Bag),
+            piece(PRIMOGEM, 498, Landing::Bag),
+        ];
+
+        join_primogems(&mut drops);
+
+        let expected = [
+            piece(ORE, 1, Landing::Ground),
+            piece(PRIMOGEM, 500, Landing::Bag),
+        ];
+        assert_eq!(drops, expected);
     }
 
     const STATUE_DUNGEON: DungeonId = DungeonId(6);

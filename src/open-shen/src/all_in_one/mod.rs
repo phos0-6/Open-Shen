@@ -776,6 +776,8 @@ mod tests {
     use super::*;
 
     const EXAMPLE: &str = include_str!("../../../../resources/open-shen.example.toml");
+    const OLD_WORLD: &str = include_str!("../../../../resources/open-shen-7.3.toml");
+    const NEW_WORLD: &str = include_str!("../../../../resources/open-shen-7.3-sifirdan.toml");
 
     type Started = Arc<Mutex<Vec<(ServiceKind, Instant)>>>;
 
@@ -1439,6 +1441,32 @@ mod tests {
         );
         let edge = &servers.last().unwrap().config;
         assert!(matches!(edge, ServerConfig::SdkWithDispatch(..)));
+    }
+
+    /// Ours (ACC-908): both 7.3 worlds load, and no database of one is the other's.
+    #[test]
+    fn the_two_7_3_worlds_load_and_share_no_database() {
+        let keys = concat!(env!("CARGO_MANIFEST_DIR"), "/../../resources/keys");
+        let databases = |text: &str| -> Vec<String> {
+            let env = [("OPEN_SHEN__CRYPTO__KEYS_DIR".to_owned(), keys.to_owned())];
+            let mut doc = ConfigDoc::from_parts(text, env).unwrap();
+            let (_, servers) = configure(&mut doc).unwrap();
+            let urls = servers
+                .iter()
+                .filter_map(|server| database_url(&server.config));
+
+            urls.map(str::to_owned).collect()
+        };
+
+        let (old, new) = (databases(OLD_WORLD), databases(NEW_WORLD));
+
+        assert!(old.len() >= 2 && old.len() == new.len());
+        assert!(
+            old.iter().all(|url| url.starts_with("sqlite://data73/")),
+            "{old:?}"
+        );
+        let own = |url: &String| url.starts_with("sqlite://data73-sifirdan/");
+        assert!(new.iter().all(own), "{new:?}");
     }
 
     fn gate_reads_stdin(console_stdin: &str) -> bool {

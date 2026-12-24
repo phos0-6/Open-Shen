@@ -13,6 +13,9 @@ use open_shen_player_core::avatar::CooldownRestore;
 use open_shen_player_core::basic::daily::DailyRules;
 use open_shen_player_core::basic::notify::RegionId;
 use open_shen_player_core::basic::profile::audit::AuditRules;
+use open_shen_player_core::item::boost::{
+    AbyssBoost, ChestBoost, DailyBoost, RelicBoost, ResinBoost, RewardBoost,
+};
 use open_shen_player_core::item::{BagOverrides, LegendaryKeyLimit, Limit};
 use open_shen_player_core::team::TeamLimits;
 use open_shen_player_quest::{QuestConfig, QuestExecFailures, QuestScripts};
@@ -42,8 +45,8 @@ use tracing::warn;
 
 use crate::commands::lookup::{GroupFacts, GroupIndex};
 use crate::config::{
-    AuditSection, BagLimit, BagSection, DailySection, GameSections, GroupsSection, TeamsSection,
-    VisionLevelName, WorldSection,
+    AuditSection, BagLimit, BagSection, BoostSection, DailySection, GameSections, GroupsSection,
+    TeamsSection, VisionLevelName, WorldSection,
 };
 use crate::coop::CoopTimes;
 use crate::login::born::{AUTO_BORN_AVATAR, AutoBorn};
@@ -79,6 +82,7 @@ pub struct WorldPreset {
     region: RegionId,
     bag: BagOverrides,
     legendary_keys: LegendaryKeyLimit,
+    boost: RewardBoost,
     teams: TeamLimits,
     cooldown_restore: CooldownRestore,
     ping_checks: PingChecks,
@@ -186,6 +190,7 @@ impl WorldPreset {
             region: RegionId(game.region_id),
             bag: bag_overrides(&game.player.bag),
             legendary_keys: LegendaryKeyLimit(game.player.bag.legendary_key_limit),
+            boost: reward_boost(&game.boost),
             teams: team_limits(game.player.teams),
             cooldown_restore: CooldownRestore {
                 need_store_only: game.player.official_cooldown_restore,
@@ -225,6 +230,7 @@ impl WorldPreset {
             #[cfg(feature = "feature-gacha")]
             gacha: open_shen_feature_gacha::GachaRules {
                 general_restrict: game.gacha.general_restrict,
+                pick_banner: game.gacha.pick_banner,
             },
             #[cfg(feature = "feature-gcg")]
             gcg_match: open_shen_feature_gcg::pvp::matching::MatchRules {
@@ -344,6 +350,7 @@ impl WorldPreset {
         world.insert_resource(self.region);
         world.insert_resource(self.bag);
         world.insert_resource(self.legendary_keys);
+        world.insert_resource(self.boost.clone());
         world.insert_resource(self.teams);
         world.insert_resource(self.cooldown_restore);
         world.insert_resource(self.ping_checks);
@@ -632,6 +639,32 @@ fn world_scene_config(section: &WorldSection) -> WorldSceneConfig {
         speed_check: SpeedCheckConfig {
             enforce: section.speed_check.enforce,
             kick: section.speed_check.kick,
+        },
+    }
+}
+
+fn reward_boost(section: &BoostSection) -> RewardBoost {
+    let BoostSection { chest, daily, abyss, resin, relic } = section;
+
+    RewardBoost {
+        chest: ChestBoost {
+            common: chest.common,
+            exquisite: chest.exquisite,
+            precious: chest.precious,
+            luxurious: chest.luxurious,
+            items: chest.items,
+            relics: chest.relics,
+        },
+        daily: DailyBoost { commission: daily.commission, bonus: daily.bonus },
+        abyss: AbyssBoost {
+            items: abyss.items,
+            elixir_floors: abyss.elixir_floors.clone(),
+            elixirs: abyss.elixirs,
+        },
+        resin: ResinBoost { cap: resin.cap, minutes: resin.minutes },
+        relic: RelicBoost {
+            crit_weight: relic.crit_weight,
+            unlimited_defines: relic.unlimited_defines,
         },
     }
 }
@@ -1304,6 +1337,30 @@ mod tests {
         assert_eq!(resource::<LegendaryKeyLimit>(&preset), LegendaryKeyLimit(6));
         assert_eq!(resource::<RegionId>(&unset), RegionId(0));
         assert_eq!(resource::<LegendaryKeyLimit>(&unset), LegendaryKeyLimit(3));
+    }
+
+    #[test]
+    fn a_preset_world_carries_the_reward_boost_and_none_by_default() {
+        let game = sections(
+            "[boost.chest]\ncommon = 500\nluxurious = 4000\nitems = 3\nrelics = 2\n\
+             [boost.daily]\ncommission = 5000\nbonus = 5000\n\
+             [boost.abyss]\nitems = 10\nelixir_floors = [11, 12]\nelixirs = [1, 1, 2]\n\
+             [boost.resin]\ncap = 1000\nminutes = 1\n\
+             [boost.relic]\ncrit_weight = 3\nunlimited_defines = true\n",
+        );
+        let preset = WorldPreset::without_vision(&game, SceneLayouts::default());
+        let unset = WorldPreset::without_vision(&sections(""), SceneLayouts::default());
+
+        let boost = resource::<RewardBoost>(&preset);
+        assert_eq!(boost.chest.common, Some(500));
+        assert_eq!(boost.chest.exquisite, None);
+        assert_eq!((boost.chest.items, boost.chest.relics), (3, 2));
+        assert_eq!(boost.daily.commission, Some(5000));
+        assert_eq!(boost.abyss.elixirs(12, 0, 3), 4);
+        assert_eq!(boost.resin.cap, Some(1000));
+        assert_eq!(boost.relic.crit_weight, 3);
+        assert!(boost.relic.unlimited_defines);
+        assert_eq!(resource::<RewardBoost>(&unset), RewardBoost::default());
     }
 
     #[test]

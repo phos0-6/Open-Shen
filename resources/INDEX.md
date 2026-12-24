@@ -44,5 +44,7 @@ compose files.
   the default `[crypto] keys_dir`.
 - `open-shen-7.3.toml`: The example config for the 7.3 client: `pack/7.3`, SQLite under `data73/`,
   only 7.3 accepted, `[gate] log_packets` and the `[game.console]` chat console on.
+- `open-shen-7.3-sifirdan.toml`: The same for a second 7.3 world played from zero (ours, ACC-908,
+  ACC-909): SQLite under `data73-sifirdan/`, `[game.boost]` and `pick_banner` on, top-ups off.
 - `open-shen.example.toml`: Every section the all-in-one starts, on the in-process broker with
   SQLite under `data/`; `[admin]` commented, its token read from `OPEN_SHEN_ADMIN_TOKEN`.

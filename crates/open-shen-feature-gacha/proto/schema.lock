@@ -10,6 +10,8 @@ message GachaCompBin
   field 2 records GachaRecordBin repeated
   field 3 daily_day_start_ms uint64 implicit
   field 4 daily_times uint32 implicit
+  field 5 picked_character uint32 implicit
+  field 6 picked_weapon uint32 implicit
 message GachaRecordBin
   field 1 pity_key uint32 implicit
   field 2 schedule_id uint32 implicit

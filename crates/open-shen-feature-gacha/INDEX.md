@@ -39,7 +39,12 @@ entries, pity and the roll, the wish request, Epitomized Path, wish records and 
   `BeyondDoGachaReq` answers `GACHA_INAVAILABLE`: no Beyond banner opens.
 - `src/lib.rs`: `PLUGIN` (`feature-gacha`): the banner set per world, the random on spawn, the
   daily counts reset, the login burst's `GachaSimpleInfoNotify` at the game's `RANK_GACHA`, and
-  `GachaRules` (the game's `general_restrict` switch).
+  `GachaRules` (the game's `general_restrict` and `pick_banner` switches).
+- `src/pick.rs`: Ours (ACC-909), behind `GachaRules::pick_banner`: `PickTables`, one event wish per
+  five-star character and weapon over the newest whole event row, its own panel where the pack has
+  a row, the pool's five-stars the limited ones (a permanent one weighs 0); `Picks`, what a player
+  picked, saved; `pick_avatar` and `pick_item`. Every pick of a kind counts under one record
+  schedule, so pity, the guarantee and the rules run on.
 - `src/proto.rs`: The generated save and store messages and the schema lock test.
 - `src/save.rs`: The `feature-gacha/gacha` save part.
 - `src/state.rs`: `GachaState`, `GachaRecord` with official `refreshGachaRecord` as

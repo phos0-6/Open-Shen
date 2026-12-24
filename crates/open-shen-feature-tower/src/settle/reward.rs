@@ -1,8 +1,10 @@
 //! Floor star chests and first pass rewards: the reward group row first, then the floor or level.
 
 use std::collections::BTreeMap;
+use std::mem;
 
 use open_shen_ecs::prelude::*;
+use open_shen_player_core::item::boost::{boost, grant_elixirs};
 use open_shen_player_core::item::{self, ActionReason};
 use open_shen_proto::game::{
     ActionReasonType, TowerGetFloorStarRewardReq, TowerGetFloorStarRewardRsp,
@@ -32,11 +34,14 @@ pub(crate) fn grant_or_mail(
     reason: ActionReason,
 ) -> Result<Vec<ItemCount>, RewardError> {
     let data = world.resource::<GameData>().0.clone();
-    let lines = reward::items(&data, reward_id)?;
+    let mut lines = reward::items(&data, reward_id)?;
     if !item::check_and_record_reward(world, player, reward_id, reason.item_limit) {
         return Ok(Vec::new());
     }
 
+    let boost = boost(world).abyss;
+    boost.apply(&mut lines);
+    let reason = boost.reason(reason);
     let mail = data.item().const_values.u32(OVERFLOW_MAIL).unwrap_or(0);
     item::grant_or_send_mail(world, player, &lines, mail, reason);
 
@@ -132,25 +137,35 @@ pub fn claim_star_rewards(
 
     let (mut rewards, progress) = reached_chests(tables, sched, floor, record)?;
 
-    let items = merged_items(&data, &rewards).map_err(|error| {
+    let boost = boost(world).abyss;
+    let mut items = merged_items(&data, &rewards).map_err(|error| {
         warn!("tower floor {} star chest: {error}", floor_id.0);
         Retcode::NOT_FOUND_CONFIG
     })?;
 
     let limit = item_limit(tables, floor_id);
     let reason = ActionReason::limited(ActionReasonType::TOWER_FLOOR_STAR_REWARD, limit);
+    let reason = boost.reason(reason);
+    boost.apply(&mut items);
     item::check_grant(world, player, &items, reason).map_err(|code| Retcode(code.0))?;
 
     let mut entity = world.entity_mut(player);
     let mut records = entity.entry::<TowerRecords>().or_default().into_mut();
+    let mut taken = progress;
     if let Some(record) = records.floors.get_mut(&floor_id) {
-        record.star_reward_progress = progress;
+        taken = mem::replace(&mut record.star_reward_progress, progress);
     }
 
     handlers::notify_floor_records(world, player, &[floor_id]);
     rewards.retain(|&reward_id| item::check_and_record_reward(world, player, reward_id, limit));
-    let items = merged_items(&data, &rewards).unwrap_or_default();
+    let mut items = merged_items(&data, &rewards).unwrap_or_default();
+    boost.apply(&mut items);
     item::grant(world, player, &items, reason);
+    grant_elixirs(
+        world,
+        player,
+        boost.elixirs(floor.floor_index, taken, progress),
+    );
 
     Ok(())
 }
@@ -335,6 +350,30 @@ mod tests {
         assert_eq!(second, Err(Retcode::TOWER_NO_FLOOR_STAR_RECORD));
         assert_eq!(harness.count(GEM), 111);
         assert_eq!(progress(&harness, FLOOR_3), 3);
+    }
+
+    #[test]
+    fn an_abyss_boost_multiplies_the_star_chests_and_the_chamber_reward() {
+        use open_shen_player_core::item::boost::{AbyssBoost, RewardBoost};
+
+        let mut harness = Harness::new();
+        let abyss = AbyssBoost { items: 10, ..AbyssBoost::default() };
+        let boost = RewardBoost { abyss, ..RewardBoost::default() };
+        harness.world.insert_resource(boost);
+        give_stars(&mut harness, FLOOR_3, &[0b111, 0b111, 0b111]);
+
+        let floor = TowerFloorId(FLOOR_3);
+        claim_star_rewards(&mut harness.world, harness.player, floor).unwrap();
+        assert_eq!(harness.count(GEM), 1110);
+
+        let reason = ActionReason::limited(
+            ActionReasonType::TOWER_FIRST_PASS_REWARD,
+            ItemLimitType::TOWER_MONTHLY,
+        );
+        let official = reward::items(&harness.world.resource::<GameData>().0, GROUP_ROOM_1);
+        let paid = grant_or_mail(&mut harness.world, harness.player, GROUP_ROOM_1, reason);
+        let (official, paid) = (official.unwrap(), paid.unwrap());
+        assert_eq!(paid[0].count, official[0].count * 10);
     }
 
     #[test]

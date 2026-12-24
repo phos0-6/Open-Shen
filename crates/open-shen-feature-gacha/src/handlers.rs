@@ -14,10 +14,11 @@ use tracing::debug;
 
 use crate::GachaRules;
 use crate::banner::{Banner, BannerCond, BannerSet, BannerWindows};
+use crate::pick::Picks;
 use crate::state::{GachaRecord, GachaState};
 use crate::types::{GachaType, PityKey, Rarity};
 use crate::wish::card::client_item;
-use crate::wish::roll::{GuaranteeRule, Wish};
+use crate::wish::roll::{GuaranteeRule, UpConfig, Wish, WishConfig};
 
 /// The only two `gacha_times` the client sends.
 pub(crate) const SINGLE_PULL: u32 = 1;
@@ -47,7 +48,14 @@ pub(crate) fn open_for<'a>(
 
     let client = world.get::<ProtocolVersion>(player);
 
-    set.open_at(windows, now, client, &holds)
+    let mut open = set.open_at(windows, now, client, &holds);
+    let picks = world
+        .get::<GachaState>(player)
+        .map_or_else(Picks::default, |state| state.picks);
+    open.extend(set.picked(picks, client));
+    open.sort_by_key(|banner| (banner.sort_id, banner.schedule_id));
+
+    open
 }
 
 /// The open banner a request names.
@@ -101,12 +109,28 @@ pub(crate) fn record_for(
 
     // No 301 open: rolls on the record as it stands.
     if let Some(owner) = owner {
-        record.switch_schedule(owner.schedule_id, &owner.rules, owner.wish);
+        record.switch_schedule(owner.record_schedule(), &owner.rules, owner.wish);
+    }
+
+    if let (Some(pick), Some(config)) = (&banner.pick, banner.wish) {
+        aim_path(&mut record, pick.target, config);
     }
 
     let rules = set.rules_of(record.pity.guarantees.keys().copied());
 
     (record, rules)
+}
+
+/// A picked weapon's path always leads to it, and a lost 75/25 already stands as its progress.
+fn aim_path(record: &mut GachaRecord, target: ItemId, config: &WishConfig) {
+    record.new_wish = false;
+    if record.pity.wish.is_some_and(|wish| wish.item == target) {
+        return;
+    }
+
+    let lost = record.pity.up_lost.get(&config.wish_parent_type).copied();
+    let progress = lost.unwrap_or(0).min(config.wish_max_progress);
+    record.pity.wish = Some(Wish { item: target, progress });
 }
 
 pub(crate) fn store_record(
@@ -261,8 +285,12 @@ fn gacha_info(
     counted: &GachaRecord,
 ) -> GachaInfo {
     let row = banner.row;
+    let shown = |config: &UpConfig| match &banner.pick {
+        Some(pick) if config.rarity == Rarity::S5 => ids(data, &pick.shown),
+        _ => ids(data, &config.items),
+    };
     let up_infos = banner.up.iter().map(|config| GachaUpInfo {
-        item_id_list: ids(data, &config.items),
+        item_id_list: shown(config),
         item_parent_type: config.rarity.code(),
         ..GachaUpInfo::default()
     });
@@ -442,6 +470,10 @@ fn set_wish(
     let banner = find_open(world, player, &set, &windows, schedule_id, gacha_type)?;
 
     let item = ItemId(req.item_id);
+    if banner.pick.as_ref().is_some_and(|pick| pick.target != item) {
+        return Err(Retcode::GACHA_WISH_INVALID_ITEM);
+    }
+
     if item.0 != 0 {
         if !banner.pool.iter().any(|row| row.item_id == item) {
             return Err(Retcode::FAIL);

@@ -6,6 +6,7 @@ use open_shen_ecs::prelude::*;
 use open_shen_resources::GuaranteeReset;
 use open_shen_types::UnixMillis;
 
+use crate::pick::Picks;
 use crate::types::PityKey;
 use crate::wish::roll::{GuaranteeRule, PityState, WishConfig};
 
@@ -15,6 +16,7 @@ pub struct GachaState {
     pub random: u32,
     pub records: BTreeMap<PityKey, GachaRecord>,
     pub daily: DailyCount,
+    pub picks: Picks,
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Eq)]

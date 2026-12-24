@@ -80,6 +80,8 @@ pub struct GameSections {
     #[serde(default)]
     pub gacha: GachaSection,
     #[serde(default)]
+    pub boost: BoostSection,
+    #[serde(default)]
     pub activity: ActivitySection,
     #[serde(default)]
     pub gcg: GcgSection,
@@ -486,6 +488,93 @@ pub struct CraftSection {
 pub struct GachaSection {
     /// Refuses a wish past its type's `GachaRestrictConfigData` daily limit with 1410.
     pub general_restrict: bool,
+    /// `banner` opens a player any five-star's event wish, a lost 50/50 giving another limited one.
+    pub pick_banner: bool,
+}
+
+/// Rewards past the official amounts (ours, ACC-908), and an unset key keeps the official one.
+#[derive(Clone, Debug, Default, Deserialize)]
+#[serde(default, deny_unknown_fields)]
+pub struct BoostSection {
+    pub chest: BoostChestSection,
+    pub daily: BoostDailySection,
+    pub abyss: BoostAbyssSection,
+    pub resin: BoostResinSection,
+    pub relic: BoostRelicSection,
+}
+
+/// Primogems by chest rarity, then what the rest of the chest is multiplied by.
+#[derive(Clone, Copy, Debug, Deserialize)]
+#[serde(default, deny_unknown_fields)]
+pub struct BoostChestSection {
+    pub common: Option<u32>,
+    pub exquisite: Option<u32>,
+    pub precious: Option<u32>,
+    pub luxurious: Option<u32>,
+    pub items: u32,
+    pub relics: u32,
+}
+
+impl Default for BoostChestSection {
+    fn default() -> Self {
+        Self {
+            common: None,
+            exquisite: None,
+            precious: None,
+            luxurious: None,
+            items: 1,
+            relics: 1,
+        }
+    }
+}
+
+/// Primogems of each commission, and of the bonus Katheryne pays for four.
+#[derive(Clone, Copy, Debug, Default, Deserialize)]
+#[serde(default, deny_unknown_fields)]
+pub struct BoostDailySection {
+    pub commission: Option<u32>,
+    pub bonus: Option<u32>,
+}
+
+/// `elixirs` are the Sanctifying Elixirs of the 3, 6 and 9 star chests on `elixir_floors`.
+#[derive(Clone, Debug, Deserialize)]
+#[serde(default, deny_unknown_fields)]
+pub struct BoostAbyssSection {
+    pub items: u32,
+    pub elixir_floors: Vec<u32>,
+    pub elixirs: [u32; 3],
+}
+
+impl Default for BoostAbyssSection {
+    fn default() -> Self {
+        Self {
+            items: 1,
+            elixir_floors: Vec::new(),
+            elixirs: [0; 3],
+        }
+    }
+}
+
+/// How far Original Resin refills, and the minutes one point takes.
+#[derive(Clone, Copy, Debug, Default, Deserialize)]
+#[serde(default, deny_unknown_fields)]
+pub struct BoostResinSection {
+    pub cap: Option<u32>,
+    pub minutes: Option<u32>,
+}
+
+/// The CRIT stats' weight in every artifact roll, and the transmuter's limit per set.
+#[derive(Clone, Copy, Debug, Deserialize)]
+#[serde(default, deny_unknown_fields)]
+pub struct BoostRelicSection {
+    pub crit_weight: u32,
+    pub unlimited_defines: bool,
+}
+
+impl Default for BoostRelicSection {
+    fn default() -> Self {
+        Self { crit_weight: 1, unlimited_defines: false }
+    }
 }
 
 /// Feature-activity's switches.

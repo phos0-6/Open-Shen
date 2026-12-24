@@ -22,6 +22,9 @@ lookup their arguments resolve through, the dispatcher every frontend awaits (`C
   [<parent>:<config>:<slot>...]` (the requests no 7.2 client sends); a pick or backup the training
   would skip without a word is refused first. The seam registers them with world-play's and
   feature-activity's plugins.
+- `banner.rs`: With feature-gacha, `banner character|weapon <player> <five-star>` (ours, ACC-909):
+  feature-gacha's `pick`, refused while `[game.gacha] pick_banner` is off; the gacha glue registers
+  it.
 - `fishing.rs`: With feature-exploration, `fishing cast <player> <bait> [fish_entity_id]`
   (official GM `FISHING CAST`): world-gadget's `cast_by_gm` with the bag's bait; the seam
   registers it with feature-exploration's and world-gadget's plugins.

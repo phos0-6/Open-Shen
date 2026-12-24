@@ -1,5 +1,6 @@
 //! Items: stacks, weapons, granting and paying, the store notifies and the items save part.
 
+pub mod boost;
 mod destroy;
 mod equipment;
 mod exact;
