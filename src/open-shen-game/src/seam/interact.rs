@@ -11,7 +11,7 @@ use open_shen_player_core::dungeon_records::{
     count_dungeon_boss_chest_take, count_weekly_discount, discount_info, dungeon_boss_chest_full,
     is_weekly_boss_chest, weekly_boss_cost,
 };
-use open_shen_player_core::item::boost::RewardBoost;
+use open_shen_player_core::item::boost::{RewardBoost, boost};
 use open_shen_player_core::item::{
     ActionReason, Cost, CostToken, GrantReport, auto_pick_drop_info, check_and_record_output_count,
     check_and_record_reward, check_cost, check_grant, check_loose, classify, flush_item_notifies,
@@ -207,17 +207,27 @@ fn claim_blossom_chest(
         count: rolls.count,
         owner_items: ItemLimit::Blossom(plan.item_limit),
     };
-    let items = reward_items(world, player, &roll)?;
+    let mut items = reward_items(world, player, &roll)?;
     if items.is_empty() {
         return Err(Retcode::FAIL);
     }
-    let reason = ActionReason::limited(BLOSSOM_REASON, roll.item_limit());
+    let mut reason = ActionReason::limited(BLOSSOM_REASON, roll.item_limit());
+    let boosted = boost(world).ley_line.apply(&mut items);
+    if boosted {
+        // The blossom's output caps are set for the official amounts.
+        reason.item_limit = ItemLimitType::NONE;
+    }
     check_loose(world, player, &items, reason)?;
 
     if let Some(payment) = payment {
         pay_claim(world, player, payment);
     }
-    grant(world, player, &items, reason);
+    if boosted {
+        // A stack near its limit fills up instead of losing the whole line.
+        grant_with_stack_limit(world, player, &items, reason);
+    } else {
+        grant(world, player, &items, reason);
+    }
     flush_item_notifies(world, player);
     spend_op_bonus(world, player, rolls);
     spend_reunion_privilege(world, player, cost_type);
@@ -1218,6 +1228,9 @@ mod tests {
     const PHLOGISTON: ItemId = ItemId(120_961);
     /// One ore, two rolls a day: twice its `everydayLimit` of 1.
     const DAILY_CHEST: DropId = DropId(9_000_007);
+    /// 600 mora.
+    const MORA_BLOSSOM: DropId = DropId(9_000_108);
+    const MORA: ItemId = ItemId(202);
     /// A blossom chest row with no resin cost.
     const FREE_BLOSSOM_CHEST: u32 = 3;
     /// Costs 20 Original Resin, or the one condensed resin that replaces it.
@@ -1290,6 +1303,12 @@ mod tests {
 
         let coin = MaterialRow {
             id: COIN,
+            item_type: ItemType::Virtual,
+            ..MaterialRow::default()
+        };
+
+        let mora = MaterialRow {
+            id: MORA,
             item_type: ItemType::Virtual,
             ..MaterialRow::default()
         };
@@ -1393,6 +1412,7 @@ mod tests {
                     sigil,
                     unknown_bag_item,
                     coin,
+                    mora,
                     light_stone_energy,
                     phlogiston,
                     condensed_resin,
@@ -1425,6 +1445,17 @@ mod tests {
             entries: vec![DropEntry {
                 id: ORE.0,
                 count: CountRange::Fixed(2),
+                weight: 10_000,
+            }],
+            ..DropRow::default()
+        };
+
+        let mora_blossom = DropRow {
+            id: MORA_BLOSSOM,
+            random_type: 1,
+            entries: vec![DropEntry {
+                id: MORA.0,
+                count: CountRange::Fixed(600),
                 weight: 10_000,
             }],
             ..DropRow::default()
@@ -1527,6 +1558,7 @@ mod tests {
                     rarely(RARELY_AN_UNKNOWN_BAG_ITEM, UNKNOWN_BAG_ITEM.0),
                     rarely(RARELY_A_COIN, COIN.0),
                     daily_chest,
+                    mora_blossom,
                 ],
             )
             .unwrap(),
@@ -2495,6 +2527,24 @@ mod tests {
         world
             .get::<BlossomChest>(chest)
             .is_some_and(|chest| chest.remain.contains(&STATUE_UID))
+    }
+
+    #[test]
+    fn a_boosted_ley_line_gives_a_hundred_times_its_mora() {
+        use open_shen_player_core::item::boost::LeyLineBoost;
+
+        let claimed = |ley_line| {
+            let (mut world, player, chest) = blossom_world(FREE_BLOSSOM_CHEST);
+            world.get_mut::<BlossomChest>(chest).unwrap().drop = MORA_BLOSSOM;
+            world.insert_resource(RewardBoost { ley_line, ..RewardBoost::default() });
+            let op = InteractOp::Finish;
+            claim_blossom_chest(&mut world, player, chest, op, ResinCostType::NORMAL, 1).unwrap();
+
+            held(&world, player, MORA)
+        };
+
+        assert_eq!(claimed(LeyLineBoost::default()), 600);
+        assert_eq!(claimed(LeyLineBoost { times: 100 }), 60_000);
     }
 
     #[test]

@@ -497,6 +497,7 @@ pub struct GachaSection {
 #[serde(default, deny_unknown_fields)]
 pub struct BoostSection {
     pub chest: BoostChestSection,
+    pub ley_line: BoostLeyLineSection,
     pub daily: BoostDailySection,
     pub abyss: BoostAbyssSection,
     pub resin: BoostResinSection,
@@ -525,6 +526,19 @@ impl Default for BoostChestSection {
             items: 1,
             relics: 1,
         }
+    }
+}
+
+/// What a blossom's mora and character exp books are multiplied by.
+#[derive(Clone, Copy, Debug, Deserialize)]
+#[serde(default, deny_unknown_fields)]
+pub struct BoostLeyLineSection {
+    pub times: u32,
+}
+
+impl Default for BoostLeyLineSection {
+    fn default() -> Self {
+        Self { times: 1 }
     }
 }
 

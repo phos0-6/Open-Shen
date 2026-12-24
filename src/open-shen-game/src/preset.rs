@@ -14,7 +14,7 @@ use open_shen_player_core::basic::daily::DailyRules;
 use open_shen_player_core::basic::notify::RegionId;
 use open_shen_player_core::basic::profile::audit::AuditRules;
 use open_shen_player_core::item::boost::{
-    AbyssBoost, ChestBoost, DailyBoost, RelicBoost, ResinBoost, RewardBoost,
+    AbyssBoost, ChestBoost, DailyBoost, LeyLineBoost, RelicBoost, ResinBoost, RewardBoost,
 };
 use open_shen_player_core::item::{BagOverrides, LegendaryKeyLimit, Limit};
 use open_shen_player_core::team::TeamLimits;
@@ -644,7 +644,7 @@ fn world_scene_config(section: &WorldSection) -> WorldSceneConfig {
 }
 
 fn reward_boost(section: &BoostSection) -> RewardBoost {
-    let BoostSection { chest, daily, abyss, resin, relic } = section;
+    let BoostSection { chest, ley_line, daily, abyss, resin, relic } = section;
 
     RewardBoost {
         chest: ChestBoost {
@@ -655,6 +655,7 @@ fn reward_boost(section: &BoostSection) -> RewardBoost {
             items: chest.items,
             relics: chest.relics,
         },
+        ley_line: LeyLineBoost { times: ley_line.times },
         daily: DailyBoost { commission: daily.commission, bonus: daily.bonus },
         abyss: AbyssBoost {
             items: abyss.items,
@@ -1343,6 +1344,7 @@ mod tests {
     fn a_preset_world_carries_the_reward_boost_and_none_by_default() {
         let game = sections(
             "[boost.chest]\ncommon = 500\nluxurious = 4000\nitems = 3\nrelics = 2\n\
+             [boost.ley_line]\ntimes = 100\n\
              [boost.daily]\ncommission = 5000\nbonus = 5000\n\
              [boost.abyss]\nitems = 10\nelixir_floors = [11, 12]\nelixirs = [1, 1, 2]\n\
              [boost.resin]\ncap = 1000\nminutes = 1\n\
@@ -1355,6 +1357,7 @@ mod tests {
         assert_eq!(boost.chest.common, Some(500));
         assert_eq!(boost.chest.exquisite, None);
         assert_eq!((boost.chest.items, boost.chest.relics), (3, 2));
+        assert_eq!(boost.ley_line.times, 100);
         assert_eq!(boost.daily.commission, Some(5000));
         assert_eq!(boost.abyss.elixirs(12, 0, 3), 4);
         assert_eq!(boost.resin.cap, Some(1000));

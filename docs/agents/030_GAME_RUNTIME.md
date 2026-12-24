@@ -230,7 +230,7 @@ off or unset by default where they are stricter than the official server (001 pr
 | `[game.player.bag]` | `weapons`, `relics`, `material_kinds`, `furniture_kinds`, each `{ soft, hard }`; unset takes the pack's 7.2 constants; `legendary_key_limit = 3` (`LegendaryKeyLimit`) | 055 |
 | `[game.shop]` | `rotate_anchor` unset (RFC 3339) | 064 |
 | `[game.gacha]` | `general_restrict = false` (063's `GachaRules`, official `isGeneralGachaRestrictEnabled`), `pick_banner = false` (ours, ACC-909) | 063 |
-| `[game.boost]` | off (ours, ACC-908): `chest`, `daily`, `abyss`, `resin` and `relic` sections as player-core's `RewardBoost` | 055 |
+| `[game.boost]` | off (ours, ACC-908): `chest`, `ley_line`, `daily`, `abyss`, `resin` and `relic` sections as player-core's `RewardBoost` | 055 |
 | `[game.gcg]` | `match_punish_secs = []` | 074 |
 | `[game.home]` | `limited_shop_pools` (the `level`, `pool_id`, `count` rows of `HomeWorldLeastShopExcelConfigData`; default: AstaPS-Resource's rows), read only when the rows are not recovered from the 7.2 client; `furniture_make_slots_fallback` unset (a count per trust level), read only when 018's name map lacks the field. `HomeSection` below carries both | 052, 075 |
 | `[game.player.teams]` | `default_teams = 4`, `max_teams = 20` (the 7.x limit; official 3.4 holds 10), as player-core's `TeamLimits`; `default_teams` other than 4 (official `isFormalTeam`) or `max_teams` below it refuses the start | 057 |

@@ -230,6 +230,10 @@ luxurious = 4000
 items = 3
 relics = 2
 
+[game.boost.ley_line]
+# Mora and character exp books of a ley line blossom times this.
+times = 100
+
 [game.boost.daily]
 # Primogems of each of the four commissions, then of Katheryne's bonus.
 commission = 5000

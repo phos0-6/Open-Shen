@@ -10,10 +10,14 @@ use open_shen_types::{FightProp, ItemCount, ItemId, ItemLimitType};
 use super::{ActionReason, Currency, ItemClass, classify, grant};
 
 const PRIMOGEM: ItemId = Currency::Primogem.item_id();
+const MORA: ItemId = Currency::Mora.item_id();
+/// Wanderer's Advice, Adventurer's Experience and Hero's Wit.
+const EXP_BOOKS: [ItemId; 3] = [ItemId(104_001), ItemId(104_002), ItemId(104_003)];
 
 #[derive(Resource, Clone, Debug, Default, PartialEq, Eq)]
 pub struct RewardBoost {
     pub chest: ChestBoost,
+    pub ley_line: LeyLineBoost,
     pub daily: DailyBoost,
     pub abyss: AbyssBoost,
     pub resin: ResinBoost,
@@ -72,6 +76,34 @@ impl ChestBoost {
             .collect();
 
         with_primogems(raised, primogems)
+    }
+}
+
+/// Mora and character exp books of a ley line blossom times this.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct LeyLineBoost {
+    pub times: u32,
+}
+
+impl Default for LeyLineBoost {
+    fn default() -> Self {
+        Self { times: 1 }
+    }
+}
+
+impl LeyLineBoost {
+    /// Whether the boost is on; the exp a blossom gives stays official.
+    pub fn apply(&self, items: &mut [ItemCount]) -> bool {
+        if self.times <= 1 {
+            return false;
+        }
+
+        let raised = |line: &&mut ItemCount| line.item == MORA || EXP_BOOKS.contains(&line.item);
+        for line in items.iter_mut().filter(raised) {
+            line.count = line.count.saturating_mul(self.times);
+        }
+
+        true
     }
 }
 
@@ -232,7 +264,6 @@ mod tests {
     use crate::basic::testing::{ELIXIR, Harness, RELIC, TRANSMUTER, UNCTION};
     use crate::item::count;
 
-    const MORA: ItemId = Currency::Mora.item_id();
     const ADVENTURE_EXP: ItemId = ItemId(102);
 
     fn line(item: ItemId, count: u32) -> ItemCount {
@@ -276,6 +307,30 @@ mod tests {
 
         let gained = off.apply(&data, &rolled, Some(1000));
         assert_eq!(gained, [line(PRIMOGEM, 1000), line(MORA, 100)]);
+    }
+
+    #[test]
+    fn a_ley_line_boost_multiplies_mora_and_exp_books_alone() {
+        let rolled = [
+            line(MORA, 60_000),
+            line(EXP_BOOKS[2], 4),
+            line(ADVENTURE_EXP, 100),
+            line(UNCTION, 1),
+        ];
+
+        let mut raised = rolled;
+        assert!(LeyLineBoost { times: 100 }.apply(&mut raised));
+        let expected = [
+            line(MORA, 6_000_000),
+            line(EXP_BOOKS[2], 400),
+            line(ADVENTURE_EXP, 100),
+            line(UNCTION, 1),
+        ];
+        assert_eq!(raised, expected);
+
+        let mut official = rolled;
+        assert!(!LeyLineBoost::default().apply(&mut official));
+        assert_eq!(official, rolled);
     }
 
     #[test]

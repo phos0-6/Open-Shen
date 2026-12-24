@@ -1797,7 +1797,8 @@ oynamak; karakterleri bannerdan çıkarmak. Dal `test/sifirdan-dunya` (taban `01
   İkisi aynı portları kullanır, aynı anda açılmaz. Bir test iki config'in ortak veritabanı olmadığını denetler.
   `default_permissions = ["command.*"]` (yoksa yeni hesap sohbetten komut çalıştıramaz), `free_recharge = false`.
 - **Ödüller (`[game.boost]`, player-core `item/boost.rs`, ACC-908):** sandık 500/1000/2000/4000 primogem, sandıktaki mora,
-  kitap ve malzeme 3 kat, artifact 2 kat, tecrübe aynı; görev başı 5000 + Katheryne 5000 (günde 25.000); Abyss oda ve yıldız
+  kitap ve malzeme 3 kat, artifact 2 kat, tecrübe aynı; ley line'da mora ve tecrübe kitabı 100 kat;
+  görev başı 5000 + Katheryne 5000 (günde 25.000); Abyss oda ve yıldız
   ödülleri 10 kat, 11. ve 12. katta 3/6/9 yıldızda 1/1/2 iksir (üreticisi olmayana üretici de); resin sınırı 1000,
   dakikada 1; CR/CD ağırlığı 3 kat (ana özellik, yeni alt özellik, yükseltme); üreticide set sınırı yok (istemciye
   tanımlama sayısı hiç söylenmez, yoksa düğmeyi kendisi kapatır). Anahtar yazılmazsa resmî değer.

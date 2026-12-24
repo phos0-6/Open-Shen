@@ -233,6 +233,7 @@ Henüz denenmeyenler:
 - [ ] 50/50 kaybında başka sınırlı karakter, sonraki 5 yıldız seçilen karakter
 - [ ] `banner weapon @s <silah>`: silah bannerı ve kader yolu seçilen silahta
 - [ ] Resin dakikada 1 doluyor, 200'ü geçiyor
+- [ ] Ley line: mora ve tecrübe kitabı 100 kat
 - [ ] Görev başı 5000, Katheryne'de 5000 primogem
 - [ ] Abyss ödülleri 10 kat; 11. ve 12. katta 4'er iksir
 - [ ] Üreticide aynı set üçüncü kez tanımlanıyor
