@@ -4,6 +4,7 @@
 # Depo kökünden çalıştır:
 #   .\abyss73.ps1          yeni sezonun bosslarını yazar
 #   .\abyss73.ps1 -Geri    eski sezonun satırlarına döner
+# Satırların seviyesine bakmaz, dosyadakini korur: 0.1.10'un pack'inde 1, öncekinde 95-100.
 # Kaç kez çalıştırılırsa çalıştırılsın sonuç aynıdır. Pack yeniden derlenirse tekrar çalıştır.
 # Değişiklik sunucu yeniden başlatılınca geçerli olur.
 param([switch]$Geri, [string]$Pack = (Join-Path (Join-Path $PSScriptRoot 'pack') '7.3'))
@@ -50,6 +51,11 @@ $satirlar = @(
     "{ config_id = 8041, monster_id = 26050301, $konum8, level = 100, title_id = 8003, special_name_id = 2800301, affix = { 9009, 60503 } }")
 )
 
+# Satırın seviyesi ne olursa olsun bulan kalıp.
+function Kalip([string]$satir) {
+  [regex]::Escape($satir) -replace 'level\\ =\\ \d+', 'level\ =\ (?<seviye>\d+)'
+}
+
 foreach ($s in $satirlar) {
   $no, $grup, $eski, $yeni = $s
   if ($Geri) { $eski, $yeni = $yeni, $eski }
@@ -61,8 +67,9 @@ foreach ($s in $satirlar) {
     continue
   }
   $t = [IO.File]::ReadAllText($yol, $utf8)
-  $adetEski = ($t.Length - $t.Replace($eski, '').Length) / $eski.Length
-  $adetYeni = ($t.Length - $t.Replace($yeni, '').Length) / $yeni.Length
+  $bulunan = [regex]::Matches($t, (Kalip $eski))
+  $adetEski = $bulunan.Count
+  $adetYeni = [regex]::Matches($t, (Kalip $yeni)).Count
   if ($adetEski -eq 0 -and $adetYeni -eq 1) {
     Write-Host "zaten yapilmis: $ad"
     continue
@@ -72,7 +79,10 @@ foreach ($s in $satirlar) {
     $script:hata++
     continue
   }
-  [IO.File]::WriteAllText($yol, $t.Replace($eski, $yeni), $utf8)
+  $eslesme = $bulunan[0]
+  $satir = $yeni -replace 'level = \d+', "level = $($eslesme.Groups['seviye'].Value)"
+  $t = $t.Remove($eslesme.Index, $eslesme.Length).Insert($eslesme.Index, $satir)
+  [IO.File]::WriteAllText($yol, $t, $utf8)
   Write-Host "degisti: $ad"
   $script:degisen++
 }
