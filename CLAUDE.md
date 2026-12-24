@@ -1750,6 +1750,12 @@ verildi. Protokol submodule'ü `ed0171d` -> `412cbe2` (kullanıcının zip'inden
 **Pack yeniden derlenmeli (zorunlu):** anahtar (1001), kafes (1007), çıkış (1011) ve boss arenanın grup script'inden
 (`230002001` / `230003001` / `230004001`) geliyor; eski pack'te bunlar boştu. Yeni 7.3 pack'inde üç arenanın script'i ve
 her sezonun boss satırları var (079, 12-23-2026). Sonra `abyss73.ps1` yeniden çalıştırılır.
+- Kaynak depo artık `C:\Users\Boem\Desktop\patch\Open-Shen-Resources`; hazır pack yayımlanmıyor (Releases boş), derlenir.
+  Kullanıcının derlediği: `6c807dfff`, `format_minor = 28`, `packs\7.3.0-yeni`; 5269014 için 18 satır, üç arena tam.
+- Yeni pack Abyss odalarının bosslarını hâlâ eski sezondan veriyor, ama `level` artık taban değer (95/98/100 yerine **1**);
+  sunucu odanın kendi seviyesini ekliyor (`SceneReviseLevel`). `abyss73.ps1` bu yüzden 6 `ATLANDI` verdi; artık seviyeye
+  bakmıyor, dosyadakini koruyor. İki pack biçiminde gerçek PowerShell 7.5.4 ile denendi (uygula, tekrar, `-Geri`).
+- Sandbox'ta PowerShell: GitHub'daki `PowerShell/PowerShell` release tarball'u iniyor (`v7.5.4`, linux-x64).
 
 **Çakışmalar (9 dosya) ve diğerleri:**
 - Bizim CATALOGUE kayıtları **ACC-9xx**'e taşındı, çünkü upstream ACC-397..406'yı da kullandı: 397 -> 901 (`give weapons
