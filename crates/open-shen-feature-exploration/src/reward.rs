@@ -1,7 +1,7 @@
 //! Rewards checked against the bag then granted, with city and tribe exp split off.
 
 use open_shen_ecs::prelude::*;
-use open_shen_player_core::item::{self, ActionReason};
+use open_shen_player_core::item::{self, ActionReason, Currency};
 use open_shen_proto::game::{ActionReasonType, ItemParam};
 use open_shen_resources::formula::reward;
 use open_shen_types::{ItemCount, Retcode, RewardId};
@@ -79,6 +79,37 @@ pub(crate) fn grant(
     pay(world, player, &plan);
 
     plan.shown
+}
+
+/// `grant` with the reward's Primogems set to `amount`, `[game.boost.explore]`'s.
+///
+/// They come without a reward row too, and past the reward's output caps.
+pub(crate) fn grant_with_primogems(
+    world: &mut World,
+    player: Entity,
+    reward_id: Option<RewardId>,
+    reason: ActionReason,
+    amount: Option<u32>,
+) {
+    let Some(amount) = amount else {
+        if let Some(reward_id) = reward_id {
+            grant(world, player, reward_id, reason);
+        }
+        return;
+    };
+
+    let primogem = Currency::Primogem.item_id();
+    let plan = reward_id.and_then(|reward_id| split(world, reward_id, reason).ok());
+    if let Some(mut plan) = plan {
+        plan.bag.retain(|line| line.item != primogem);
+        pay(world, player, &plan);
+    }
+
+    if amount > 0 {
+        let reason = ActionReason::new(reason.reason_type);
+        let line = ItemCount { item: primogem, count: amount };
+        item::grant(world, player, &[line], reason);
+    }
 }
 
 fn split(world: &World, reward_id: RewardId, reason: ActionReason) -> Result<RewardPlan, Retcode> {

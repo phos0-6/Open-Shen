@@ -11,7 +11,7 @@ use open_shen_player_core::dungeon_records::{
     count_dungeon_boss_chest_take, count_weekly_discount, discount_info, dungeon_boss_chest_full,
     is_weekly_boss_chest, weekly_boss_cost,
 };
-use open_shen_player_core::item::boost::{RewardBoost, boost};
+use open_shen_player_core::item::boost::{RewardBoost, boost, raise_materials};
 use open_shen_player_core::item::{
     ActionReason, Cost, CostToken, GrantReport, auto_pick_drop_info, check_and_record_output_count,
     check_and_record_reward, check_cost, check_grant, check_loose, classify, flush_item_notifies,
@@ -305,11 +305,19 @@ fn take_boss_chest(
         count,
         owner_items: ItemLimit::Chest(claim.item_limit),
     };
-    let items = reward_items(world, player, &roll)?;
+    let mut items = reward_items(world, player, &roll)?;
     if items.is_empty() {
         return Err(Retcode::FAIL);
     }
-    let reason = ActionReason::limited(BOSS_CHEST_REASON, roll.item_limit());
+    let mut reason = ActionReason::limited(BOSS_CHEST_REASON, roll.item_limit());
+    let times = boost(world).monster.boss_materials;
+    if times > 1 {
+        let data = world.resource::<GameData>().0.clone();
+        let (materials, rest) = raise_materials(&data, &items, times);
+        items = [materials, rest].concat();
+        // The chest's output caps are set for the official amounts.
+        reason.item_limit = ItemLimitType::NONE;
+    }
     check_loose(world, player, &items, reason)?;
 
     count_boss_take(world, player, claim);
@@ -2895,6 +2903,22 @@ mod tests {
         assert!(records.boss_chests.scenes.is_empty());
         let chest = world.get::<BossChest>(claim.gadget).unwrap();
         assert!(chest.remain.is_empty());
+    }
+
+    #[test]
+    fn a_boosted_boss_chest_gives_three_times_its_materials_for_the_same_resin() {
+        use open_shen_player_core::item::boost::MonsterBoost;
+
+        let (mut world, player, claim) = dungeon_boss_world();
+        let monster = MonsterBoost { boss_materials: 3, ..MonsterBoost::default() };
+        world.insert_resource(RewardBoost { monster, ..RewardBoost::default() });
+        let reason = ActionReason::new(ActionReasonType::GM);
+        grant(&mut world, player, &[line(RESIN, 60)], reason);
+
+        take_boss_chest(&mut world, player, &claim, InteractOp::Finish).unwrap();
+
+        assert_eq!(held(&world, player, RESIN), 30);
+        assert_eq!(held(&world, player, ORE), 6);
     }
 
     #[test]

@@ -498,6 +498,8 @@ pub struct GachaSection {
 pub struct BoostSection {
     pub chest: BoostChestSection,
     pub ley_line: BoostLeyLineSection,
+    pub explore: BoostExploreSection,
+    pub monster: BoostMonsterSection,
     pub daily: BoostDailySection,
     pub abyss: BoostAbyssSection,
     pub resin: BoostResinSection,
@@ -539,6 +541,30 @@ pub struct BoostLeyLineSection {
 impl Default for BoostLeyLineSection {
     fn default() -> Self {
         Self { times: 1 }
+    }
+}
+
+/// Primogems of a waypoint, domain or statue opened, and of each level a statue gains.
+#[derive(Clone, Copy, Debug, Default, Deserialize)]
+#[serde(default, deny_unknown_fields)]
+pub struct BoostExploreSection {
+    pub waypoint: Option<u32>,
+    pub domain: Option<u32>,
+    pub statue: Option<u32>,
+    pub statue_level: Option<u32>,
+}
+
+/// What the materials of a kill and of a boss's resin chest are multiplied by.
+#[derive(Clone, Copy, Debug, Deserialize)]
+#[serde(default, deny_unknown_fields)]
+pub struct BoostMonsterSection {
+    pub materials: u32,
+    pub boss_materials: u32,
+}
+
+impl Default for BoostMonsterSection {
+    fn default() -> Self {
+        Self { materials: 1, boss_materials: 1 }
     }
 }
 

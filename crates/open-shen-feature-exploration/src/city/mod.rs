@@ -7,6 +7,7 @@ use std::collections::BTreeMap;
 
 use open_shen_ecs::prelude::*;
 use open_shen_player_core::basic::add_stamina_limit;
+use open_shen_player_core::item::boost::boost;
 use open_shen_player_core::item::{self, ActionReason, Cost, CostToken};
 use open_shen_player_core::scene_progress::{self, ForceState};
 use open_shen_player_core::team::facts::WorldFacts;
@@ -205,13 +206,13 @@ fn on_level(world: &mut World, player: Entity, city: CityId, scene: SceneId, row
     let changed = CityLevelChanged { uid, city_id: city, level: row.level };
     emit(world, changed);
 
-    if row.reward_id.0 != 0 {
-        let reason = ActionReason::limited(
-            ActionReasonType::CITY_LEVELUP_REWARD,
-            ItemLimitType::CITY_UPGRADE,
-        );
-        reward::grant(world, player, row.reward_id, reason);
-    }
+    let reason = ActionReason::limited(
+        ActionReasonType::CITY_LEVELUP_REWARD,
+        ItemLimitType::CITY_UPGRADE,
+    );
+    let reward_id = (row.reward_id.0 != 0).then_some(row.reward_id);
+    let amount = boost(world).explore.statue_level;
+    reward::grant_with_primogems(world, player, reward_id, reason, amount);
 
     for action in &row.action_vec {
         run_level_action(world, player, uid, city, scene, row, action);
@@ -341,6 +342,29 @@ mod tests {
 
         assert_eq!(rsp.city_info.unwrap().level, 3);
         assert_eq!(record(&harness), CityRecord { level: 3, crystals: 0 });
+    }
+
+    #[test]
+    fn a_boosted_statue_pays_its_primogems_for_every_level_it_climbs() {
+        use open_shen_player_core::item::Currency;
+        use open_shen_player_core::item::boost::{ExploreBoost, RewardBoost};
+
+        let mut harness = Harness::new();
+        let explore = ExploreBoost {
+            statue_level: Some(2000),
+            ..ExploreBoost::default()
+        };
+        let boost = RewardBoost { explore, ..RewardBoost::default() };
+        harness.world.insert_resource(boost);
+        harness.unlock_city_area();
+        harness.give(OCULUS, 3);
+
+        harness.levelup_city(3);
+
+        assert_eq!(record(&harness).level, 3);
+        assert_eq!(harness.count(Currency::Primogem.item_id()), 4000);
+        // Both levels' own rewards still land.
+        assert_eq!(harness.count(GEM), 2 * CITY_LEVEL_2_GEMS);
     }
 
     #[test]

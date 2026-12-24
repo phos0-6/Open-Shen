@@ -234,6 +234,20 @@ relics = 2
 # Mora and character exp books of a ley line blossom times this.
 times = 100
 
+[game.boost.explore]
+# Primogems of each waypoint, domain entrance and Statue of The Seven opened, once each.
+waypoint = 500
+domain = 500
+statue = 1000
+# Primogems of every level a statue gains.
+statue_level = 2000
+
+[game.boost.monster]
+# The materials a killed monster drops, and those of a boss's resin chest, times these. The drop
+# chance, mora, exp and artifacts stay official.
+materials = 3
+boss_materials = 3
+
 [game.boost.daily]
 # Primogems of each of the four commissions, then of Katheryne's bonus.
 commission = 5000

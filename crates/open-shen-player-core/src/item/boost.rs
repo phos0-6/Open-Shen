@@ -18,6 +18,8 @@ const EXP_BOOKS: [ItemId; 3] = [ItemId(104_001), ItemId(104_002), ItemId(104_003
 pub struct RewardBoost {
     pub chest: ChestBoost,
     pub ley_line: LeyLineBoost,
+    pub explore: ExploreBoost,
+    pub monster: MonsterBoost,
     pub daily: DailyBoost,
     pub abyss: AbyssBoost,
     pub resin: ResinBoost,
@@ -105,6 +107,44 @@ impl LeyLineBoost {
 
         true
     }
+}
+
+/// Primogems of what a player opens on the map, `None` for the official amount.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct ExploreBoost {
+    pub waypoint: Option<u32>,
+    pub domain: Option<u32>,
+    pub statue: Option<u32>,
+    /// Each level a Statue of The Seven gains.
+    pub statue_level: Option<u32>,
+}
+
+/// Materials a killed monster drops, and those of a boss's resin chest, times these.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct MonsterBoost {
+    pub materials: u32,
+    pub boss_materials: u32,
+}
+
+impl Default for MonsterBoost {
+    fn default() -> Self {
+        Self { materials: 1, boss_materials: 1 }
+    }
+}
+
+/// `items` split into its materials, each times `times`, and the rest as rolled.
+pub fn raise_materials(
+    data: &ResourcePack,
+    items: &[ItemCount],
+    times: u32,
+) -> (Vec<ItemCount>, Vec<ItemCount>) {
+    let is_material = |line: &ItemCount| classify(data, line.item) == Some(ItemClass::Material);
+    let (mut materials, rest): (Vec<_>, Vec<_>) = items.iter().copied().partition(is_material);
+    for line in &mut materials {
+        line.count = line.count.saturating_mul(times.max(1));
+    }
+
+    (materials, rest)
 }
 
 /// What a finished commission and Katheryne's bonus give, `None` for the official amount.
@@ -331,6 +371,26 @@ mod tests {
         let mut official = rolled;
         assert!(!LeyLineBoost::default().apply(&mut official));
         assert_eq!(official, rolled);
+    }
+
+    #[test]
+    fn raised_materials_leave_mora_exp_and_artifacts_as_rolled() {
+        let harness = Harness::spawned();
+        let data = harness.world.resource::<GameData>().0.clone();
+        let rolled = [
+            line(MORA, 100),
+            line(UNCTION, 2),
+            line(ADVENTURE_EXP, 20),
+            line(RELIC, 1),
+        ];
+
+        let (materials, rest) = raise_materials(&data, &rolled, 3);
+
+        assert_eq!(materials, [line(UNCTION, 6)]);
+        assert_eq!(
+            rest,
+            [line(MORA, 100), line(ADVENTURE_EXP, 20), line(RELIC, 1)]
+        );
     }
 
     #[test]

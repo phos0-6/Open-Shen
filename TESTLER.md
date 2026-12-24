@@ -227,13 +227,15 @@ Henüz denenmeyenler:
 `sunucu73-sifirdan.bat` ile aç (log `sunucu73-sifirdan.log`). Eski dünya `sunucu73.bat`; ikisi aynı anda açılmaz.
 
 - [x] Eski hesapta artifact üretici: iksirle istenen kadeh geliyor (2026-12-25)
-- [ ] Yeni kullanıcı adıyla giriş; doğuş ekranı ve oyunun başı açılıyor
+- [x] Yeni kullanıcı adıyla giriş; doğuş ekranı ve oyunun başı açılıyor (2026-12-25)
 - [ ] Sıradan sandık 500 primogem veriyor, ekranda tek satırda
 - [ ] `banner character @s furina`: dilek menüsünde onun bannerı var; başka karakter yazınca o geliyor
 - [ ] 50/50 kaybında başka sınırlı karakter, sonraki 5 yıldız seçilen karakter
 - [ ] `banner weapon @s <silah>`: silah bannerı ve kader yolu seçilen silahta
 - [ ] Resin dakikada 1 doluyor, 200'ü geçiyor
 - [ ] Ley line: mora ve tecrübe kitabı 100 kat
+- [ ] Işınlanma noktası ve zindan girişi 500, heykel 1000, heykel seviyesi 2000 primogem
+- [ ] Canavar malzemesi üçer üçer düşüyor; boss malzemeleri 3 kat
 - [ ] Görev başı 5000, Katheryne'de 5000 primogem
 - [ ] Abyss ödülleri 10 kat; 11. ve 12. katta 4'er iksir
 - [ ] Üreticide aynı set üçüncü kez tanımlanıyor

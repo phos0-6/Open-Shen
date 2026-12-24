@@ -1798,6 +1798,8 @@ oynamak; karakterleri bannerdan çıkarmak. Dal `test/sifirdan-dunya` (taban `01
   `default_permissions = ["command.*"]` (yoksa yeni hesap sohbetten komut çalıştıramaz), `free_recharge = false`.
 - **Ödüller (`[game.boost]`, player-core `item/boost.rs`, ACC-908):** sandık 500/1000/2000/4000 primogem, sandıktaki mora,
   kitap ve malzeme 3 kat, artifact 2 kat, tecrübe aynı; ley line'da mora ve tecrübe kitabı 100 kat;
+  ışınlanma noktası ve zindan girişi 500, heykel 1000, heykelin her seviyesi 2000; canavar ve boss malzemesi 3 kat
+  (şans, mora, tecrübe, artifact aynı);
   görev başı 5000 + Katheryne 5000 (günde 25.000); Abyss oda ve yıldız
   ödülleri 10 kat, 11. ve 12. katta 3/6/9 yıldızda 1/1/2 iksir (üreticisi olmayana üretici de); resin sınırı 1000,
   dakikada 1; CR/CD ağırlığı 3 kat (ana özellik, yeni alt özellik, yükseltme); üreticide set sınırı yok (istemciye
@@ -1810,8 +1812,9 @@ oynamak; karakterleri bannerdan çıkarmak. Dal `test/sifirdan-dunya` (taban `01
   sonraki kesin seçilen; pity, garanti ve Capturing Radiance seçim değişince sürer (bütün seçimler tek kayıt takvimi
   numarasında). Silahta kader yolu kendiliğinden seçilene ayarlı. Seçim oyuncunun kaydında. Satırı olmayan (Mitya, bazı
   silahlar) en yeni bannerın görseliyle açılır.
-- **Bilinmeyen:** 7.3'te yeni hesap açma (`SetPlayerBornDataRsp` artık eşli ama oyunda denenmedi) ve hikâyenin baştan
-  oynanması. Doğuş ekranı takılırsa `[game.debug] auto_born = true`.
+- **7.3'te yeni hesap açma çalışıyor** (kullanıcı 2026-12-25'te açtı, oyunun başı sorunsuz). Hikâyenin devamı bilinmiyor.
+- Artırılan ödüller geçmişe işlemez (açılmış nokta, heykel, görev); eksik `give @s 201 <miktar>` ile verilir. `unlockmap`
+  her noktayı "yeni açıldı" saydığı için nokta ödüllerinin hepsini birden verir.
 - **Sonraya kalan (kullanıcıya önerildi, B yolu):** tek bannerda bütün karakterler, resmî Chronicled Wish ekranı (tür 500).
   Panelinin adı bilinmiyor, 7.3'ün `GachaInfo`'sunda `CLNFFFPCMJA` (829) ve `KNLNGGGFJDI` (1936) eşlenmemiş.
 
@@ -1945,8 +1948,8 @@ oynamak; karakterleri bannerdan çıkarmak. Dal `test/sifirdan-dunya` (taban `01
   `docs/CATALOGUE.md` DUN-66 (23. madde)
 - `sunucu73-sifirdan.bat`, `resources/open-shen-7.3-sifirdan.toml` (yeni); player-core `item/{boost.rs (yeni),mod.rs,
   equipment.rs}`, `item/relic/{mod,upgrade,offer,dust}.rs`, `basic/{mod,resin}.rs`; player-quest `daily/mod.rs`;
-  feature-tower `settle/reward.rs`; feature-gacha `{pick.rs (yeni),banner,handlers,lib,save,state,testing}.rs`,
-  `proto/{save.proto,schema.lock}`; game `config.rs`, `preset.rs`, `builder.rs`, `seam/{interact,gacha}.rs`,
+  feature-tower `settle/reward.rs`; feature-exploration `reward.rs`, `city/{mod,explore}.rs`; feature-gacha `{pick.rs (yeni),banner,handlers,lib,save,state,testing}.rs`,
+  `proto/{save.proto,schema.lock}`; game `config.rs`, `preset.rs`, `builder.rs`, `seam/{interact,gacha,monster_drop}.rs`,
   `commands/{mod.rs,banner.rs (yeni)}`; types `command_grants.rs`; open-shen `all_in_one/mod.rs` (test); `.gitignore`;
   `docs/CATALOGUE.md` ACC-908/909 (26. madde)
 

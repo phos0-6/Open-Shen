@@ -5,6 +5,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use open_shen_ecs::prelude::*;
 use open_shen_player_core::event::{PlayerEvent, PlayerEventKind};
 use open_shen_player_core::item::ActionReason;
+use open_shen_player_core::item::boost::{ExploreBoost, boost};
 use open_shen_player_core::scene_progress;
 use open_shen_player_core::team::facts::WorldFacts;
 use open_shen_proto::game::{
@@ -164,11 +165,24 @@ fn unlock_reward(
 /// Player-core emits `PointUnlocked` only on a fresh unlock.
 fn grant_unlock_reward(world: &mut World, owner: Entity, scene: SceneId, point: PointId) {
     let data = world.resource::<GameData>().0.clone();
-    let Some((reward_id, item_limit)) = unlock_reward(&data, scene, point) else {
-        return;
-    };
-    let reason = ActionReason::limited(ActionReasonType::UNLOCK_POINT_REWARD, item_limit);
-    reward::grant(world, owner, reward_id, reason);
+    let (reward_id, item_limit) = unlock_reward(&data, scene, point).unzip();
+    let limit = item_limit.unwrap_or(ItemLimitType::NONE);
+    let reason = ActionReason::limited(ActionReasonType::UNLOCK_POINT_REWARD, limit);
+    let points = data.scene().points.get(&scene);
+    let config = points.and_then(|points| points.get(point));
+    let boost = boost(world).explore;
+    let amount = config.and_then(|config| boosted_primogems(config, boost));
+    reward::grant_with_primogems(world, owner, reward_id, reason, amount);
+}
+
+/// `[game.boost.explore]`'s Primogems; buildings, boats and jump points stay official.
+fn boosted_primogems(point: &ScenePoint, boost: ExploreBoost) -> Option<u32> {
+    match (point.kind, point.trans_type) {
+        (ScenePointKind::SceneTransPoint, TransPointType::Tower) => boost.statue,
+        (ScenePointKind::SceneTransPoint, _) => boost.waypoint,
+        (ScenePointKind::DungeonEntry, _) => boost.domain,
+        _ => None,
+    }
 }
 
 /// Raises the point's group requests and unlocks its areas.
@@ -593,6 +607,40 @@ mod tests {
         assert_eq!(harness.count(GEM), gems + WAYPOINT_GEMS);
         let reason = ActionReasonType::UNLOCK_POINT_REWARD.0 as u32;
         assert!(hints.iter().any(|hint| hint.reason == reason));
+    }
+
+    #[test]
+    fn a_boosted_point_pays_by_its_kind_once_and_keeps_its_other_rewards() {
+        use open_shen_player_core::item::Currency;
+        use open_shen_player_core::item::boost::RewardBoost;
+
+        let explore = ExploreBoost {
+            waypoint: Some(500),
+            domain: Some(600),
+            statue: Some(1000),
+            statue_level: None,
+        };
+        let normal = ScenePointKind::SceneTransPoint;
+        let of = |kind, trans_type| boosted_primogems(&trans_point(kind, trans_type, 0), explore);
+        assert_eq!(of(normal, TransPointType::Normal), Some(500));
+        assert_eq!(of(normal, TransPointType::Tower), Some(1000));
+        let entry = of(ScenePointKind::DungeonEntry, TransPointType::Normal);
+        assert_eq!(entry, Some(600));
+        let building = of(ScenePointKind::SceneBuildingPoint, TransPointType::Normal);
+        assert_eq!(building, None);
+
+        let mut harness = Harness::new();
+        let boost = RewardBoost { explore, ..RewardBoost::default() };
+        harness.world.insert_resource(boost);
+        let (scene, point) = (SceneId(CITY_SCENE), PointId(REWARD_POINT));
+        let gems = harness.count(GEM);
+        for _ in 0..2 {
+            scene_progress::unlock_point(&mut harness.world, harness.player, scene, point);
+            harness.settle();
+        }
+
+        assert_eq!(harness.count(Currency::Primogem.item_id()), 500);
+        assert_eq!(harness.count(GEM), gems + WAYPOINT_GEMS);
     }
 
     #[test]

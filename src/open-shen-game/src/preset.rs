@@ -14,7 +14,8 @@ use open_shen_player_core::basic::daily::DailyRules;
 use open_shen_player_core::basic::notify::RegionId;
 use open_shen_player_core::basic::profile::audit::AuditRules;
 use open_shen_player_core::item::boost::{
-    AbyssBoost, ChestBoost, DailyBoost, LeyLineBoost, RelicBoost, ResinBoost, RewardBoost,
+    AbyssBoost, ChestBoost, DailyBoost, ExploreBoost, LeyLineBoost, MonsterBoost, RelicBoost,
+    ResinBoost, RewardBoost,
 };
 use open_shen_player_core::item::{BagOverrides, LegendaryKeyLimit, Limit};
 use open_shen_player_core::team::TeamLimits;
@@ -644,7 +645,16 @@ fn world_scene_config(section: &WorldSection) -> WorldSceneConfig {
 }
 
 fn reward_boost(section: &BoostSection) -> RewardBoost {
-    let BoostSection { chest, ley_line, daily, abyss, resin, relic } = section;
+    let BoostSection {
+        chest,
+        ley_line,
+        explore,
+        monster,
+        daily,
+        abyss,
+        resin,
+        relic,
+    } = section;
 
     RewardBoost {
         chest: ChestBoost {
@@ -656,6 +666,16 @@ fn reward_boost(section: &BoostSection) -> RewardBoost {
             relics: chest.relics,
         },
         ley_line: LeyLineBoost { times: ley_line.times },
+        explore: ExploreBoost {
+            waypoint: explore.waypoint,
+            domain: explore.domain,
+            statue: explore.statue,
+            statue_level: explore.statue_level,
+        },
+        monster: MonsterBoost {
+            materials: monster.materials,
+            boss_materials: monster.boss_materials,
+        },
         daily: DailyBoost { commission: daily.commission, bonus: daily.bonus },
         abyss: AbyssBoost {
             items: abyss.items,
@@ -1345,6 +1365,8 @@ mod tests {
         let game = sections(
             "[boost.chest]\ncommon = 500\nluxurious = 4000\nitems = 3\nrelics = 2\n\
              [boost.ley_line]\ntimes = 100\n\
+             [boost.explore]\nwaypoint = 500\nstatue = 1000\n\
+             [boost.monster]\nmaterials = 3\n\
              [boost.daily]\ncommission = 5000\nbonus = 5000\n\
              [boost.abyss]\nitems = 10\nelixir_floors = [11, 12]\nelixirs = [1, 1, 2]\n\
              [boost.resin]\ncap = 1000\nminutes = 1\n\
@@ -1358,6 +1380,13 @@ mod tests {
         assert_eq!(boost.chest.exquisite, None);
         assert_eq!((boost.chest.items, boost.chest.relics), (3, 2));
         assert_eq!(boost.ley_line.times, 100);
+        let explore = boost.explore;
+        assert_eq!((explore.waypoint, explore.statue), (Some(500), Some(1000)));
+        assert_eq!(explore.domain, None);
+        assert_eq!(
+            (boost.monster.materials, boost.monster.boss_materials),
+            (3, 1)
+        );
         assert_eq!(boost.daily.commission, Some(5000));
         assert_eq!(boost.abyss.elixirs(12, 0, 3), 4);
         assert_eq!(boost.resin.cap, Some(1000));
