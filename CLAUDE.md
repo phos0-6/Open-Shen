@@ -191,9 +191,9 @@ itibaren her iş kurallara uygun `feat`/`fix`/`refactor` + `docs` commit'leriyle
 | 19 | 7.3 denemesi: pack, config, giriş, `defense_id`, Skirk'ün göstergesi | çalışıyor (giriş, hasar, A2, Skirk), testler `TESTLER.md`'de |
 | 20 | 7.3 eşlemeleri: Abyss, harita noktaları, enerji küresi, `proto73.ps1` | çalışıyor (2026-12-19) |
 | 21 | 7.3 Abyss sezon 126'nın 12. kat bossları, `abyss73.ps1` | çalışıyor (2026-12-19), 11. kat eski sezonda |
-| 22 | Kasvetli Taarruz (Stygian Onslaught), hedef: resmî sunucudaki gibi | oynanıyor, yüklendi (2026-12-23); takım kutuları ve sayfanın kapanması madde 24'te düzeldi; üst can çubuğu ve sol panel eksik |
+| 22 | Kasvetli Taarruz (Stygian Onslaught), hedef: resmî sunucudaki gibi | oynanıyor, yüklendi (2026-12-23); takım kutuları, sayfanın kapanması, üst can çubuğu ve sol panel eksik |
 | 23 | Abyss'te yeniden başlatınca bekleme süreleri sıfırlanıyor | çalışıyor (DUN-66, 2026-12-23) |
-| 24 | Upstream v0.1.8 merge, 7.3 protokolü `ed0171d` | çalışıyor (2026-12-24); ek kontroller `TESTLER.md` A8 |
+| 24 | Upstream v0.1.8 merge, 7.3 protokolü `ed0171d` | çalışıyor (2026-12-24); Kasvetli Taarruz'un takım kutuları ve sayfanın kapanması düzelmedi |
 
 ### 1. Odette ve Furina yetenek sorunu
 
@@ -1666,8 +1666,9 @@ CATALOGUE FUT-12'ye işaretsiz bir oyun içi kontrol, `TESTLER.md` A7.
 ### 24. Upstream v0.1.8 merge ve yeni 7.3 protokolü (ÇALIŞIYOR, 2026-12-24)
 
 **Kullanıcı oyunda doğruladı (2026-12-24):** giriş, hasar, enerji küresi, harita noktaları; Abyss'in yıldız şartları
-(yani `proto73.ps1`'in çevirmesi doğru); Kasvetli Taarruz'da takım kutuları dolu, "Başla" sayfayı kapatıp boss'u
-getiriyor. A8'in kalanı (Skirk, kritikler, takım değiştirme, yeniden dene/bırak, komutlar, bölge seçici) denenmedi.
+(yani `proto73.ps1`'in çevirmesi doğru); Skirk, kritikler, Taarruz'da takım değiştirme/yeniden dene/bırak, komutlar,
+bölge seçici. **Düzelmeyen:** Kasvetli Taarruz'da takım kutuları boş ve "Başla" sayfayı kapatmıyor (kullanıcı önce
+çalışıyor dedi, aynı gün düzeltti; şimdilik önemli değil).
 
 `work/current-state` (`f39a434b`) + `upstream/main` (`646528619`, v0.1.8, 59 commit: v0.1.7 ve v0.1.8). Dal
 `test/upstream-0.1.8`, bundle ile verildi. Protokol submodule'ü `043fb2c` -> `ed0171d` (kullanıcının zip'inden okundu);
@@ -1696,7 +1697,10 @@ indi. `LeyLineChallengeConfirmTeamRsp`, `SetReliquaryRsp`, `AvailableReliquaryNo
   6596 `RestartBattleReq` = yeniden dene; 27135 `QuitBattleReq` = bırak; 4806 yalnız co-op.
 - 27833 (eski D) `ChangeTeamRsp`: istemcide sayfayı kapatan cevap. "Başla"nın kendi cevabı hâlâ adsız (büyük ihtimalle
   eski C, 20958); o yüzden "Başla"ya da 27833 gidiyor. A (1923) ve B (25459) hiç gitmiyor: kutuları boşaltan
-  bunlardan biriydi. Oyunda doğrulandı.
+  bunlardan biri sanılıyordu. **Oyunda yanlış çıktı (2026-12-24):** yalnız 27833 giderken kutular yine boş, sayfa yine
+  açık. Yani kutuları cevaplar boşaltmıyor ve 27833 tek başına "Başla" sayfasını kapatmıyor.
+- **Upstream v0.1.10'un yolu (`083` "Battles"):** "Başla"ya cevap göndermiyor; oyuncuyu arenaya yeni bir sahne olarak
+  yeniden sokuyor (`enter_again`), yükleme ekranı geliyor. Sayfayı da bu kapatabilir, denenmedi.
 - 27528 `EvtAiSyncSkillCdNotify` imiş (canavar bekleme süreleri), eksik değil.
 - Upstream'in `ley_line/context.rs`'i takımsız bağlam gönderiyordu; dövüş varken susuyor, yalnız GM'in `dungeon`'uyla
   girilen boş arenada gönderiyor. Bizimki artık oyuncunun adını da taşıyor (`context::brief`).
@@ -1850,7 +1854,8 @@ denenmedi.
 
 ## Açık işler / sıradaki adımlar
 
-**Sıradaki iş (2026-12-24): `TESTLER.md` A8'in kalanı; Kasvetli Taarruz'un üst can çubuğu ve sol paneli.**
+**Sıradaki iş (2026-12-24): merge'ü yüklemek (kullanıcının onayı bekleniyor), sonra upstream v0.1.10. Orada Kasvetli Taarruz'un
+upstream'deki kendi savaş akışı var (`battle.rs`); bizimkiyle çakışıyor, hangisinin kalacağı seçilecek.**
 
 **Önceki (2026-12-23): upstream'in 7.3 protokolünü beklemek (geldi, madde 24).** Kasvetli Taarruz (madde 22) oynanıyor ve yüklendi;
 kullanıcı kalan eksiklere (takım kutuları, sayfanın kapanması, üst can çubuğu, sol panel) upstream protokolü

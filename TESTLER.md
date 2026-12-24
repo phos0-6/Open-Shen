@@ -190,15 +190,15 @@ Henüz denenmeyenler:
 - [x] Derleme geçiyor, giriş normal (2026-12-24)
 - [x] Hızlı regresyon (eski düzeltmelerimiz artık upstream protokolünden): canavar hasar alıyor, enerji küresi
   düşüyor, haritada noktalar açık (2026-12-24)
-- [ ] Skirk'ün göstergesi doluyor
-- [ ] Cadılık ve Moonsign kritikleri (ability hash'leri artık açık): Varka +%20, Zibai + Columbina +%30
+- [x] Skirk'ün göstergesi doluyor (2026-12-24)
+- [x] Cadılık ve Moonsign kritikleri (ability hash'leri artık açık): Varka +%20, Zibai + Columbina +%30 (2026-12-24)
 - [x] Abyss: soldaki yıldız şartları doğru (2026-12-24)
-- [x] Kasvetli Taarruz: anahtarın sayfasında takım kutuları dolu (2026-12-24)
-- [x] Kasvetli Taarruz: "Başla" sayfayı kapatıyor ve boss doğuyor (2026-12-24)
-- [ ] Kasvetli Taarruz: takımı değiştirip kaydedince dövüş başlamıyor; "Başla" ile yeni takım sahada
-- [ ] Kasvetli Taarruz: yeniden dene ve "Mücadeleyi Bırak" çalışıyor
-- [ ] `give @s 11509 lv90 r5`, `give @s weapons all 90 5`, `build`, `relic`, `skill` çalışıyor
-- [ ] Haritadaki bölge seçicide açılmış ülkeler görünüyor
+- [ ] Kasvetli Taarruz: anahtarın sayfasında takım kutuları dolu: **hâlâ boş** (2026-12-24)
+- [ ] Kasvetli Taarruz: "Başla" sayfayı kapatıyor: **hâlâ açık kalıyor**, elle kapatılıyor (2026-12-24)
+- [x] Kasvetli Taarruz: takımı değiştirip kaydedince dövüş başlamıyor; "Başla" ile yeni takım sahada (2026-12-24)
+- [x] Kasvetli Taarruz: yeniden dene ve "Mücadeleyi Bırak" çalışıyor (2026-12-24)
+- [x] `give @s 11509 lv90 r5`, `give @s weapons all 90 5`, `build`, `relic`, `skill` çalışıyor (2026-12-24)
+- [x] Haritadaki bölge seçicide açılmış ülkeler görünüyor (2026-12-24)
 
 ## B. Açık kalan eski testler (7.2'den; artık 7.3'te de yapılabilir)
 
