@@ -82,15 +82,15 @@ mesaj demektir (madde 19'daki `defense_id` ve Skirk düzeltmeleri gibi).
 - [ ] Odette: özel pasifleri açık, yetenekleri normal (madde 1b)
 - [x] 12 cadılık karakterinin pasifi açık, Küçük Cadının Sözlüğü'nde hepsi tamamlanmış (madde 7);
   cadılık setleri ve silah buff'ları da çalışıyor (2026-12-18)
-- [x] Varka: yetenek sayfası normal; 4'lü A Day Carved From Rising Winds ile +%20 kritik (madde 7, ACC-400)
+- [x] Varka: yetenek sayfası normal; 4'lü A Day Carved From Rising Winds ile +%20 kritik (madde 7, ACC-904)
   (2026-12-18)
 - [ ] Takım Bonusu > Cadılık: yalnız Varka -> 1 ve Saklı Ayin kapalı; 4 cadılık karakteri -> 4 ve
-  etkin; savaşta Saklı Ayin ikinci cadılık karakteriyle geliyor (ACC-400)
+  etkin; savaşta Saklı Ayin ikinci cadılık karakteriyle geliyor (ACC-904)
 - [x] Yae: Witch's Revelation pasifi açık, ulti Sesshou Sakura'ları yok etmiyor, değiştirince pasif
   açık kalıyor; Wriothesley de (madde 11) (2026-12-18)
 - [x] Zibai (4'lü Night of the Sky's Unveiling) + Columbina: Lunar tepkiden 4 sn içinde kritik +%30;
-  tek Moonsign karakteriyle +%15 (ACC-403) (2026-12-18, kritik buff'ı)
-- [ ] Aino (4'lü Silken Moon's Serenade): takım EM'si tek Moonsign'la +60, ikiyle +120 (ACC-403)
+  tek Moonsign karakteriyle +%15 (ACC-907) (2026-12-18, kritik buff'ı)
+- [ ] Aino (4'lü Silken Moon's Serenade): takım EM'si tek Moonsign'la +60, ikiyle +120 (ACC-907)
 - [ ] Sunucu açılış logunda `no row fills` yok (madde 17; 2026-12-18 açılışlarında yoktu)
 - [x] Gerçek pack testi 7.3 pack'inde geçti: `the_real_pack_fills_...` (2026-12-18)
 
@@ -130,18 +130,18 @@ Her yeni karakter için (`avatar add @s "<tam İngilizce ad>"`, `avatar level @s
 
 ### A5. Bizim komutlarımız 7.3'te
 
-- [ ] `build @s arlecchino dps`: liste geliyor, 5 parça giyiliyor (ACC-401)
+- [ ] `build @s arlecchino dps`: liste geliyor, 5 parça giyiliyor (ACC-905)
 - [x] `build @s anastasya` ve `build @s danica`: yeni buildler listeleniyor; `build @s anastasya epochal`
   4'lü Epochal Advent (Kritik Hasar taç) giydiriyor, `build @s danica furnace-support` ER kum ve ATK% taçlı
-  Heart of the Furnace giydiriyor (ACC-401) (2026-12-18)
-- [x] `give @s weapons all 90 5`: sayı makul (7.2'de 244), çanta doğru (ACC-397) (2026-12-18, `give`
+  Heart of the Furnace giydiriyor (ACC-905) (2026-12-18)
+- [x] `give @s weapons all 90 5`: sayı makul (7.2'de 244), çanta doğru (ACC-901) (2026-12-18, `give`
   dal sırası düzeltmesinden sonra)
 - [ ] `give @s 11509 lv90 r5` ve `give @s 11509 lv80` (ACC-394); `lv90 r5` 2026-12-18'de çalıştı, `lv80`
   denenmedi
 - [ ] `relic @s 81521 20 cr cd:5 atk% er em` (madde 2)
-- [ ] `skill @s active all 10`, `skill @s active 3 9` (ACC-402)
-- [ ] `element @s electro` Gezgin sahadayken (ACC-398)
-- [ ] `talent reset @s active` C6 bir karakterde, relog sonrası takımyıldız yok (ACC-399)
+- [ ] `skill @s active all 10`, `skill @s active 3 9` (ACC-906)
+- [ ] `element @s electro` Gezgin sahadayken (ACC-902)
+- [ ] `talent reset @s active` C6 bir karakterde, relog sonrası takımyıldız yok (ACC-903)
 
 ### A6. GM modu (`mods/open-shen-gm.dll`)
 
@@ -150,8 +150,8 @@ Her yeni karakter için (`avatar add @s "<tam İngilizce ad>"`, `avatar level @s
 
 ### A7. Kasvetli Taarruz (madde 22; hedef: resmî sunucudaki gibi)
 
-Kod GitHub'da (2026-12-23). Kurulum, sunucu kapalıyken: `.\taarruz73.ps1`, `.\taarruz-boss73.ps1`, `.\proto73.ps1`
-(üçü de yeşil "tamam"), sonra `.\sunucu73.bat`. Eski bosslara dönüş `.\taarruz-boss73.ps1 -Geri`. Sayfa "Görev'e git"
+Madde 25'ten beri mod upstream'in kodu ve yeni pack'le çalışıyor; aşağıdakiler eski kodumuzun kayıtları, güncel liste A9.
+Sayfa "Görev'e git"
 derse önce `quest finish @s 7167002` ve `quest finish @s 7167003`.
 
 Geçenler:
@@ -200,11 +200,26 @@ Henüz denenmeyenler:
 - [x] `give @s 11509 lv90 r5`, `give @s weapons all 90 5`, `build`, `relic`, `skill` çalışıyor (2026-12-24)
 - [x] Haritadaki bölge seçicide açılmış ülkeler görünüyor (2026-12-24)
 
+### A9. Upstream v0.1.10 (madde 25, `test/upstream-0.1.10` dalı, yeni pack)
+
+- [ ] Derleme geçiyor, giriş normal; canavar hasar alıyor, enerji küresi düşüyor, harita açık
+- [ ] Abyss: 12. katta yeni bosslar (`abyss73.ps1` yeniden çalıştı), yıldız şartları doğru, yeniden başlatınca
+  bekleme süreleri sıfırlanıyor
+- [ ] Kasvetli Taarruz: sayfa açık, sezon 5269014, eski zorluk kayıtları duruyor
+- [ ] Kasvetli Taarruz: zindanda ortada anahtar; sayfasında takım kutuları dolu
+- [ ] Kasvetli Taarruz: "Başla" yükleme ekranıyla arenayı yeniden açıyor, sayfa kapanıyor, 5 sn sonra boss geliyor
+- [ ] Kasvetli Taarruz: sayfadan seçilen savaş alanının bossu geliyor
+- [ ] Kasvetli Taarruz: boss ölünce bitiş ekranı ve süre; anahtar geri geliyor; üçü bitince çıkış beliriyor
+- [ ] Kasvetli Taarruz: yeniden dene; bırakınca hazırlığa dönüyor, oradan çıkılıyor
+- [ ] Kasvetli Taarruz: Tehlikeli+ süresi 2 dakika, süre bitince kayıp
+- [ ] `build @s varka`, `relic`, `skill @s active all 10`, `give @s weapons all 90 5` çalışıyor
+- [ ] Artifact'i menüden yükseltme normal; `relic`'ten sonra da
+
 ## B. Açık kalan eski testler (7.2'den; artık 7.3'te de yapılabilir)
 
-- [ ] ACC-402: `skill @s active all 10` (3 yetenek 10, relog'suz), `skill @s active 3 9`
-- [ ] ACC-402: `skill @s team e 6` dört sahip olunan karakterle; takımyıldız +3 üstüne ekleniyor
-- [ ] ACC-402: `skill @s all all 10`, relog; hepsi 10'da kalıyor
+- [ ] ACC-906: `skill @s active all 10` (3 yetenek 10, relog'suz), `skill @s active 3 9`
+- [ ] ACC-906: `skill @s team e 6` dört sahip olunan karakterle; takımyıldız +3 üstüne ekleniyor
+- [ ] ACC-906: `skill @s all all 10`, relog; hepsi 10'da kalıyor
 - [ ] ACC-394: `give @s 11509 lv90 r5` (90/90, R5), `give @s 11509 lv80` (80/80, R1)
 - [ ] ACC-394: `give @s 202 1000 lv20` reddediliyor (silah değil); hedef offline iken `give @<uid>
   11509 lv90` reddediliyor

@@ -176,24 +176,25 @@ itibaren her iş kurallara uygun `feat`/`fix`/`refactor` + `docs` commit'leriyle
 | 1 | Odette/Furina: summon'lar ve special proud skill açılışı | çalışıyor, gadget hook'u kaba çözüm |
 | 2 | `relic` komutu | çalışıyor (`COMMANDS.md`'de, madde 18) |
 | 3 | Cadılık `SGV_HexenzirkelLevel` | çalışıyor (madde 17'de pack'e bağlandı) |
-| 4, 8 | `build` komutu ve 465 build (8a: Anastasya, Danica) | çalışıyor (ACC-401), yüklendi |
-| 5, 6 | `skill`, `give ... lv r` | çalışıyor, oyun içi kontroller işaretsiz (ACC-402, `give` için ACC-394) |
+| 4, 8 | `build` komutu ve 465 build (8a: Anastasya, Danica) | çalışıyor (ACC-905), yüklendi |
+| 5, 6 | `skill`, `give ... lv r` | çalışıyor, oyun içi kontroller işaretsiz (ACC-906, `give` için ACC-394) |
 | 7, 7a | Cadılık pasifleri ve set kritiği | çalışıyor |
-| 9 | Moonsign `SGV_MoonPhaseLevel` | çalışıyor (ACC-403) |
+| 9 | Moonsign `SGV_MoonPhaseLevel` | çalışıyor (ACC-907) |
 | 10 | Abyss "Ödülleri Al" takılması | açık, sezon sıfırlamasında log |
 | 11 | Witch's Revelation pasifleri | çalışıyor |
 | 12 | Disenchantment kritiği statlarda yok | hata değil |
-| 13 | `give weapons all` | çalışıyor (ACC-397) |
+| 13 | `give weapons all` | çalışıyor (ACC-901) |
 | 14 | Perpetual Mechanical Array mekaları | çalışıyor (WLD-265), yeniden çağırma denenmedi |
-| 15, 16 | `element`, `talent reset` | çalışıyor (ACC-398/399) |
-| 17 | 7.3 hazırlığı: şifreli kolonlar, cadılık listesi pack'ten | çalışıyor (ACC-400) |
+| 15, 16 | `element`, `talent reset` | çalışıyor (ACC-902/903) |
+| 17 | 7.3 hazırlığı: şifreli kolonlar, cadılık listesi pack'ten | çalışıyor (ACC-904) |
 | 18 | Upstream v0.1.6 merge + temizlik | çalışıyor, yüklendi (2026-12-17) |
 | 19 | 7.3 denemesi: pack, config, giriş, `defense_id`, Skirk'ün göstergesi | çalışıyor (giriş, hasar, A2, Skirk), testler `TESTLER.md`'de |
 | 20 | 7.3 eşlemeleri: Abyss, harita noktaları, enerji küresi, `proto73.ps1` | çalışıyor (2026-12-19) |
 | 21 | 7.3 Abyss sezon 126'nın 12. kat bossları, `abyss73.ps1` | çalışıyor (2026-12-19), 11. kat eski sezonda |
 | 22 | Kasvetli Taarruz (Stygian Onslaught), hedef: resmî sunucudaki gibi | oynanıyor, yüklendi (2026-12-23); takım kutuları, sayfanın kapanması, üst can çubuğu ve sol panel eksik |
 | 23 | Abyss'te yeniden başlatınca bekleme süreleri sıfırlanıyor | çalışıyor (DUN-66, 2026-12-23) |
-| 24 | Upstream v0.1.8 merge, 7.3 protokolü `ed0171d` | çalışıyor (2026-12-24); Kasvetli Taarruz'un takım kutuları ve sayfanın kapanması düzelmedi |
+| 24 | Upstream v0.1.8 merge, 7.3 protokolü `ed0171d` | çalışıyor, yüklendi (2026-12-24); Kasvetli Taarruz'un takım kutuları ve sayfanın kapanması düzelmedi |
+| 25 | Upstream v0.1.10 merge, Kasvetli Taarruz upstream'in kodu | test dalında (`test/upstream-0.1.10`), oyunda denenmedi |
 
 ### 1. Odette ve Furina yetenek sorunu
 
@@ -272,7 +273,7 @@ kullanıcıyla doğrula ve buraya yaz.
 
 Commit'ler: `c79c460` (`feat(player-core)`: `gm_set_rolls`) ve `0a08753` (`feat(game)`: `build`
 komutu). Kullanıcı Windows'ta derledi ve oyunda Varka ile denedi: liste geldi, build giyildi
-(ACC-401'ün Varka kontrolü işaretli). Arlecchino/Gezgin/5 alt statlı Mizuki kontrolleri açık.
+(ACC-905'in Varka kontrolü işaretli). Arlecchino/Gezgin/5 alt statlı Mizuki kontrolleri açık.
 
 - Kullanım: `build <player> <avatar>` build adlarını listeler (ör. `build @s arlecchino` ->
   `Builds of Arlecchino: dps.`); `build <player> <avatar> <build>` buildi verir ve giydirir.
@@ -297,7 +298,7 @@ komutu). Kullanıcı Windows'ta derledi ve oyunda Varka ile denedi: liste geldi,
   `commands/player/mod.rs`, `commands/mod.rs` (`stock_commands`), `seam/avatar/equip.rs` ve
   `seam/mod.rs` (`send_equip_change` `pub(crate)`), game `Cargo.toml` (`toml` normal dependency),
   `item/relic/upgrade.rs`, `item/mod.rs`, ilgili `INDEX.md`'ler, `docs/wiki/COMMANDS.md`,
-  `docs/CATALOGUE.md` (ACC-401), `docs/CHECKLIST.md`.
+  `docs/CATALOGUE.md` (ACC-905), `docs/CHECKLIST.md`.
 
 ### 5. Yetenek (talent) seviyeleri: `skill` komutu
 
@@ -340,7 +341,7 @@ komutu). Kullanıcı Windows'ta derledi ve oyunda Varka ile denedi: liste geldi,
   submodule'ü indirilemedi); yalnız stable `rustfmt` ile yeni dosyalar formatlandı.
 - Kullanıcının Windows makinesinde (2026-12-15): patch `git apply` ile uygulandı, `cargo build`
   geçti (sunucu açıldı). Kullanıcı oyunda `skill` ve `give ... lv r`'yi denedi ve "çalışıyor"
-  dedi; **hangi ACC-402/394 adımlarının denendiği yazılmadı**, CATALOGUE kutuları bu yüzden boş.
+  dedi; **hangi ACC-906/394 adımlarının denendiği yazılmadı**, CATALOGUE kutuları bu yüzden boş.
 - Testler: yalnız `cargo test -p open-shen-player-core gm` çalıştı ve görünen son satır
   `0 passed; ... 12 filtered out` idi. Bu büyük ihtimalle doc-test grubunun satırı; birim
   testlerinin geçip geçmediği **bilinmiyor**. Hiç çalıştırılmayanlar:
@@ -349,7 +350,7 @@ komutu). Kullanıcı Windows'ta derledi ve oyunda Varka ile denedi: liste geldi,
   `command_reference` (`COMMANDS.md` elle yazıldı; `relic` girdisi zaten eksikti, büyük ihtimalle
   başarısız olur -> `OPEN_SHEN_BLESS_COMMANDS=1` ile yeniden üret), `clippy`, tüm workspace testi.
 - Sıradaki oturumda ilk iş: bu testleri tek tek çalıştırıp çıktının **tamamına** bak
-  (her test binary'si için ayrı `test result` satırı vardır), ACC-402/394 adımlarını tek tek dene.
+  (her test binary'si için ayrı `test result` satırı vardır), ACC-906/394 adımlarını tek tek dene.
 
 ### 5–6 için sorun giderme rehberi (bir hata çıkarsa buradan başla)
 
@@ -602,7 +603,7 @@ bu dosya güncellendi. Kullanıcı derleyip oyunda tekrar doğruladı.
 
 ### 8. Artifact build veritabanı baştan yazıldı (`builds.toml`, 2026-12-16)
 
-Kod değişmedi; yalnız veri, `INDEX.md` satırı, CATALOGUE ACC-401 ve bu dosya.
+Kod değişmedi; yalnız veri, `INDEX.md` satırı, CATALOGUE ACC-905 ve bu dosya.
 
 - Sonuç: 123 karakter, 456 build (orijinal 176). Orijinal adların 172'si korundu ve yenilendi;
   4'ü kaldırıldı: Candace `bloom`/`dps`, Ifa `dps`, Lan Yan `driver` (hiçbir kaynakta karşılığı yok).
@@ -625,7 +626,7 @@ Kod değişmedi; yalnız veri, `INDEX.md` satırı, CATALOGUE ACC-401 ve bu dosy
 - Oyunda doğrulandı (2026-12-16, ara patch): `2345x` Blizzard parçaları 4'lü bonusla, `2382x`
   Celestial Gift, 4★ Instructor +16'da duruyor, Sandrone listeleniyor. Tam patch de oyunda denendi
   ve çalıştı: Arlecchino'nun 6 build'i listeleniyor, `dps` giyiliyor; Eula `pale-bloodstained` iki
-  2'li bonusu gösteriyor; Gezgin `anemo` giyiliyor; her parça +20 ve 4 alt statlı. ACC-401'ün bütün
+  2'li bonusu gösteriyor; Gezgin `anemo` giyiliyor; her parça +20 ve 4 alt statlı. ACC-905'in bütün
   kontrolleri işaretli, CHECKLIST satırı silindi. `cargo test -p open-shen-game build` çıktısı
   bildirilmedi.
 - Araçlar ve notlar depoda değil, kullanıcıya zip olarak verildi (`buildwork`): `scripts/pack.py`
@@ -638,7 +639,7 @@ Kod değişmedi; yalnız veri, `INDEX.md` satırı, CATALOGUE ACC-401 ve bu dosy
 ### 8a. 7.3 karakterleri `build`'e: Anastasya ve Danica (ÇALIŞIYOR, YÜKLENDİ, 2026-12-18)
 
 Yalnız veri (`builds.toml`, iki karakter, 9 build; toplam 125 karakter, 465 build), `INDEX.md`
-satırı, CATALOGUE ACC-401'e işaretsiz bir kontrol, `TESTLER.md` A5.
+satırı, CATALOGUE ACC-905'e işaretsiz bir kontrol, `TESTLER.md` A5.
 
 - Kaynak: kullanıcının verdiği Game8 sayfaları (`archives/606902` Anastasya, `606910` Danica; game8
   WebFetch'i reddediyor, bulut tarayıcıyla okundu, insan doğrulamasını kullanıcı geçti).
@@ -661,7 +662,7 @@ satırı, CATALOGUE ACC-401'e işaretsiz bir kontrol, `TESTLER.md` A5.
   (5 parça, benzersiz build/ikon adı) tüm dosyada denendi.
 - PC (2026-12-18): `cargo test -p open-shen-game build` build testlerini geçirdi ama madde 13'ten kalan
   iki kırmızı `handler` testini gösterdi; `give` dal sırası düzeltmesinden sonra build ve give komutları
-  oyunda doğrulandı (ACC-401'ün 7.3 kontrolü işaretli). `command_reference` sonucu ayrıca bildirilmedi.
+  oyunda doğrulandı (ACC-905'in 7.3 kontrolü işaretli). `command_reference` sonucu ayrıca bildirilmedi.
 
 ### 9. Moonsign seviyesi: `SGV_MoonPhaseLevel` (ÇALIŞIYOR, 2026-12-16)
 
@@ -684,7 +685,7 @@ satırı, CATALOGUE ACC-401'e işaretsiz bir kontrol, `TESTLER.md` A5.
   feature tag 2001 (`MOON_PHASE_CONST_VALUE_FEATURE_TAG_ID`) olan karakter sayısı, en fazla 2
   (1 = Nascent Gleam, 2 = Ascendant Gleam). Liste kodda sabit değil. Upstream'in
   `player-core/team/counters.rs` notify'ı sayıyı kırpmadan gönderiyor; dokunulmadı.
-- **Oyunda doğrulandı (CATALOGUE ACC-403):** Zibai + Columbina: Lunar tepkide krit +%30; Zibai tek
+- **Oyunda doğrulandı (CATALOGUE ACC-907):** Zibai + Columbina: Lunar tepkide krit +%30; Zibai tek
   Moonsign (Xingqiu, Chongyun, Heizou): +%15; relog'suz Columbina geri gelince +%30; Aino'da
   Silken Moon 60/120 EM. Test takımı: Zibai (Night 4'lü), Linnea, Columbina, Xilonen.
 - **Teşhis yöntemi (tekrar kullanılabilir):** `invoke/meta.rs` `modifier_change`'e geçici log:
@@ -809,7 +810,7 @@ Kod değişmedi; yalnız bu not.
 - Testler (çalıştırılmadı): game `every_weapon_keeps_named_three_to_five_stars_once_by_their_lowest_id`,
   `give_weapons_all_asks_for_every_weapon_at_a_level_and_rank`; `cargo test -p open-shen-transport
   schema` (`schema.lock`), `command_reference` (`COMMANDS.md` elle yazıldı, satır sırası tutmazsa
-  `OPEN_SHEN_BLESS_COMMANDS=1` ile yeniden üret). CATALOGUE ACC-397.
+  `OPEN_SHEN_BLESS_COMMANDS=1` ile yeniden üret). CATALOGUE ACC-901.
 - Testler kullanıcının Windows makinesinde geçti (2026-12-16; hangi komutların çalıştırıldığı
   ayrıca yazılmadı).
 - **Oyunda sonuç:** `give phoss weapons all 90 5` -> 244 silah; `... 90 1` -> 248 silah. Cevapta
@@ -820,7 +821,7 @@ Kod değişmedi; yalnız bu not.
     bu yüzden 248 - 244 = 4).
   - İstenirse filtre daraltılabilir: en yüksek `unlock_max_level` < 90 olanları baştan atlamak ya
     da bu id'leri listeden çıkarmak. Kullanıcı şimdilik sorun görmedi.
-- Kullanıcı çantayı da kontrol etti (2026-12-16): sorun yok. ACC-397 işaretlendi, CHECKLIST'ten çıktı.
+- Kullanıcı çantayı da kontrol etti (2026-12-16): sorun yok. ACC-901 işaretlendi, CHECKLIST'ten çıktı.
 - **Kırmızı test (2026-12-18'de bulundu):** `weapons all` dalı `player()`'ın ilk çocuğu olarak eklendiği
   için game `commands::line::handler` testleri `a_typed_op_command_builds_its_op_from_the_args` ve
   `a_builders_failure_is_the_reply` (ağacın ilk `runs` düğümünü `give_op` sanıyorlar) madde 13'ten beri
@@ -876,7 +877,7 @@ Kod değişmedi; yalnız bu not.
   `commands/player/mod.rs`, `commands/mod.rs` (`stock_commands`, `build` ile `give` arası),
   game `commands/INDEX.md`; player-core `avatar/skill/depot.rs`: `traveler` ve
   `check_avatar_element` (`check_change_element_to` artık bunu çağırıyor), `avatar/mod.rs`
-  re-export, `avatar/INDEX.md`. CATALOGUE ACC-398, `COMMANDS.md`.
+  re-export, `avatar/INDEX.md`. CATALOGUE ACC-902, `COMMANDS.md`.
 - Testler: game `every_listed_name_reads_as_its_element`, player-core
   `the_traveler_is_the_owned_master_avatar_and_takes_an_element_off_the_field`.
 
@@ -896,7 +897,7 @@ Kod değişmedi; yalnız bu not.
 - Dosyalar: player-core `commands/avatar.rs` (`reset`, test), `commands/moderation.rs`
   (`reconnect`), `commands/skill.rs` (`AVATARS`, `targets` artık `pub(super)`),
   `avatar/skill/mod.rs` (`reset_constellations`, test), `avatar/mod.rs` re-export, `INDEX.md`'ler,
-  `open-shen-types/src/command_grants.rs`. CATALOGUE ACC-399, `COMMANDS.md`.
+  `open-shen-types/src/command_grants.rs`. CATALOGUE ACC-903, `COMMANDS.md`.
 - Testler: `talent_reset_locks_every_constellation_there_and_reconnects_the_client`,
   `resetting_locks_the_constellations_of_every_depot_and_their_extra_levels`.
 
@@ -905,7 +906,7 @@ Kod değişmedi; yalnız bu not.
 - Kullanıcının Windows makinesinde (2026-12-17): patch uygulandı, derlendi, test komutları
   (`traveler`, `reset`, `element`, `command_reference`) sorunsuz geçti (sayılar bildirilmedi).
   clippy ve tam kapı çalıştırılmadı.
-- Oyunda doğrulandı (ACC-398, ACC-399, dört kontrol de işaretli): Gezgin alandayken `electro`
+- Oyunda doğrulandı (ACC-902, ACC-903, dört kontrol de işaretli): Gezgin alandayken `electro`
   hemen geçiyor, enerji boş, tekrar yazınca reddediliyor; takım dışındayken `hydro` çalışıyor;
   C6 karakterde `talent reset @s active` sonrası relog, takımyıldız yok, C3/C5 +3 düştü, diğerleri
   etkilenmedi; `all` sonrası eşyayla açılan takımyıldız C1.
@@ -986,7 +987,7 @@ karakteri gelince elle eklenmesi gerekiyordu.
   testleri atlanır ama `ok` görünür** (ilk denemede böyle oldu); yanlış yolda
   `LoadError([Io { path: "pack.toml", ... NotFound }])` ile düşer.
 
-**Oyunda doğrulandı (CATALOGUE ACC-400, iki kontrol de işaretli, 2026-12-17):**
+**Oyunda doğrulandı (CATALOGUE ACC-904, iki kontrol de işaretli, 2026-12-17):**
 - Açılış logunda `no row fills` yok (pack açılışta dört kez yükleniyor: multi, game, sdk ve quest
   alanları; hiçbirinde yok).
 - Yae'nin Witch's Revelation pasifi açık; Varka'da 4'lü A Day Carved From Rising Winds kritiği (+%20).
@@ -997,8 +998,8 @@ karakteri gelince elle eklenmesi gerekiyordu.
   Saklı Ayin etkisi tek cadılık karakteriyle gelmiyor, ikincisi girince geliyor.
 
 **Dosyalar:** resources `src/{load.rs,excel/avatar/mod.rs,binout/talent.rs,INDEX.md}`,
-`tests/load.rs`; world-ability `src/lib.rs`, `INDEX.md`; `docs/CATALOGUE.md` ACC-400 (bölüm 1.34,
-ACC-403'nın altında); bu dosya. CHECKLIST'e satır eklenip doğrulanınca geri çıkarıldı (net değişiklik yok).
+`tests/load.rs`; world-ability `src/lib.rs`, `INDEX.md`; `docs/CATALOGUE.md` ACC-904 (bölüm 1.34,
+ACC-907'nin altında); bu dosya. CHECKLIST'e satır eklenip doğrulanınca geri çıkarıldı (net değişiklik yok).
 
 ### 18. Upstream v0.1.6 merge ve küçük temizlik (ÇALIŞIYOR, YÜKLENDİ, 2026-12-17)
 
@@ -1037,7 +1038,7 @@ Merge commit'i `Merge upstream v0.1.6 into work/current-state`.
   bilinçli davranışa göre `a_switched_out_avatar_owner_keeps_its_gadgets_each_time_it_leaves_view`
   oldu (gizlenen avatar bildirim göndermez).
 - `docs`: player-core `INDEX.md`'ye `relic` (`relic.rs`); world-gadget `INDEX.md` switch-out
-  satırı; CATALOGUE CMB-88 (Hexenzirkel satırları artık üyeye uygulanıyor, ACC-400) ve **WLD-263**:
+  satırı; CATALOGUE CMB-88 (Hexenzirkel satırları artık üyeye uygulanıyor, ACC-904) ve **WLD-263**:
   metin "switch-out'ta by-owner gadget'lar kalır" oldu, eski işaretli kontrol (switch-out'ta
   `EvtLocalGadgetOwnerLeaveSceneNotify`) silindi, yerine işaretsiz yeni kontrol (Furina'nın Salon
   üyeleri değişimden sonra saldırmaya devam eder; co-op'ta misafir de görür, notify yok). CHECKLIST
@@ -1400,6 +1401,9 @@ Fanged Zealot, Oprichniki, Tainted Water Phantasm'lar) için sayı ve dalga kayn
 
 ### 22. Kasvetli Taarruz (Stygian Onslaught) (OYNANIYOR, YÜKLENDİ, EKSİKLERİ VAR, 2026-12-23)
 
+**Madde 25'ten sonra bu bölümün kodu ve iki `taarruz` betiği geçmiştir:** mod artık upstream'in kodu. Boss
+tabloları, resmî akış ve denenip olmayanlar hâlâ yararlı.
+
 **Hedef (kullanıcı, 2026-12-21):** Kasvetli Taarruz'u mümkünse **resmî sunucudaki gibi** yapmak: aynı akış
 (hazırlık gadget'ı, takım ekranı, savaş alanı başına dövüş ve bitiş), aynı kurallar (zorluk kilitleri, takım
 kısıtları), aynı ekranlar (bitiş ekranında boss adları ve süreleri, çıkış diyaloğunda geçen süre). Artifact
@@ -1723,6 +1727,51 @@ denenmedi.
 **PC'de deneme:** `TESTLER.md` A8. Geri dönüş: `git switch work/current-state`, `git submodule update`, eski
 `proto73.ps1`.
 
+### 25. Upstream v0.1.10 merge, Kasvetli Taarruz upstream'e geçti (TEST DALINDA, OYUNDA DENENMEDİ, 2026-12-24)
+
+`work/current-state` (`bf6679612`) + `upstream/main` (`696c3b26a`, v0.1.10). Dal `test/upstream-0.1.10`, bundle ile
+verildi. Protokol submodule'ü `ed0171d` -> `412cbe2` (kullanıcının zip'inden okundu). Taarruz mesajları ve
+`TowerLevelStarCondData` aynı: **`proto73.ps1` değişmeden gerekli**.
+
+**Karar: Kasvetli Taarruz'da upstream'in kodu olduğu gibi alındı.** Bizim `ley_line_page.rs`, `ley_line_gallery.rs`,
+`ley_line_challenge.rs`, `fight_battlefields` ve `start_timed_for` silindi (gerekirse `work/current-state`'in
+`bf6679612`'sinde duruyor). Upstream'in akışı (`docs/agents/083_FEATURE_LEY_LINE.md` "Battles"):
+- "Başla" (24444) cevapsız; oyuncu arenaya **yeni sahne** olarak girer (yükleme ekranı), kafeste 5 sn geri sayım, sonra
+  boss. Yükleme sayfayı da kapatabilir. Boss sayfadan seçilen savaş alanınınki (madde 22'nin 6. eksiği).
+- Süre: Zor'a kadar 600 sn, **Tehlikeli ve üstünde 120 sn** (wiki; bizde hepsinde 600'dü).
+- "Mücadeleyi Bırak" dövüşü bitirir, zindanı değil; oyuncu hazırlığa döner. Üç boss bitince çıkış gadget'ı.
+- Savaş alanı başına en iyi süre kayıtlı kalır, sonraki girişte de; Tehlikeli+ rekorunda bitiş ekranı onay sorar.
+- Sezonu sunucu kendisi açar (`season_entries`), bossları pack'ten: `taarruz73.ps1` ve `taarruz-boss73.ps1` silindi.
+  **Eski `taarruz-boss73.ps1`'i yeni pack'te çalıştırma**: satırları config 1003 kullanır, yeni arena grubunda olmayabilir.
+- Bizden kaybolan: boss'a verilen unvan/özel ad, soldaki panel denemesi, sezon satırı yoksa eski sezonun bossları,
+  Korkusuz/Facia'nın boss başına ek can affix'leri (upstream'in satırlarında yok; değerler madde 22'deki tabloda).
+- Takım kutuları için kanıt yok; hâlâ boş olabilir.
+
+**Pack yeniden derlenmeli (zorunlu):** anahtar (1001), kafes (1007), çıkış (1011) ve boss arenanın grup script'inden
+(`230002001` / `230003001` / `230004001`) geliyor; eski pack'te bunlar boştu. Yeni 7.3 pack'inde üç arenanın script'i ve
+her sezonun boss satırları var (079, 12-23-2026). Sonra `abyss73.ps1` yeniden çalıştırılır.
+
+**Çakışmalar (9 dosya) ve diğerleri:**
+- Bizim CATALOGUE kayıtları **ACC-9xx**'e taşındı, çünkü upstream ACC-397..406'yı da kullandı: 397 -> 901 (`give weapons
+  all`), 398 -> 902 (`element`), 399 -> 903 (`talent reset`), 400 -> 904 (cadılık), 401 -> 905 (`build`), 402 -> 906
+  (`skill`), 403 -> 907 (Moonsign). Yeni kayıtlar ACC-908'den devam eder. Günlükteki eski satırlar eski numaraları taşır.
+- `relic`/`build`'in kullandığı `store_upgraded` upstream'de `store_relic` olmuştu (olay ayrı); git görmedi, derleme
+  gösterdi. `store_upgraded` ikisini birleştiren küçük bir sarmalayıcı olarak geri geldi.
+- world-ability testlerinde import birleşimi; world-scene'in artık kullanılmayan `resend_scene_team`'i silindi.
+
+**Upstream'den gelenler:** Theater (perdeler, kutsamalar, kendi rakipleri), artifact tanımlama/çıkarma/yeniden
+şekillendirme/hurdaya ayırma, Fast Equip, kilit yardımı, profil çerçeveleri, savaş biletinin otomatik sezonu, dünya bossu
+ayarları, Natlan'da phlogiston dolumu ve saurian'lar, okyanus akıntıları, görev sayfaları.
+
+**Kontrol (sandbox):** bütün sunucu (`open-shen`, v72 ve v73) `cargo check` ile geçti. Testler: game 1568, player-core
+1236, feature-activity 1298, transport 516, resources 1330, ability 525, scene 658, group 498, play 374, dungeon 349,
+tower 164 geçti; gadget 956 geçti, 2 kırmızı v65-v70 istiyor (zip'te yok). Bütün özelliklerle game: 1871 geçti, 0 kırmızı (plugin testleri hariç).
+player-core, world-ability, world-scene ve game clippy'si temiz; `command_reference` geçti. Çalışmayan: plugin (WASM)
+testleri, tam workspace testi, gerçek pack testleri.
+
+**PC'de deneme:** `TESTLER.md` A9. Geri dönüş: `git switch work/current-state`, submodule güncelle, `proto73.ps1`, ve
+**eski pack** (`pack\7.3-yedek`) ile kayıt yedeği (`data73-yedek2`) geri.
+
 ## 7.3 geçiş planı (2026-12-17)
 
 **Durum.**
@@ -1752,7 +1801,7 @@ denenmedi.
   `seam/INDEX.md`. (Madde 17'den önce ölçüldü; madde 17 `load.rs`'e eklediği için merge'de tekrar bak.)
 - **CATALOGUE numara riski (madde 24'te gerçekleşti ve çözüldü):** bizim ACC-393..400 (ve WLD-265'e eklenen kontrol) kullanıldı;
   upstream'in en büyüğü ACC-392. Upstream ACC-393+ eklerse metin çakışması olmasa da aynı numara iki
-  özelliğe gider; merge'den sonra `grep -n "\*\*ACC-39[3-9]\*\*\|\*\*ACC-400\*\*" docs/CATALOGUE.md`
+  özelliğe gider; merge'den sonra `grep -n "\*\*ACC-39[3-9]\*\*\|\*\*ACC-904\*\*" docs/CATALOGUE.md`
   ile bak, çakışırsa bizimkileri upstream'in en büyüğünden sonrasına yeniden numarala (CLAUDE.md,
   CHECKLIST ve bu dosyadaki atıflar dahil).
 
@@ -1825,9 +1874,9 @@ denenmedi.
   `src/avatar/skill/depot.rs`, `src/avatar/INDEX.md`, `src/scene_progress/mod.rs`,
   `src/team/counters.rs` (7. madde)
 - `crates/open-shen-world-ability/src/lib.rs` (`moon_phase_level`, `moonsign_level`, test modülü),
-  `crates/open-shen-world-ability/INDEX.md`, `docs/CATALOGUE.md` ACC-403 (9. madde)
+  `crates/open-shen-world-ability/INDEX.md`, `docs/CATALOGUE.md` ACC-907 (9. madde)
 - `give.rs`, `admin/exec.rs`, `admin.proto`, `schema.lock`, `router.rs`, `COMMANDS.md`,
-  `CATALOGUE.md` ACC-397, `CHECKLIST.md` (13. madde)
+  `CATALOGUE.md` ACC-901, `CHECKLIST.md` (13. madde)
 - `crates/open-shen-world-gadget/src/monster/summon.rs` (`has_room`, test),
   `crates/open-shen-world-gadget/INDEX.md`, `crates/open-shen-resources/src/binout/entity/mod.rs`
   (`SummonTag` açıklaması), `docs/CATALOGUE.md` WLD-265 (14. madde)
@@ -1836,16 +1885,16 @@ denenmedi.
   `avatar/mod.rs`, `avatar/INDEX.md` (15. madde)
 - player-core `commands/{avatar,moderation,skill}.rs`, `avatar/skill/mod.rs`, `avatar/mod.rs`,
   `INDEX.md`, `avatar/INDEX.md`, `open-shen-types/src/command_grants.rs` (16. madde)
-- `docs/CATALOGUE.md` ACC-398/399, `docs/wiki/COMMANDS.md` (15–16. madde)
+- `docs/CATALOGUE.md` ACC-902/903, `docs/wiki/COMMANDS.md` (15–16. madde)
 - `crates/open-shen-resources/src/{load.rs,excel/avatar/mod.rs,binout/talent.rs,INDEX.md}`,
   `crates/open-shen-resources/tests/load.rs`, `crates/open-shen-world-ability/{src/lib.rs,INDEX.md}`,
-  `docs/CATALOGUE.md` ACC-400, `docs/CHECKLIST.md` ACC 1.34 (17. madde)
+  `docs/CATALOGUE.md` ACC-904, `docs/CHECKLIST.md` ACC 1.34 (17. madde)
 - `resources/open-shen-7.3.toml` (yeni), `resources/INDEX.md`, `.gitignore` (`/data73/`),
   `TESTLER.md` (yeni, kökte) (19. madde)
 - `proto73.ps1` (yeni, kökte; yalnız fork) (20. madde; 22. maddede 8-12. düzeltmeler)
 - `sunucu73.bat` (yeni, kökte; yalnız fork, kullanıcının 7.3 başlatıcısı)
 - `abyss73.ps1` (yeni, kökte; yalnız fork, pack'teki Abyss grup dosyaları) (21. madde)
-- `taarruz73.ps1` (pack'teki takvim), `taarruz-boss73.ps1` (pack'teki sezon bossları) (yeni, kökte; yalnız fork);
+- `taarruz73.ps1`, `taarruz-boss73.ps1`: madde 25'te silindi;
   feature-activity `src/activities/{ley_line.rs,INDEX.md}`; world-play `src/gallery/mod.rs` (`start_timed_for`);
   world-scene `src/team/mod.rs` (`resend_scene_team`); game `src/seam/mod.rs`, `src/seam/activity/{mod.rs,ley_line.rs,
   INDEX.md}` ve yeni `ley_line_{challenge,gallery,page}.rs`; `docs/CATALOGUE.md` FUT-12 (22. madde)
@@ -1854,8 +1903,7 @@ denenmedi.
 
 ## Açık işler / sıradaki adımlar
 
-**Sıradaki iş (2026-12-24): merge'ü yüklemek (kullanıcının onayı bekleniyor), sonra upstream v0.1.10. Orada Kasvetli Taarruz'un
-upstream'deki kendi savaş akışı var (`battle.rs`); bizimkiyle çakışıyor, hangisinin kalacağı seçilecek.**
+**Sıradaki iş (2026-12-24): v0.1.10 merge'ünü yeni pack'le oyunda denemek (madde 25, `TESTLER.md` A9), sonra yüklemek.**
 
 **Önceki (2026-12-23): upstream'in 7.3 protokolünü beklemek (geldi, madde 24).** Kasvetli Taarruz (madde 22) oynanıyor ve yüklendi;
 kullanıcı kalan eksiklere (takım kutuları, sayfanın kapanması, üst can çubuğu, sol panel) upstream protokolü
@@ -1872,7 +1920,7 @@ sezon 127 başlayınca yeni katların Lua'sı yine elle yazılacak.
 pack'ini (R2/R3) ve oyun içi 7.3 doğrulamasını (V1) beklemek; o sırada `git fetch upstream` ile
 `upstream/main`'i ara ara kontrol et (`git log --oneline main..upstream/main`). Bekleme sırasında
 yapılabilecek küçük işler: Abyss "Ödülleri Al" (sezon sıfırlamasında), Perpetual yeniden çağırma
-kontrolü, `skill`/`give lv r` oyun kontrolleri (ACC-402, `give` için ACC-394), Kasvetli Taarruz (rafta). Ardından 7.3 planı adım 3 (upstream'in 7.3 pack'ini beklemek).
+kontrolü, `skill`/`give lv r` oyun kontrolleri (ACC-906, `give` için ACC-394), Kasvetli Taarruz (rafta). Ardından 7.3 planı adım 3 (upstream'in 7.3 pack'ini beklemek).
 
 - Cadılık (7. madde) testleri: temizlikteki `info.rs` testi, `fmt --check` ve paket clippy'si
   kullanıcı PC'sinde çalıştırılmadı (bkz. 7a "Test durumu"). Nicole görevi 76159'un oda kapısı
@@ -1896,7 +1944,7 @@ kontrolü, `skill`/`give lv r` oyun kontrolleri (ACC-402, `give` için ACC-394),
     `--exclude open-shen-client` ile çalıştırılmalı, henüz sonucu yok. `gm_rewrite` test
     modülünden sonra durduğu için `items_after_test_module` uyarısı bekleniyor.
   - `cargo test --workspace` henüz çalıştırılmadı.
-- `build`: oyun içi kontroller tamam (ACC-401). Açık kalanlar: `cargo test -p open-shen-game build`
+- `build`: oyun içi kontroller tamam (ACC-905). Açık kalanlar: `cargo test -p open-shen-game build`
   çıktısını gör; Keqing'in Icy Veins sayfası eski (Night build'i foxievi'den), Barbara, Collei,
   Ningguang, Razor, Tartaglia ve Gezgin'in Cryo dışı elementleri KQM/genel bilgiye dayanıyor;
   bunlar güncel bir kaynakla tekrar gözden geçirilebilir. İsteğe bağlı: ad aramasına kısa adlar
@@ -2065,3 +2113,5 @@ Yeni satırı en alta ekle: `YYYY-MM-DD: ne yapıldı (commit)`.
   Commit'ler: `feat(player-core)`, `fix(game)`, `docs`.
 - 2026-12-24: Madde 24: upstream v0.1.8 `test/upstream-0.1.8` dalında birleştirildi, Kasvetli Taarruz upstream'in
   gerçek mesaj adlarına geçti, `proto73.ps1` tek alana indi. Kullanıcı ana kontrolleri oyunda doğruladı.
+- 2026-12-24: Madde 24 yüklendi. Madde 25: upstream v0.1.10 `test/upstream-0.1.10` dalında birleştirildi; Kasvetli
+  Taarruz upstream'in koduna geçti, iki `taarruz` betiği silindi, bizim ACC kayıtları 9xx'e taşındı. Oyunda denenmedi.
