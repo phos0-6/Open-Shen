@@ -194,7 +194,7 @@ itibaren her iş kurallara uygun `feat`/`fix`/`refactor` + `docs` commit'leriyle
 | 22 | Kasvetli Taarruz (Stygian Onslaught), hedef: resmî sunucudaki gibi | oynanıyor, yüklendi (2026-12-23); takım kutuları, sayfanın kapanması, üst can çubuğu ve sol panel eksik |
 | 23 | Abyss'te yeniden başlatınca bekleme süreleri sıfırlanıyor | çalışıyor (DUN-66, 2026-12-23) |
 | 24 | Upstream v0.1.8 merge, 7.3 protokolü `ed0171d` | çalışıyor, yüklendi (2026-12-24); Kasvetli Taarruz'un takım kutuları ve sayfanın kapanması düzelmedi |
-| 25 | Upstream v0.1.10 merge, Kasvetli Taarruz upstream'in kodu | test dalında (`test/upstream-0.1.10`), oyunda denenmedi |
+| 25 | Upstream v0.1.10 merge, Kasvetli Taarruz upstream'in kodu | çalışıyor (2026-12-24); Taarruz'un sayfası kapanıyor, can çubuğu geldi, takım kutuları hâlâ boş |
 
 ### 1. Odette ve Furina yetenek sorunu
 
@@ -1727,7 +1727,11 @@ denenmedi.
 **PC'de deneme:** `TESTLER.md` A8. Geri dönüş: `git switch work/current-state`, `git submodule update`, eski
 `proto73.ps1`.
 
-### 25. Upstream v0.1.10 merge, Kasvetli Taarruz upstream'e geçti (TEST DALINDA, OYUNDA DENENMEDİ, 2026-12-24)
+### 25. Upstream v0.1.10 merge, Kasvetli Taarruz upstream'e geçti (ÇALIŞIYOR, 2026-12-24)
+
+**Kullanıcı oyunda doğruladı (2026-12-24):** giriş, hasar, enerji küresi, harita; Abyss 12. katın yeni bossları ve yıldız
+şartları; Kasvetli Taarruz'da anahtar, "Başla"dan sonra sayfanın kapanması, boss ve üstteki can çubuğu (madde 22'nin 2.
+ve 3. eksiği); `build`, `relic`, `skill`. **Kalan:** takım kutuları boş (önemli değil), sol panel sorulmadı.
 
 `work/current-state` (`bf6679612`) + `upstream/main` (`696c3b26a`, v0.1.10). Dal `test/upstream-0.1.10`, bundle ile
 verildi. Protokol submodule'ü `ed0171d` -> `412cbe2` (kullanıcının zip'inden okundu). Taarruz mesajları ve
@@ -1745,7 +1749,8 @@ verildi. Protokol submodule'ü `ed0171d` -> `412cbe2` (kullanıcının zip'inden
   **Eski `taarruz-boss73.ps1`'i yeni pack'te çalıştırma**: satırları config 1003 kullanır, yeni arena grubunda olmayabilir.
 - Bizden kaybolan: boss'a verilen unvan/özel ad, soldaki panel denemesi, sezon satırı yoksa eski sezonun bossları,
   Korkusuz/Facia'nın boss başına ek can affix'leri (upstream'in satırlarında yok; değerler madde 22'deki tabloda).
-- Takım kutuları için kanıt yok; hâlâ boş olabilir.
+- Takım kutuları hâlâ boş (oyunda, 2026-12-24). Upstream'in bağlamı `player_info_list` göndermiyor; bizimki gönderiyordu,
+  onda da boştu.
 
 **Pack yeniden derlenmeli (zorunlu):** anahtar (1001), kafes (1007), çıkış (1011) ve boss arenanın grup script'inden
 (`230002001` / `230003001` / `230004001`) geliyor; eski pack'te bunlar boştu. Yeni 7.3 pack'inde üç arenanın script'i ve
@@ -1909,7 +1914,7 @@ testleri, tam workspace testi, gerçek pack testleri.
 
 ## Açık işler / sıradaki adımlar
 
-**Sıradaki iş (2026-12-24): v0.1.10 merge'ünü yeni pack'le oyunda denemek (madde 25, `TESTLER.md` A9), sonra yüklemek.**
+**Sıradaki iş (2026-12-24): `TESTLER.md` A9'un kalanı; istenirse Kasvetli Taarruz'un takım kutuları.**
 
 **Önceki (2026-12-23): upstream'in 7.3 protokolünü beklemek (geldi, madde 24).** Kasvetli Taarruz (madde 22) oynanıyor ve yüklendi;
 kullanıcı kalan eksiklere (takım kutuları, sayfanın kapanması, üst can çubuğu, sol panel) upstream protokolü
@@ -2120,4 +2125,5 @@ Yeni satırı en alta ekle: `YYYY-MM-DD: ne yapıldı (commit)`.
 - 2026-12-24: Madde 24: upstream v0.1.8 `test/upstream-0.1.8` dalında birleştirildi, Kasvetli Taarruz upstream'in
   gerçek mesaj adlarına geçti, `proto73.ps1` tek alana indi. Kullanıcı ana kontrolleri oyunda doğruladı.
 - 2026-12-24: Madde 24 yüklendi. Madde 25: upstream v0.1.10 `test/upstream-0.1.10` dalında birleştirildi; Kasvetli
-  Taarruz upstream'in koduna geçti, iki `taarruz` betiği silindi, bizim ACC kayıtları 9xx'e taşındı. Oyunda denenmedi.
+  Taarruz upstream'in koduna geçti, iki `taarruz` betiği silindi, bizim ACC kayıtları 9xx'e taşındı. `abyss73.ps1` yeni
+  pack'e uyarlandı. Kullanıcı ana kontrolleri oyunda doğruladı.
