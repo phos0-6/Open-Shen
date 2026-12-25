@@ -18,11 +18,11 @@ monster weapons and the monster death pipeline.
   counts each script that fails to load; stops on a Lua memory failure.
 - `proto/save.proto`: Save parts `GroupGadgetsCompBin` (with the fish pool's `FishPoolPartBin`,
   105, and a custom gadget's `CustomTreePartBin`, 109; field 2 the group's `BossDeathPartBin`s),
-  `GroupMonstersCompBin` and the world owner's `EnvAnimalZonesCompBin` and
-  `OwnerVehiclesCompBin`; pinned by `proto/schema.lock`.
+  `GroupMonstersCompBin`, the world owner's `EnvAnimalZonesCompBin` and
+  `OwnerVehiclesCompBin` and each player's `RefreshCyclesCompBin`; pinned by `proto/schema.lock`.
 - `src/ability/elem_ball.rs`: The `GenerateElemBall` ability action registered in `lib.rs`, official
   `generateElemBallHandler`: `ceil(baseEnergy * ratio / per_ball)` balls of the material (a 7.x
-  phlogiston ball's `per_ball` is its param 0, after Starlight (kitkat-multiverse) 7.0), more
+  phlogiston or magnet ball's `per_ball` is its param 0, after Starlight (kitkat-multiverse) 7.0), more
   than 20 refused, `BigWorldOnly` skipped outside the big world, each scene player getting their
   own owner-only trifles at the payload's position and room, born `IN_AIR` under `ABILITY`. Its real-pack
   tests drive the logged 7.2 Anemo Traveler tap invoke to `AvatarSkillStarted` for skill 10067,
@@ -54,6 +54,10 @@ monster weapons and the monster death pipeline.
   runs world-ability's `owner_killed`; `leaving_with_owner`, 039's `InfoHooks::leaving_with`, takes
   the living alive-by-owner ones out in their owner's disappear. `spawn_at_avatar`
   (`ITEM_USE_MAKE_GADGET`, the game seam's item effect).
+- `src/ability/reborn.rs`: The `GadgetReborn` ability action: a group's gadget is removed silently and
+  spawned from its script entry again after the delay, a number or one of its server values.
+- `src/ability/set_down.rs`: The `SpectacleBuildRecreateGadget` ability action: the gadget the player
+  carries in a level bank spawns as its group's member again, where the client puts it.
 - `src/ability/system_value.rs`: The `SetSystemValueToOverrideMap` and
   `SetCrystalShieldHpToOverrideMap` ability actions registered in `lib.rs`: a level's
   `ElementCoeffExcelConfigData` value into the running ability's server override map. The level is
@@ -263,7 +267,8 @@ monster weapons and the monster death pipeline.
   within reach or by `IceCreatureDestroyReq`: kills each gadget of `TrueIceResourceExcelConfigData`
   the player sees and emits `TrueIceRefunded` with the material of its row, unless the client asks for
   no refund. `TrueIceSkill` says who can, all until the game sets it. A chest of that table refunds as
-  it opens.
+  it opens. A gadget with `PlayerBuilt` melts for its builder alone, seen or not, after
+  `BuiltIceMelted`.
 - `src/interact/ui.rs`: Official `UIInteractComp` on `UIInteractGadget` gadgets: `UiInteract`,
   `select` (`EVENT_SELECT_UIINTERACT` on the gadget's group with the option as `param1`).
 - `src/interact/view.rs`: Official `GadgetViewComp` on `ViewPoint` gadgets: `View` (its info's
@@ -275,6 +280,9 @@ monster weapons and the monster death pipeline.
   saved only when the gadget is `persistent` and the config `is_persistent`.
 - `src/lib.rs`: Module list, re-exports, `PLUGIN` (`world-gadget`; its init installs the
   `KillHooks` and `LuaCallHooks` gadget hooks) and the `MemberBuilders` dispatch by kind, `is_alive` (monsters live until killed, gadgets while `Life` is alive).
+- `src/loot/cycle.rs`: The `RefreshCycleDropSubfield` ability action: `RefreshCycles`, a player's
+  saved uses of each `RefreshCycleRow` with its cooldown and daily limit, the subfield drop of the
+  one that names it, and `RefreshCycleDataNotify` after each use and on each scene entry.
 - `src/loot/guest_ban.rs`: Official `guest_ban_drop_`: `GuestBanDrop` (a group monster's or gadget's
   nonzero script bits, with the official bit constants) and `drop_players`, the death, activity,
   HP and subfield drops' owner-only swap (the world owner if in the entity's scene, else nobody).
@@ -318,6 +326,8 @@ monster weapons and the monster death pipeline.
   `spawn_world_drops` (owner-only, official scatter ring, `scatter`), `spawn_trifle` (one trifle of the
   item's or the default material gadget, `trifle_gadget` content, an optional lifetime), pickup
   and the 600 s expiry of drops and element balls, both dead then `VISION_DIE`.
+- `src/maglev.rs`: `on_scene_enter_done` unlocks the scene's `SceneTables::maglev_lines` for the player who
+  entered, one `MaglevStateChangeNotify` each.
 - `src/monster/alert.rs`: `MonsterAlert`, the alerted avatars, and `on_alert_change`, official
   `onMonsterAlertChangeNotify`: only the monster's authority client changes the set, and an add to
   an empty set raises `MONSTER_BATTLE` to the group; `on_ai_sync_alerts`, official
@@ -475,9 +485,16 @@ monster weapons and the monster death pipeline.
   `PlayerTrainCalled` answer: the caller's train spawned at the call point (on the pack's train
   curve, else at the caller) or moved there, server position included, with
   `SnezhnayaTrainStateNotify` to its viewers; `LeftScene` despawns the caller's train.
+- `src/snezhnaya_train/curve.rs`: `send_along_curve`: a group's own `CurveMoveGadget` (kuuhenki, golems) sent
+  along one of the client's curves, by the same state as the trains.
+- `src/snezhnaya_train/figures.rs`: The decorations quests put in a player's own train: `TrainFigures`, the seam's
+  read of them, seeded as a called train spawns, and `show_figure` for one that changes.
 - `src/snezhnaya_train/ride.rs`: 045's quest trains: a group train's state at spawn on its
   `Server/SnezhnayaTrainRide.json` legs or the leg under it, the start on
   `SnezhnayaTrain_Running_State`, and the state a running train appears with.
+- `src/snezhnaya_train/station.rs`: What the caller's train map hears (`SnezhnayaTrainTravelNotify`):
+  the station a called train stands at, each one a ride passes, its stop, and the same again once a
+  scene has loaded; the siding a train called to some stations waits on.
 - `src/snezhnaya_train/travel.rs`: 045's `SnezhnayaTrainSetDestinationReq`: the caller's own train
   leaves on the path the train map sends.
 - `src/spawn/amber_wind.rs`: Official `getAmberWindNewGadgetId`: a group `AmberWind` gadget in a

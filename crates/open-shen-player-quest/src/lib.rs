@@ -44,8 +44,8 @@ use open_shen_resources::ResourcePack;
 
 pub use api::{
     accept, cancel_parent, check_state, clear_parent, force_accept, force_fail, force_finish,
-    force_finish_parent, is_quest_finished, parent_state, restart_parent, rollback_parent,
-    rollback_refuses, rollback_removes, set_content, set_state, state,
+    force_finish_parent, is_quest_finished, is_quest_passed, parent_state, restart_parent,
+    rollback_parent, rollback_refuses, rollback_removes, set_content, set_state, state,
 };
 pub use config::QuestConfig;
 pub use error::QuestError;
@@ -93,11 +93,15 @@ fn build(registrar: &mut Registrar) {
     registrar.persist(COOP);
     registrar.persist(EXEC_STATE);
     registrar.persist(pages::schedule::SCHEDULE);
+    registrar.persist(pages::assignments::ASSIGNMENTS);
     registrar.persist(pages::tea_party::TEA_PARTIES);
+    registrar.persist(pages::glasses_chat::GLASSES_CHAT);
     registrar.on_player(PlayerPhase::Login, exec::clear_ended_trials_on_login);
     registrar.on_player(PlayerPhase::Login, lifecycle::restore_finished_open_states);
     registrar.on_player(PlayerPhase::Login, lifecycle::refresh_on_login);
+    registrar.on_player(PlayerPhase::Login, lifecycle::rerun_record_execs);
     registrar.on_player(PlayerPhase::Login, vars::time::on_login);
+    registrar.on_player(PlayerPhase::Login, pages::assignments::on_login);
     registrar.on_player(PlayerPhase::Login, lifecycle::unlock_finished_pictures);
     registrar.on_player(PlayerPhase::Login, daily::on_login);
     registrar.on_player(PlayerPhase::Login, story::personal_line::on_login);
@@ -110,6 +114,8 @@ fn build(registrar: &mut Registrar) {
     registrar.login_notify(BURST_RANK, pages::events_book::notify_all);
     registrar.login_notify(BURST_RANK, pages::schedule::notify_all);
     registrar.login_notify(BURST_RANK, pages::tea_party::notify);
+    registrar.login_notify(BURST_RANK, pages::assignments::notify);
+    registrar.login_notify(BURST_RANK, pages::glasses_chat::notify_all);
     registrar.login_notify(TALK_RANK, talk::notify_all);
     registrar.login_notify(DAILY_TASK_RANK, daily::notify_all);
     registrar.login_notify(GIVING_RANK, giving::notify_all);
@@ -124,6 +130,9 @@ fn build(registrar: &mut Registrar) {
     registrar.on_event(pages::schedule::on_quest_changed);
     registrar.on_event(pages::schedule::on_parent_quest_changed);
     registrar.on_event(pages::tea_party::on_parent_quest_changed);
+    registrar.on_event(pages::assignments::on_parent_quest_changed);
+    registrar.on_event(pages::assignments::on_global_var_changed);
+    registrar.on_event(pages::assignments::on_player_event);
     registrar.on_event::<PlayerEvent>(on_player_event);
     registrar.on_event::<WallClockRewound>(vars::time::on_clock_rewound);
     registrar.on_request(vars::on_update_quest_var);
@@ -151,6 +160,7 @@ fn build(registrar: &mut Registrar) {
     registrar.on_request(pages::event_archive::on_start);
     registrar.on_notify(pages::scene_var::on_set);
     registrar.on_request(pages::notebook::on_set);
+    registrar.on_request(pages::glasses_chat::on_update);
     registrar.on_request(pages::abyss_war::on_account);
     registrar.on_request(talk::anecdote::on_get_data);
     registrar.on_request(talk::anecdote::on_finish);
@@ -204,6 +214,7 @@ fn on_player_event(world: &mut World, event: &PlayerEvent) {
             refresh_today_finish_count(world, event.player);
             daily::try_refresh(world, event.player, daily::Tell::Client);
             daily::on_daily_reset(world, event.player);
+            exec::moon_blessing::on_daily_refresh(world, event.player);
         }
         PlayerEventKind::ItemsLost { .. } => {
             trigger::on_player_event(world, event);

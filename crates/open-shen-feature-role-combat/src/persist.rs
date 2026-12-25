@@ -200,6 +200,7 @@ fn event_to_bin(event: &Event) -> EventBin {
         quality: event.quality,
         offers: event.offers,
         cost: event.cost,
+        redraws: event.redraws,
         tag: event.tag,
         act: Some(act_to_bin(event.act)),
         ..EventBin::default()
@@ -234,6 +235,7 @@ fn event_from_bin(bin: &EventBin) -> Option<Event> {
         quality: bin.quality.max(PLAIN),
         offers,
         cost: bin.cost,
+        redraws: bin.redraws,
         tag: bin.tag,
         act: act_from_bin(&bin.act.clone().unwrap_or_default()),
         cards: avatars
@@ -252,6 +254,17 @@ fn effects_to_bin(effects: &Effects) -> EffectsBin {
         events: effects.events,
         avatar_offers: effects.avatar_offers,
         avatar_refreshes: effects.avatar_refreshes,
+        companion_cost: effects.companion_cost,
+        invitation_cost: effects.invitation_cost,
+        blessing_cost: effects.blessing_cost,
+        companion_cards: effects.companion_cards,
+        cache_cards: effects.cache_cards,
+        cache_redraws: effects.cache_redraws,
+        sure_companion: effects.sure_companion,
+        coin_reserve: effects.coin_reserve,
+        blessing_levels: effects.blessing_levels,
+        marked: effects.marked.map_or(0, |avatar| avatar.0),
+        marked_coin: effects.marked_coin,
         ..EffectsBin::default()
     }
 }
@@ -264,6 +277,17 @@ fn effects_from_bin(bin: &EffectsBin) -> Effects {
         events: bin.events,
         avatar_offers: bin.avatar_offers,
         avatar_refreshes: bin.avatar_refreshes,
+        companion_cost: bin.companion_cost,
+        invitation_cost: bin.invitation_cost,
+        blessing_cost: bin.blessing_cost,
+        companion_cards: bin.companion_cards,
+        cache_cards: bin.cache_cards,
+        cache_redraws: bin.cache_redraws,
+        sure_companion: bin.sure_companion,
+        coin_reserve: bin.coin_reserve,
+        blessing_levels: bin.blessing_levels,
+        marked: (bin.marked != 0).then_some(AvatarId(bin.marked)),
+        marked_coin: bin.marked_coin,
     }
 }
 
@@ -295,6 +319,11 @@ fn record_to_bin(record: &SeasonRecord) -> SeasonRecordBin {
         taken_tarots: record.taken_tarots.clone(),
         finished_runs: record.finished_runs,
         history_round: record.history_round,
+        star_tarots: record.star_tarots.clone(),
+        taken_medals: record.taken_medals.clone(),
+        history_tarots: record.history_tarots,
+        taken_one_offs: record.taken_one_offs.clone(),
+        taken_one_off_tarots: record.taken_one_off_tarots.clone(),
         ..SeasonRecordBin::default()
     }
 }
@@ -311,6 +340,12 @@ fn record_from_bin(bin: SeasonRecordBin) -> SeasonRecord {
         taken_tarots: bin.taken_tarots,
         finished_runs: bin.finished_runs,
         history_round: bin.history_round,
+        star_tarots: bin.star_tarots,
+        taken_medals: bin.taken_medals,
+        // A save from before it was kept has at least the season's.
+        history_tarots: bin.history_tarots.max(bin.tarot_count),
+        taken_one_offs: bin.taken_one_offs,
+        taken_one_off_tarots: bin.taken_one_off_tarots,
     }
 }
 
@@ -337,6 +372,7 @@ mod tests {
                 Card::Blessing(STREAM_ORIGIN),
             ],
             tag: STREAM_BLESSING,
+            redraws: 1,
             ..Event::companion()
         };
         let tarot = TarotAct { level: TAROT_LEVEL, is_won: true, has_star: true };
@@ -360,6 +396,17 @@ mod tests {
                 events: 1,
                 avatar_offers: 2,
                 avatar_refreshes: 3,
+                companion_cost: -10,
+                invitation_cost: -20,
+                blessing_cost: 10,
+                companion_cards: 4,
+                cache_cards: 5,
+                cache_redraws: 6,
+                sure_companion: 7,
+                coin_reserve: 80,
+                blessing_levels: 8,
+                marked: Some(FURINA),
+                marked_coin: 20,
             },
             ..run_at_start()
         };
@@ -401,7 +448,8 @@ mod tests {
 
         let run = reload(&stuck).unwrap();
 
-        assert_eq!((run.coin, run.picked), (20 + stuck.events[1].cost, None));
+        let cost = stuck.cost(&stuck.events[1]);
+        assert_eq!((run.coin, run.picked), (20 + cost, None));
         assert_eq!(run.events, stuck.events[..1]);
     }
 
@@ -429,6 +477,11 @@ mod tests {
             taken_tarots: vec![1],
             finished_runs: 4,
             history_round: 8,
+            star_tarots: vec![2],
+            taken_medals: vec![3],
+            history_tarots: 2,
+            taken_one_offs: vec![1, 2, 3],
+            taken_one_off_tarots: vec![1],
         };
 
         let mut bytes = Vec::new();

@@ -20,13 +20,14 @@ use open_shen_resources::{
     DynamicFloat, EntityAbility, EntityMultiPlayerRow, EnvAnimalGatherRow, ExplorationTables,
     FrigidCostType, GadgetCombatProperty, GadgetConfigs, GadgetCurveInfo, GadgetCurveRow,
     GadgetInteractRow, GadgetPropRow, GadgetRow, GadgetTables, GatherRow, GatherSaveType,
-    HomeTables, HpDrop, InteractAction, InteractCond, ItemTables, ItemUse, ItemUseOp, LocalId,
-    MaterialRow, MaterialType, MonsterDropTagLimits, MonsterRelationshipRow, MonsterRow,
-    MonsterTables, MultiPlayerProp, NpcRow, NpcTables, PathHash, PathHashIndex, PathHashRow,
-    PhlogistonTarget, PlatformPoint, PointArray, PropGrowCurve, RefreshPolicyRow, RefreshType,
-    ReliquaryRow, ResourcePack, RotType, RouteFile, RouteWaypoint, ScenePointArrays, SceneRoute,
-    SceneRoutes, SceneRow, SceneTables, ServerBuffType, Site, Sites, SnezhnayaTrackCurveRow,
-    SnezhnayaTrainOverallRow, SnezhnayaTrainPathRow, SnezhnayaTrainRideRow, SnezhnayaTrainTables,
+    HomeTables, HpDrop, InteractAction, InteractCond, ItemTables, ItemUse, ItemUseOp, LevelBankRow,
+    LocalId, MaglevLineRow, MaterialRow, MaterialType, MonsterDropTagLimits,
+    MonsterRelationshipRow, MonsterRow, MonsterTables, MultiPlayerProp, NpcRow, NpcTables,
+    PathHash, PathHashIndex, PathHashRow, PhlogistonTarget, PlatformPoint, PointArray,
+    PropGrowCurve, RefreshCycleRow, RefreshPolicyRow, RefreshType, ReliquaryRow, ResourcePack,
+    RotType, RouteFile, RouteWaypoint, ScenePointArrays, SceneRoute, SceneRoutes, SceneRow,
+    SceneTables, ServerBuffType, Site, Sites, SnezhnayaTrackCurveRow, SnezhnayaTrainOverallRow,
+    SnezhnayaTrainPathRow, SnezhnayaTrainRideRow, SnezhnayaTrainStationRow, SnezhnayaTrainTables,
     SnezhnayaTrainTrackRow, SummonTag, Table as ResourceTable, TrueIceRow, VehicleConfig,
     VehicleStamina, VehicleType, WeaponRow, WeaponTables, WorldLevelRow,
 };
@@ -65,7 +66,7 @@ use crate::gadget::death::GadgetDied;
 use crate::gadget::state::{GadgetStateChanged, InteractEnabled};
 use crate::gather::Gathered;
 use crate::gear::GearTicked;
-use crate::interact::true_ice::TrueIceRefunded;
+use crate::interact::true_ice::{BuiltIceMelted, TrueIceRefunded};
 use crate::interact::view::SceneryViewed;
 use crate::interact::worktop::WorktopSelected;
 use crate::interact::{EnvAnimalCaught, GadgetInteracted};
@@ -85,6 +86,7 @@ use crate::vehicle::{
 pub(crate) const OWNER: Uid = Uid(1);
 pub(crate) const GUEST: Uid = Uid(2);
 pub(crate) const BIG_WORLD: SceneId = SceneId(3);
+pub(crate) const MAGLEV_LINE: u32 = 360100018;
 pub(crate) const ROOM: SceneId = SceneId(1001);
 const START: UnixMillis = UnixMillis(1_700_000_000_000);
 
@@ -135,6 +137,8 @@ pub(crate) const OBELISK: GadgetId = GadgetId(70290641);
 pub(crate) const OBELISK_ARGUMENT: u32 = 16;
 /// Typed `UIInteractGadget`, 7.2's balloon gallery record board.
 pub(crate) const UI_BOARD: GadgetId = GadgetId(77307012);
+pub(crate) const CARRY_BANK: u32 = 10004;
+pub(crate) const CARRY_STUFF: &str = "Lotus";
 /// Typed `Vehicle`, 7.2's skiff, with its config's level 30 and 240 stamina.
 pub(crate) const SKIFF: GadgetId = GadgetId(45001001);
 pub(crate) const SKIFF_BUFF: BuffId = BuffId(600201);
@@ -150,6 +154,18 @@ pub(crate) const TRAIN_PATH: u32 = 371200099;
 /// The curve after `TRAIN_PATH`, 20 m further along x.
 pub(crate) const TRAIN_PATH_ON: u32 = 371200100;
 pub(crate) const TRAIN_PATH_ON_THROUGH: u32 = 371200101;
+/// The curve after `TRAIN_PATH_ON`, 100 m long.
+pub(crate) const TRAIN_PATH_FAR: u32 = 371200102;
+/// Ends at `NEAR_STATION`, 10 m past the end of `TRAIN_PATH`.
+pub(crate) const TRAIN_PATH_NEAR: u32 = 371200103;
+/// The end of `TRAIN_PATH`, of `TRAIN_PATH_FAR`, and one with a siding.
+pub(crate) const MID_STATION: u32 = 2;
+pub(crate) const FAR_STATION: u32 = 3;
+pub(crate) const SIDING_STATION: u32 = 5;
+pub(crate) const NEAR_STATION: u32 = 6;
+pub(crate) const SIDING: u32 = 371200115;
+/// Leads into `SIDING_STATION`, but has no points.
+pub(crate) const SIDING_ARRIVAL: u32 = 371200045;
 /// Typed `CurveMoveGadget`, a quest's copy of a station train that no track names.
 pub(crate) const QUEST_TRAIN: GadgetId = GadgetId(74058007);
 /// The group whose config 1 rides both curves.
@@ -160,6 +176,7 @@ const PATH_ON_LEG: u32 = 4;
 const CANNON: GadgetId = GadgetId(70330512);
 /// Typed `Vehicle`, the drillhead saurian a player indwells.
 pub(crate) const SAURIAN: GadgetId = GadgetId(45003011);
+pub(crate) const MOTH_SPIRIT: GadgetId = GadgetId(45003201);
 pub(crate) const SAURIAN_TOTEM: GadgetId = GadgetId(70801016);
 const SAURIAN_JSON: &str = "Natsaurus_Drillhead_Vehicle_01";
 /// Typed `Vehicle`, 7.2's collaboration drillhead saurian, placed only by groups.
@@ -353,6 +370,7 @@ const TEST_PLUGIN: Plugin = Plugin {
         r.on_event(record::<SceneryViewed>);
         r.on_event(record::<MonsterDied>);
         r.on_event(record::<TrueIceRefunded>);
+        r.on_event(record::<BuiltIceMelted>);
         r.on_event(record::<BossKilledByHate>);
         r.on_event(record::<GadgetDied>);
         r.on_event(record::<MonsterHpDropped>);
@@ -568,6 +586,7 @@ fn gadget_tables() -> GadgetTables {
         gadget_row(QUEST_TRAIN, "CurveMoveGadget", "VISION_LEVEL_REMOTE"),
         hp_row(DRILLHEAD, "Vehicle", DRILLHEAD_JSON),
         hp_row(SAURIAN, "Vehicle", SAURIAN_JSON),
+        hp_row(MOTH_SPIRIT, "Vehicle", SAURIAN_JSON),
         hp_row(SAURIAN_TOTEM, "Gadget", ""),
         gadget_row(CANNON, "Gadget", ""),
     ];
@@ -813,6 +832,37 @@ fn snezhnaya_trains() -> SnezhnayaTrainTables {
         scene_id: BIG_WORLD,
         points: vec![Vec3::new(170.0, 0.0, 170.0), Vec3::new(190.0, 0.0, 170.0)],
     };
+    let path_far = SnezhnayaTrainPathRow {
+        id: TRAIN_PATH_FAR,
+        scene_id: BIG_WORLD,
+        points: vec![Vec3::new(190.0, 0.0, 170.0), Vec3::new(290.0, 0.0, 170.0)],
+    };
+    let path_near = SnezhnayaTrainPathRow {
+        id: TRAIN_PATH_NEAR,
+        scene_id: BIG_WORLD,
+        points: vec![Vec3::new(170.0, 0.0, 170.0), Vec3::new(180.0, 0.0, 170.0)],
+    };
+    let siding = SnezhnayaTrainPathRow {
+        id: SIDING,
+        scene_id: BIG_WORLD,
+        points: vec![
+            Vec3::new(150.0, 0.0, 130.0),
+            Vec3::new(160.0, 0.0, 130.0),
+            Vec3::new(160.0, 0.0, 145.0),
+        ],
+    };
+    let station = |id, arrival: u32, siding| SnezhnayaTrainStationRow {
+        id,
+        scene_id: BIG_WORLD,
+        siding,
+        arrival_curves: vec![arrival],
+    };
+    let stations = vec![
+        station(MID_STATION, TRAIN_PATH, 0),
+        station(FAR_STATION, TRAIN_PATH_FAR, 0),
+        station(SIDING_STATION, SIDING_ARRIVAL, SIDING),
+        station(NEAR_STATION, TRAIN_PATH_NEAR, 0),
+    ];
     let ride = SnezhnayaTrainRideRow {
         group_id: GroupId(RIDE_GROUP),
         config_id: ConfigId(1),
@@ -823,7 +873,12 @@ fn snezhnaya_trains() -> SnezhnayaTrainTables {
         overall: ResourceTable::from_rows("SnezhnayaTrainOverall.json", vec![overall]).unwrap(),
         tracks: ResourceTable::from_rows("SnezhnayaTrainTrack.json", vec![track]).unwrap(),
         curves: ResourceTable::from_rows("SnezhnayaTrackToCurve.json", curves).unwrap(),
-        paths: ResourceTable::from_rows("SnezhnayaTrainCurves.json", vec![path, path_on]).unwrap(),
+        paths: ResourceTable::from_rows(
+            "SnezhnayaTrainCurves.json",
+            vec![path, path_on, path_far, path_near, siding],
+        )
+        .unwrap(),
+        stations: ResourceTable::from_rows("SnezhnayaTrainStationMap.json", stations).unwrap(),
         rides: ResourceTable::from_rows("SnezhnayaTrainRide.json", vec![ride]).unwrap(),
     }
 }
@@ -1189,17 +1244,32 @@ pub(crate) fn scene_tables() -> SceneTables {
         ..SceneRow::default()
     };
 
+    let line = MaglevLineRow { id: MAGLEV_LINE, scene_id: BIG_WORLD };
+
     SceneTables {
         scenes: ResourceTable::from_rows("SceneExcelConfigData.json", vec![scene, room]).unwrap(),
         point_arrays: point_arrays(),
         routes: routes(),
         world_levels: world_levels(),
         refresh_policies: refresh_policies(),
+        refresh_cycles: refresh_cycles(),
+        maglev_lines: ResourceTable::from_rows("Server/MaglevLine.json", vec![line]).unwrap(),
         ..SceneTables::default()
     }
 }
 
-/// The 7.2 gather policies: a 48 h interval, then 1, 2 and 3 day begins.
+/// The wolverine's two digs a day and the reindeer's warmth.
+pub(crate) const DIG_CYCLE: u32 = 1002;
+pub(crate) const WARMTH_CYCLE: u32 = 1001;
+
+fn refresh_cycles() -> ResourceTable<RefreshCycleRow> {
+    let cycle = |id, cd, limit| RefreshCycleRow { id, cd, limit, refresh_id: 990110 };
+    let rows = vec![cycle(WARMTH_CYCLE, 900, 22), cycle(DIG_CYCLE, 300, 2)];
+
+    ResourceTable::from_rows("RefreshCycleExcelConfigData.json", rows).unwrap()
+}
+
+/// The 7.2 gather policies, a 48 h interval, then 1, 2 and 3 day begins, and the cycles' day.
 fn refresh_policies() -> ResourceTable<RefreshPolicyRow> {
     let policy = |id, refresh_type, time| RefreshPolicyRow { id, refresh_type, time: vec![time] };
     let rows = vec![
@@ -1207,6 +1277,7 @@ fn refresh_policies() -> ResourceTable<RefreshPolicyRow> {
         policy(990010, RefreshType::DayBeginInterval, 1),
         policy(990020, RefreshType::DayBeginInterval, 2),
         policy(990030, RefreshType::DayBeginInterval, 3),
+        policy(990110, RefreshType::DayFourInterval, 1),
     ];
 
     ResourceTable::from_rows("RefreshPolicyExcelConfigData.json", rows).unwrap()
@@ -1229,8 +1300,18 @@ pub(crate) fn monster_configs() -> AbilityTables {
         (FRIENDLY_CONFIG.1.to_owned(), friendly),
     ];
 
+    let carried = LevelBankRow {
+        id: 1,
+        bank_id: CARRY_BANK,
+        stuff: CARRY_STUFF.to_owned(),
+        max: Some(1),
+        values: vec!["SGV_Carried".to_owned()],
+        ..LevelBankRow::default()
+    };
+
     AbilityTables {
         entities: entities.into(),
+        level_banks: ResourceTable::from_rows("Server/LevelBank.json", vec![carried]).unwrap(),
         ..AbilityTables::default()
     }
 }

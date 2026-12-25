@@ -388,6 +388,7 @@ Actions:
 | `DebugLog`, `ServerMonsterLog` | 1,881, 360 | S1 | ability | `trace!` with the entity |
 | `ChangeTag` | 784 | S2 | ability | `EntityTags` on the target, then `EntityTagChangeNotify` to every player in its scene (none off any scene); the config's `entityTags.initTags`, which official inserts at spawn without a notify, are inserted at gadget spawn (048) and not yet at monster spawn (049); 7.2's hidden `LKDEJCOIJIA` flag, true on 55 of 1,062 sites (`PARKOUR_COIN`, `FuelDoor`, `SpiritDoor`), is unread, client recovery |
 | `CreateGadget`, `CreateMovingPlatform`, `Summon`, `KillServerGadget`, `ChangeGadgetState`, `DropSubfield` | 1,847, 2, 65, 65, 1,174, 22 | S2 | gadget (048) | server gadgets and summons, gadget state, subfield drops; `CreateGadget` runs only when `byServer`, `ownerIsTarget` makes the target the owner, `campTargetType` maps Alliance 1, Enemy 2, Self 3, SelfCamp 4, All 5, AllExceptSelf 6, AllianceIncludeSelf 7 (Starlight (kitkat-multiverse), 7.0) |
+| `GadgetReborn` | 12 | S2 | gadget (048) | the target group gadget leaves without a death and its script entry spawns anew after `EGLJJILAGAC` seconds, a number or the gadget's server value; the client does nothing itself |
 | `KillTrueIceGadget` | 6 | S2 | gadget (048) | the target melts when it is True Ice; `FFHMALAGOJK` false gives no material back, absent it does |
 | `TriggerDropEquipParts`, `TriggerThrowEquipPart`, `TriggerCreateGadgetToEquipPart` | 6, 9, 16 | S2 | monster (049) | monster equipment parts |
 | `ExecuteGadgetLua` | 527 | S2 | script (053) | the controller of the ability's own gadget (`ExecCtx::entity`, not the target) `OnClientExecuteReq(param1, param2, modifier owner id)`, registered by `script-world-gadget`, run at once as official `executeGadgetLuaHandler` (agent, inferred: the decompile hides the cast source; 900 of the 7.2 pack's 963 leave `target` unset, the rest name `Applier` 31, `Target` 11, `Caster` 10, `Owner` 9, `SelfAttackTarget` 1, `OriginOwner` 1) |
@@ -425,6 +426,7 @@ Mixins (all reached through `on_invoke` unless noted):
 | `ServerCreateGadgetOnKillMixin` | 90 | S2 | gadget (048) | `on_owner_killed`: create the configured gadget |
 | `ServerFinishWatcherMixin` | 58 | S2 | gadget (049) | `on_owner_killed`, official `AbilityServerFinishWatcherMixin::onKill`: a monster only, not a `Disappear` kill, its predicates with the killer as target and the kill's attack tag; then `WatcherProgressAdded { uid, watcher_id }` for each player official `getEngagedPlayerOnScene` names (the engaged players and the killer, in the scene), which 032 routes to 061's `add_raw(.., 1)` (official `tryAddWatcherProgress(id, 1)`: one step, not a finish); registered from world-gadget, which owns the engaged players; 7.2's `predicatesForeach` is not read |
 | `FieldEntityCountChangeMixin`, `ScenePropSyncMixin`, `MoveStateMixin`, `WindSeedSpawnerMixin` | 79, 12, 1, 0 | S2 | gadget (048) | field entity counts, scene prop sync, move state, wind seeds |
+| `VoxelRockIceExcavationMixin` | 1 | S2 | gadget (048) | the pieces an ice pickaxe broke off a rock, recovered as a bit mask in `data_list` |
 | `ResistClimateMixin` | 29 | S3 | ability | official `addResistClimateMixin` and `delResistClimateMixin` (also on kill): on an avatar of a player only, a `ClimateResist` (`climateTypes`, `source`, `trend`, `ratio` evaluated once, avatar stage `type`) in the player's `ClimateResists`, 101 at most; `climate_resist_ratio`, installed as 039's `ClimateResistHook`, is official `calcTotalClimateMeterResistRatio`: 1 plus the ratios of the resists of the player's field avatars that count, never below 0; a resist naming a type with no recovered code is not listed (`mixins/climate.rs`) |
 | `FireworksLauncherMixin`, `UGCTimeControlMixin`, `DeathZoneRegionalPlayMixin`, `EraseBrickActivityMixin`, `BreakoutMixin` | 1, 4, 1, 1, 1 | relay only | none | stub-only area (UGC, activities): never executed |
 | `ModifySkillCDByModifierCountMixin` | 2 | S1 | ability | official `handleMixinInvokeEntry`, per client invoke, not behind `recompute_damage` (orchestrator ruling): the skill's oldest charge changed by the evaluated `cdDelta` ("Skill cooldowns") |
@@ -767,10 +769,10 @@ calls").
     in a row or a point, fails the gadget area; a repeated id warns and keeps the first row. A
     curve of another scene does not count. With no curve the train stands at the caller's current
     avatar, never on a scene route of that id (below); no pack carries the curves yet, so a call
-    stands the train at the caller. The caller's own train in the scene takes the state and
-    moves its server position there, so the vision pass shows it where it was called, its state
-    in the appear; its viewers get `SnezhnayaTrainStateNotify` (27003) with its entity id. With
-    none, the overall row's gadget spawns there, its appear carrying the state. One train per caller
+    stands the train at the caller. The caller's own train in the scene goes and the overall row's
+    gadget spawns at the new place, its appear carrying the state, as the 7.3 client leaves a train
+    it already shows where it is. A call without route lines, as the station button sends it, gets
+    one line of its own curve. One train per caller
     and scene, not saved; it despawns when its caller leaves the scene (a scene change, a logout or
     leaving co-op), as a client gadget does.
   - The server moves the train on a call, and while it runs by the moves its client sends ("Quest
@@ -860,6 +862,16 @@ Design, world-gadget `snezhnaya_train/travel.rs`: the caller's train in their sc
 stretches between curve points cut a bend by up to 25 m. Viewers get `SnezhnayaTrainStateNotify`.
 `FAIL` for no train, no line, more than 500 curves, a curve the pack lacks in that scene or a train
 off the first line; the train then stays as it was.
+
+The map knows the player's train only from `SnezhnayaTrainTravelNotify` (7.3 6819, 7.2 26355), never
+from the train's state; without it the start station is 0 and every station is refused as on
+unconnected tracks. `snezhnaya_train/station.rs` sends it to the caller: `STOPPED` with the station
+whose arrival curve (`SnezhnayaTrainStationMapConfigData`) the call ends with, `RUNNING` with the
+stations of the request once the train leaves, the one it leaves first and as passed, each station
+it comes within 30 m of, `STOPPED` at the target, and the last one again after `SceneInitFinished`,
+since the client drops it with the scene. A call to a station with a siding (1, 5 and 9) puts the
+train at the siding's end, without lines. Official puts it on the second point and lets it roll in,
+but the client reports no place while it rolls there, so it would roll in again after each load.
 
 - Tests: the departure and its reply, a turn while under way, each refusal, a guest without a train.
 - Not built: going on after a stop between (when official raises `SGV_MoveToNextGraph` is unknown),
@@ -1184,7 +1196,7 @@ the ability files already.
 
 ### Type inventory (7.2)
 
-#### Actions, relay only (623)
+#### Actions, relay only (622)
 
 Used by 100 or more abilities, with the count (83):
 
@@ -1213,7 +1225,7 @@ EnableColliderByName:108 SetGlobalValueListV2:108 EnableHeadControl:107 SetAISki
 ClearEndura:102 EnableHDMesh:100
 ```
 
-Used by 10 to 99 abilities (144):
+Used by 10 to 99 abilities (143):
 
 ```text
 AvatarEnterCameraShot EnableBulletCollisionPluginTrigger ShowExtraAbility ChangePlayMode
@@ -1246,7 +1258,7 @@ ResetCamera SetNeuronEnable SightObstructDetect EnableEntityTouchHand SetSurroun
 ForceTriggerJump GrapplingHookRushMove ModifyCurveBaseVelocity SectorCityManeuver ShowScoreText
 IssueCommand SetEntityScale SetInheritVelocity SetNewElementReactionBaseDamageRatioParam
 ShowClimateInfoDialog TriggerAttackTargetMapEvent AddFrequencyShieldCount FirmamentDeformSetLength
-GadgetReborn IgnoreMoveColToRockCol MPTriggerAttackEvent
+IgnoreMoveColToRockCol MPTriggerAttackEvent
 NewElementReactionDamageByAttackValue SetCommandPos SetUICombatBarAsh TPSStartReload
 PostStoryboardEvent ResetAIResistTauntLevel SetMaterialParamVector4ByTransform SetNeuronMute
 SetNyxBarAnimatorTrigger ShowProgressBarAction TPSAvatarWeaponAimRaycast TriggerAISkillGroupCD
@@ -1627,7 +1639,7 @@ TPSSelectNormalPointMixin TPSSteerByCoverPointMixin TailListenerToStaticTransfor
 TeamAvatarEatMixin TileAttackMixin TileComplexManagerMixin TpsActiveTempWeaponMixin
 TpsShowHiddenCombatBarMixin TpsUIExpandMixin TpsWeaponElementUIOverrideMixin
 TriggerBeHitSupportMixin TriggerEffectByOffsetRangeMixin TriggerSkillRadialBlurMixin
-UIInteractOverrideMixin VehicleSpecialClimbMixin VoxelRockIceExcavationMixin
+UIInteractOverrideMixin VehicleSpecialClimbMixin
 WandererUnlimitedStrafeStaminaMixin WeaponAttachMixin WeightDetectRegionMixin
 WidgetLightUpControlMixin
 ```
@@ -4199,3 +4211,9 @@ seen failing first: resources `kill_self_reads_its_delay_type_and_drop_bans`,
 - [12-23-2026] Train travel (`feat/train-travel`, CMB-181), designed under "Train travel": the
   player's called train rides to the station picked on the train map. Rides now pass their stations
   on the full speed curves. In-game checks not run.
+- [12-24-2026] (00:57:00) Actions the 7.3 client only passes on (`feat/server-ability-actions`): their
+  classes have an empty body, so the server does them. Built here: `ManipulateDiveStamina` (CMB-182)
+  and `ChangeAvatarByQuest` and `SwitchTrialPlayerElement` (QST-328, in the game's quest seam, design
+  in 059). `RecordGlobalValue` needs nothing: the 7.3 client's `StarSuperconductorAddHurtDeltaMixin`
+  takes the stack count itself as it starts, and nothing reads the recorded names. In-game checks
+  not run.

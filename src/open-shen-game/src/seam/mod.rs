@@ -78,6 +78,7 @@ fn build(r: &mut Registrar) {
     scene::register(r);
     scene::pathfinding::register(r);
     avatar::team::register(r);
+    avatar::moon_phase::register(r);
     avatar::revive::register(r);
     spring::register(r);
     avatar::item::register(r);
@@ -254,6 +255,7 @@ fn build(r: &mut Registrar) {
         exploration::register(r);
         exploration::fishing::register(r);
         exploration::hunting::register(r);
+        exploration::magnet::register(r);
         exploration::snezhnaya::register(r);
         exploration::material_hint::register(r);
         exploration::pari::register(r);

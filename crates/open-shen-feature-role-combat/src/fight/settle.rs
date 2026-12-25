@@ -7,10 +7,12 @@ use open_shen_resources::RoleCombatTables;
 use tracing::{debug, warn};
 
 use crate::fight::target::{level_targets, settled_targets};
+use crate::fight::{act_team, act_under_way};
 use crate::handlers::{change_coin, notify_data, notify_detail, run};
 use crate::record::close_run;
 use crate::run::{RoleCombat, Run, RunState};
-use crate::wire::offer_guids;
+use crate::watchers::report_won_round;
+use crate::wire::{guid_of, offer_guids};
 
 /// How an act's dungeon ended, as the game's seam reads it from the dungeon settle.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -32,42 +34,84 @@ pub struct ActReport {
 }
 
 struct WonAct {
+    /// `None` for an arcana act, which is no round.
+    round: Option<u32>,
+    /// What the act itself pays, as its page shows it.
     coin: i64,
+    /// What the run's caches take of it.
+    loss: i64,
+    /// What they pay on top, each on its own.
+    bonuses: [i64; 2],
     reason: RoleCombatCoinChangeReason,
     targets: Vec<RoleCombatLevelTarget>,
 }
 
 /// Ends the act under way.
 ///
-/// A won one pays its coin once, moves on and builds the settle's info.
+/// A won one pays its coin once and moves on. The end page needs the settle's info, lost or won.
 pub fn on_act_settled(
     world: &mut World,
     player: Entity,
     report: ActReport,
 ) -> Option<RoleCombatSettleInfo> {
-    let won = end_act(world, player, &report)?;
-    pay(world, player, won.coin, won.reason);
+    let lost = report.outcome == ActOutcome::Fail && act_under_way(world, player);
+    let team_guid_list = team_guids(world, player);
+    let Some(won) = end_act(world, player, &report) else {
+        return lost.then(|| RoleCombatSettleInfo {
+            team_guid_list,
+            ..lost_info(world, player, &report)
+        });
+    };
+
+    pay(world, player, won.coin + won.loss, won.reason);
+    for bonus in won.bonuses {
+        pay_bonus(world, player, bonus);
+    }
+    if let Some(round) = won.round {
+        report_won_round(world, player, round);
+    }
     if run(world, player).is_some_and(Run::is_finished) {
         close_run(world, player);
     }
     notify_detail(world, player);
 
     let run = world.get::<RoleCombat>(player)?.run.as_ref()?;
-    let act_result = (run.state == RunState::WaitAllFinish).then(|| RoleCombatActResult {
+    // The client reads `act_result` only with the flag.
+    let is_run_finished = run.state == RunState::WaitAllFinish;
+    let act_result = is_run_finished.then(|| RoleCombatActResult {
         difficulty_id: run.difficulty.0,
         ..RoleCombatActResult::default()
     });
 
     Some(RoleCombatSettleInfo {
         act_result,
+        is_run_finished,
         difficulty_id: run.difficulty.0,
         coin_num: u32::try_from(won.coin).unwrap_or(0),
         use_time: report.use_time,
         target_list: won.targets,
         avatar_guid_list: offer_guids(world, player, run),
         forbid_reason: forbid_reason(run),
+        team_guid_list,
         ..RoleCombatSettleInfo::default()
     })
+}
+
+/// The act's team, for the end page's cast row. The last win drops the run that holds it.
+fn team_guids(world: &World, player: Entity) -> Vec<u64> {
+    act_team(world, player)
+        .into_iter()
+        .filter_map(|source| guid_of(world, player, source))
+        .map(|guid| guid.0)
+        .collect()
+}
+
+fn lost_info(world: &World, player: Entity, report: &ActReport) -> RoleCombatSettleInfo {
+    RoleCombatSettleInfo {
+        difficulty_id: run(world, player).map_or(0, |run| run.difficulty.0),
+        use_time: report.use_time,
+        ..RoleCombatSettleInfo::default()
+    }
 }
 
 /// Why the act end page offers no alternate, `NONE` while it does.
@@ -100,16 +144,22 @@ fn end_act(world: &mut World, player: Entity, report: &ActReport) -> Option<WonA
         let has_star =
             !run.targets.is_empty() && run.targets.iter().all(|target| target.is_finished(report));
         let level_coin = tables.levels.get(act.level).map_or(0, |level| level.coin);
-        let coin = i64::from(level_coin) + bonus_coin(run, report);
-        if let Err(retcode) = run.coin_after(coin) {
+        let coin = i64::from(level_coin) + target_coin(run, report);
+        let loss = i64::from(run.effects.act_coin);
+        if let Err(retcode) = run.coin_after(coin + loss) {
             warn!(
                 "act {act:?} stays unpaid and unfinished: its {coin} coin is refused, {retcode:?}"
             );
             return None;
         }
 
+        let bonuses = [
+            i64::from(run.effects.run_coin),
+            i64::from(run.take_marked_coin()),
+        ];
         let targets = settled_targets(&run.targets, report);
         run.move_on(tables, has_star, &mut rng);
+        let round = (!act.is_tarot()).then_some(run.won_rounds);
         role_combat.set_changed();
 
         let reason = if act.is_tarot() {
@@ -118,12 +168,11 @@ fn end_act(world: &mut World, player: Entity, report: &ActReport) -> Option<WonA
             RoleCombatCoinChangeReason::LEVEL_REWARD
         };
 
-        Some(WonAct { coin, reason, targets })
+        Some(WonAct { round, coin, loss, bonuses, reason, targets })
     })
 }
 
-/// The finished targets' own coin and what the run's caches add or take.
-fn bonus_coin(run: &Run, report: &ActReport) -> i64 {
+fn target_coin(run: &Run, report: &ActReport) -> i64 {
     let targets: u32 = run
         .targets
         .iter()
@@ -131,7 +180,7 @@ fn bonus_coin(run: &Run, report: &ActReport) -> i64 {
         .map(|target| target.coin)
         .sum();
 
-    i64::from(targets) + i64::from(run.effects.run_coin) + i64::from(run.effects.act_coin)
+    i64::from(targets)
 }
 
 /// The moved run goes out after its coin change when the act paid any.
@@ -144,6 +193,13 @@ fn pay(world: &mut World, player: Entity, coin: i64, reason: RoleCombatCoinChang
     if let Err(retcode) = change_coin(world, player, coin, reason) {
         debug!("act reward of {coin} coin refused: {retcode:?}");
         notify_data(world, player);
+    }
+}
+
+fn pay_bonus(world: &mut World, player: Entity, coin: i64) {
+    let reason = RoleCombatCoinChangeReason::CHANCE_EFFECT;
+    if let Err(retcode) = change_coin(world, player, coin, reason) {
+        debug!("a cache's {coin} coin for the act is refused: {retcode:?}");
     }
 }
 
@@ -163,6 +219,7 @@ mod tests {
     use super::*;
     use crate::fight::target::{ReactionKind, count_kill, count_reaction};
     use crate::record::SeasonRecord;
+    use crate::run::Effects;
     use crate::testing::*;
 
     fn settle(harness: &mut Harness, outcome: ActOutcome) -> Option<RoleCombatSettleInfo> {
@@ -255,6 +312,42 @@ mod tests {
     }
 
     #[test]
+    fn a_cache_takes_from_the_act_s_coin_and_adds_its_own_apart() {
+        let mut harness = in_act();
+        let mut role_combat = harness.world.get_mut::<RoleCombat>(harness.player).unwrap();
+        let run = role_combat.run.as_mut().unwrap();
+        run.team = vec![FURINA];
+        run.effects = Effects {
+            run_coin: 15,
+            act_coin: -20,
+            marked: Some(FURINA),
+            marked_coin: 5,
+            ..Effects::default()
+        };
+
+        let info = settle(&mut harness, ActOutcome::Success).unwrap();
+
+        let paid: Vec<_> = harness
+            .sent_of::<RoleCombatCoinChangeNotify>()
+            .iter()
+            .map(|notify| (notify.reason, notify.coin))
+            .collect();
+        let act = OPENING_COIN + LEVEL_COIN - 20;
+        let effect = RoleCombatCoinChangeReason::CHANCE_EFFECT;
+        assert_eq!(info.coin_num, LEVEL_COIN);
+        assert_eq!(
+            paid,
+            [
+                (RoleCombatCoinChangeReason::LEVEL_REWARD, act),
+                (effect, act + 15),
+                (effect, act + 20),
+            ]
+        );
+        let kept = Effects { run_coin: 15, ..Effects::default() };
+        assert_eq!(run_of(&harness).effects, kept);
+    }
+
+    #[test]
     fn the_last_won_act_carries_the_run_s_result() {
         let mut harness = in_act();
         settle(&mut harness, ActOutcome::Success);
@@ -264,8 +357,11 @@ mod tests {
 
         assert_ne!(info.forbid_reason, RoleCombatSelectForbidReason::NONE);
         assert_eq!(
-            info.act_result.map(|result| result.difficulty_id),
-            Some(DIFFICULTY)
+            (
+                info.is_run_finished,
+                info.act_result.map(|result| result.difficulty_id)
+            ),
+            (true, Some(DIFFICULTY))
         );
         assert_eq!(run_of(&harness).state, RunState::WaitAllFinish);
         let record = harness.world.get::<SeasonRecord>(harness.player).unwrap();
@@ -273,14 +369,29 @@ mod tests {
     }
 
     #[test]
-    fn a_lost_or_quit_act_has_no_info_and_pays_nothing() {
-        for outcome in [ActOutcome::Fail, ActOutcome::Cancel] {
+    fn a_lost_act_opens_its_end_page_a_quit_one_does_not_and_neither_pays() {
+        for (outcome, has_page) in [(ActOutcome::Fail, true), (ActOutcome::Cancel, false)] {
             let mut harness = in_act();
 
             let info = settle(&mut harness, outcome);
 
-            assert_eq!(info, None);
+            let shown = info.map(|info| (info.coin_num, info.use_time, info.difficulty_id));
+            let page = (0, TIME_LIMIT, run_of(&harness).difficulty.0);
+            assert_eq!(shown, has_page.then_some(page), "{outcome:?}");
             assert_eq!(run_of(&harness).coin, OPENING_COIN);
+        }
+    }
+
+    #[test]
+    fn a_won_and_a_lost_act_name_the_team_that_fought() {
+        for outcome in [ActOutcome::Success, ActOutcome::Fail] {
+            let mut harness = in_act();
+            let mut role_combat = harness.world.get_mut::<RoleCombat>(harness.player).unwrap();
+            role_combat.run.as_mut().unwrap().team = vec![FURINA];
+
+            let info = settle(&mut harness, outcome).unwrap();
+
+            assert_eq!(info.team_guid_list, [harness.guid(FURINA).0], "{outcome:?}");
         }
     }
 
@@ -319,5 +430,6 @@ mod tests {
         let mut harness = Harness::new();
 
         assert_eq!(settle(&mut harness, ActOutcome::Success), None);
+        assert_eq!(settle(&mut harness, ActOutcome::Fail), None);
     }
 }

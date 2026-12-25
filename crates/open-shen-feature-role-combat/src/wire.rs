@@ -149,7 +149,8 @@ fn card_case(
         quality: event.quality,
         tag_list: (event.tag != 0).then_some(event.tag).into_iter().collect(),
         uid,
-        cost: event.cost,
+        cost: run.cost(event),
+        card_refresh_count: run.redraws(event),
         fight: Some(fight),
         is_tarot: event.act.is_tarot(),
         card_list: battle
@@ -264,10 +265,15 @@ pub(crate) fn schedule_detail(
         max_difficulty_id: record.best_difficulty,
         star_count: record.medal_count,
         star_round_list: record.star_rounds.clone(),
+        star_tarot_list: record.star_tarots.clone(),
+        taken_medal_list: record.taken_medals.clone(),
         taken_round_list: record.taken_rounds.clone(),
         tarot_count: record.tarot_count,
         taken_tarot_round_list: record.taken_tarots.clone(),
         history_round: record.history_round,
+        history_tarot_count: record.history_tarots,
+        one_off_taken_list: taken_pairs(&record.taken_one_offs),
+        one_off_tarot_taken_list: taken_pairs(&record.taken_one_off_tarots),
         finished_run_count: record.finished_runs,
         ..RoleCombatScheduleDetail::default()
     };
@@ -279,6 +285,13 @@ pub(crate) fn schedule_detail(
     }
 
     detail
+}
+
+/// The client reads the key alone.
+fn taken_pairs(taken: &[u32]) -> Vec<Uint32Pair> {
+    let pair = |key: &u32| Uint32Pair { key: *key, ..Uint32Pair::default() };
+
+    taken.iter().map(pair).collect()
 }
 
 #[cfg(test)]

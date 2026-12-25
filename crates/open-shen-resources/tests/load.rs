@@ -1644,6 +1644,14 @@ fn assert_fixture_role_combat_rewards(role_combat: &RoleCombatTables) {
     );
 
     assert_eq!(rewards, (700174, 700175));
+
+    let medal = role_combat.medal_rewards.get((2, 3)).unwrap().reward_id;
+    let first_round = role_combat.one_off_rewards.get(1).unwrap().reward_id;
+    let first_tarot = role_combat.one_off_tarot_rewards.get(1).unwrap().reward_id;
+    assert_eq!(
+        (medal, first_round, first_tarot),
+        (705_001, 700_001, 700_015)
+    );
 }
 
 fn assert_fixture_role_combat_events(role_combat: &RoleCombatTables) {
@@ -1686,7 +1694,7 @@ fn assert_fixture_role_combat_rows(resources: &ResourcePack) {
     assert_eq!(schedule.avatar_config_id, 1);
     assert_eq!(role_combat.avatar_configs.get(1).unwrap().trial_ids, [1001]);
 
-    assert_eq!(schedule.reward_group, 4);
+    assert_eq!((schedule.reward_group, schedule.medal_group), (4, 2));
     let config = role_combat.avatar_configs.get(1).unwrap();
     assert_eq!(config.opening_avatar_ids, [10000003]);
     assert_eq!(config.special_guest_ids, [10000002]);
@@ -2354,6 +2362,11 @@ fn the_real_pack_names_the_player_train_and_every_station_trains_route_lines() {
 
     let station = trains.track_of(SceneId(3), GadgetId(73094006));
     assert_eq!(station.map(|track| track.speed), Some(16.0));
+
+    let central = trains.station_on(SceneId(3), 371200072).unwrap();
+    assert_eq!((central.id, central.siding), (3, 0));
+    let parked = trains.station_on(SceneId(3), 371200115).unwrap();
+    assert_eq!((parked.id, parked.siding), (5, 371200115));
 }
 
 #[test]
@@ -2773,6 +2786,8 @@ fn the_real_pack_ability_tables_match_the_7_2_data() {
     assert_eq!(total, by_client(&resources, 383_718, 393_179));
 
     let expected = [
+        ("AbsorbThrowGadgetMixin", (4, 0)),
+        ("AbsorbThrowMixin", (2, 0)),
         ("AddClimateMeter", (36, 0)),
         ("AddHPDebts", (22, 0)),
         ("AddRegionalPlayVarValue", (20, 0)),
@@ -2785,8 +2800,10 @@ fn the_real_pack_ability_tables_match_the_7_2_data() {
         ("AvatarSteerByCameraMixin", (75, 0)),
         ("CallPlayerSnezhnayaTrain", (1, 0)),
         ("CaptureAnimalByAvatar", (2, 0)),
+        ("ChangeAvatarByQuest", (9, 0)),
         ("ChangeEnviroWeather", (33, 0)),
         ("ChangeGadgetState", (2_114, 0)),
+        ("ChangeMagnetPower", (4, 0)),
         ("ChangePhlogiston", (212, 0)),
         ("ChangePhlogistonMixin", (43, 0)),
         ("ChangeSnezhnayaFrigidVarMixin", (19, 0)),
@@ -2798,6 +2815,7 @@ fn the_real_pack_ability_tables_match_the_7_2_data() {
         ("CreateGadget", (4_422, 0)),
         ("CreateMovingPlatform", (2, 0)),
         ("DamageByAttackValue", (1_652, 0)),
+        ("DamseletteMoonPhaseAreaMixin", (1, 0)),
         ("DebugLog", (5_603, 0)),
         ("DebugMixin", (1, 0)),
         ("DeductStamina", (11, 0)),
@@ -2807,6 +2825,10 @@ fn the_real_pack_ability_tables_match_the_7_2_data() {
         ("EquipAffixStart", (50, 0)),
         ("ExecuteGadgetLua", (963, 0)),
         ("FieldEntityCountChangeMixin", (80, 0)),
+        ("ForceCancelAbsorbThrow", (1, 0)),
+        ("ForceCancelAbsorbThrowGadget", (5, 0)),
+        ("ForceCancelTeamAbsorbThrow", (1, 0)),
+        ("GadgetReborn", (12, 0)),
         ("GenerateElemBall", (422, 0)),
         ("GetFightProperty", (299, 0)),
         ("GetTeamTotalMaxEnergyToOverridemap", (3, 0)),
@@ -2816,11 +2838,15 @@ fn the_real_pack_ability_tables_match_the_7_2_data() {
         ("HumanDragonCollabPickPhlogistonBallMixin", (2, 0)),
         ("KillSelf", (5_409, 0)),
         ("KillServerGadget", (158, 0)),
+        ("KillTrueIceGadget", (6, 0)),
         ("LevelBankAddStuff", (22, 0)),
         ("LevelBankClearZone", (13, 0)),
         ("LevelBankRemoveStuff", (23, 0)),
         ("LimitHpDebtsByTagMixin", (1, 0)),
         ("LoseHP", (534, 0)),
+        ("LunarisLinkManagerMixin", (1, 0)),
+        ("MixedMagnetMixin", (1, 0)),
+        ("ManipulateDiveStamina", (4, 0)),
         ("ModifyAvatarSkillCD", (145, 0)),
         ("ModifyBeHitDamageMixin", (28, 0)),
         ("ModifyDamageCountMixin", (48, 0)),
@@ -2829,7 +2855,9 @@ fn the_real_pack_ability_tables_match_the_7_2_data() {
         ("MonsterDefendMixin", (68, 0)),
         ("MoveStateMixin", (1, 0)),
         ("OperateEntityMixin", (8, 0)),
+        ("PluginMoveAbsorberGadgetMixin", (6, 0)),
         ("ReduceHPDebts", (1, 0)),
+        ("RefreshCycleDropSubfield", (2, 0)),
         ("RemoveServerBuff", (40, 0)),
         ("RequestEscoffierFood", (1, 0)),
         ("ResistClimateMixin", (48, 0)),
@@ -2850,6 +2878,7 @@ fn the_real_pack_ability_tables_match_the_7_2_data() {
         ("SetGlobalValueByTargetDistance", (81, 0)),
         ("SetGlobalValueToOverrideMap", (1_884, 0)),
         ("SetGlobalValueV2", (15_029, 0)),
+        ("SetLunarisLevel", (12, 0)),
         ("SetOvergrowDamgeToGlobalValue", (6, 0)),
         ("SetOverrideMapValue", (2_377, 0)),
         ("SetRandomOverrideMapValue", (425, 0)),
@@ -2857,15 +2886,19 @@ fn the_real_pack_ability_tables_match_the_7_2_data() {
         ("SetSystemValueToOverrideMap", (933, 0)),
         ("SetTeamFightPropertyToOverrideMapKey", (2, 0)),
         ("ShieldBarMixin", (236, 0)),
+        ("SingleMagnetMixin", (114, 0)),
         ("SnezhnayaFrigidMixin", (1, 0)),
+        ("SpectacleBuildRecreateGadget", (4, 0)),
         ("Summon", (265, 0)),
         ("SwitchHealToHPDebtsMixin", (2, 0)),
         ("TriggerAttackEvent", (6_913, 0)),
         ("TriggerAttackTargetMapEvent", (17, 0)),
         ("TriggerCreateGadgetToEquipPart", (24, 0)),
         ("TriggerDropEquipParts", (6, 0)),
+        ("TriggerSingleMagnet", (1, 0)),
         ("TriggerThrowEquipPart", (18, 0)),
         ("UseItem", (4, 0)),
+        ("VoxelRockIceExcavationMixin", (1, 0)),
     ];
     let grown: &[(&str, (usize, usize))] = by_client(&resources, &[], &V73_GROWN_KINDS);
     let expected: BTreeMap<String, (usize, usize)> = expected
@@ -2903,11 +2936,12 @@ fn the_real_pack_ability_tables_match_the_7_2_data() {
 }
 
 /// The kinds whose site count 7.3 raised, at their 7.3 counts.
-const V73_GROWN_KINDS: [(&str, (usize, usize)); 42] = [
+const V73_GROWN_KINDS: [(&str, (usize, usize)); 43] = [
     ("AttachAbilityStateResistance", (800, 0)),
     ("AvatarCombatMixin", (47, 0)),
     ("AvatarSkillStart", (855, 0)),
     ("AvatarSteerByCameraMixin", (77, 0)),
+    ("ChangeAvatarByQuest", (13, 0)),
     ("ChangeGadgetState", (2_127, 0)),
     ("ChangeTag", (1_104, 0)),
     ("CopyGlobalValue", (2_127, 0)),
@@ -2925,7 +2959,6 @@ const V73_GROWN_KINDS: [(&str, (usize, usize)); 42] = [
     ("HealHP", (763, 0)),
     ("KillSelf", (5_573, 0)),
     ("KillServerGadget", (161, 0)),
-    ("KillTrueIceGadget", (6, 0)),
     ("LoseHP", (578, 0)),
     ("ModifyAvatarSkillCD", (150, 0)),
     ("ModifyDamageCountMixin", (50, 0)),
@@ -2945,6 +2978,7 @@ const V73_GROWN_KINDS: [(&str, (usize, usize)); 42] = [
     ("SetRandomOverrideMapValue", (442, 0)),
     ("SetSystemValueToOverrideMap", (950, 0)),
     ("Summon", (277, 0)),
+    ("SwitchTrialPlayerElement", (24, 0)),
     ("TriggerAttackEvent", (7_089, 0)),
 ];
 
@@ -3687,7 +3721,7 @@ fn the_real_pack_scene_rows_match_the_7_2_data() {
         (2007, Some(250.0))
     );
     assert_eq!(scene.weathers.get(2207).unwrap().max_height, None);
-    assert_eq!(scene.point_arrays.len(), by_client(&resources, 1550, 2094));
+    assert_eq!(scene.point_arrays.len(), by_client(&resources, 1550, 2370));
 
     let seelie = scene.point_arrays.get(SceneId(3), 300200001).unwrap();
     assert!(!seelie.platform_point_list.is_empty());
@@ -3767,7 +3801,7 @@ fn the_real_pack_gadget_rows_match_the_7_2_data() {
         (level_1.arith.as_str(), level_1.value),
         ("ARITH_MULTI", 5.367859)
     );
-    assert_eq!(gadget.configs.len(), by_client(&resources, 12396, 12613));
+    assert_eq!(gadget.configs.len(), by_client(&resources, 12396, 12958));
 
     let ore = gadget.gadgets.get(GadgetId(70520001)).unwrap();
     assert_eq!(ore.json_name, "SceneObj_Gather_Default_Ore");
@@ -3856,6 +3890,31 @@ fn the_real_pack_story_dvalin_keeps_its_flat_bases_at_any_level() {
     let flat = Some(BaseProps { hp: 200.0, attack: 100.0, defense: 0.0 });
     assert_eq!(monster_base_props(monster, MonsterId(29010103), 10), flat);
     assert_eq!(monster_base_props(monster, MonsterId(29010103), 90), flat);
+}
+
+#[test]
+fn every_real_pack_monster_has_base_props_at_the_world_levels() {
+    let Some(config) = real_pack() else {
+        return;
+    };
+
+    let resources = ResourcePack::load(&config, &[Area::Monster]).unwrap();
+    let monster = resources.monster();
+    let without: Vec<_> = monster
+        .monsters
+        .iter()
+        .filter(|row| {
+            [1, 68, 90]
+                .map(|level| monster_base_props(monster, row.id, level))
+                .contains(&None)
+        })
+        .map(|row| row.id.0)
+        .collect();
+    assert_eq!(without, [0; 0]);
+
+    // The wigeon ally of the Oceanid grows on the gadgets' GROW_CURVE_DEFENDING.
+    let ally = monster_base_props(monster, MonsterId(30050601), 90).unwrap();
+    assert!(ally.hp > 2260.8, "{}", ally.hp);
 }
 
 #[test]
@@ -4071,7 +4130,8 @@ fn the_real_pack_monster_rows_match_the_7_2_data() {
     assert_eq!(world_levels.get(9).unwrap().monster_level, 100);
 
     let refresh_policies = &resources.scene().refresh_policies;
-    assert_eq!(refresh_policies.len(), 20);
+    // 7.3's pack adds the two weekly ones of the Tsarist assignments.
+    assert_eq!(refresh_policies.len(), by_client(&resources, 20, 22));
 
     let daily = refresh_policies.get(1002).unwrap();
     assert_eq!(
@@ -4884,15 +4944,14 @@ fn the_real_pack_drop_overlays_match_the_seed() {
     let resources = ResourcePack::load(&config, &[Area::Drop]).unwrap();
 
     let drops = resources.drops();
-    // Then strongbox recipes, post-3.4 chests, 29 enemy families by level, gate keys, frozen fruit.
-    assert_eq!(
-        drops.drops.len(),
-        13823 + 1885 + 1252 + 16 + 92 + 29 * 25 + 70 + 1
-    );
+    // Then strongbox recipes, post-3.4 chests, 29 enemy families by level, gate keys, Snezhnaya ice.
+    let seeded = 13823 + 1885 + 1252 + 16 + 92 + 29 * 25 + 70 + 2;
+    // Then the chests of 39 bosses, 68 enemy families at world level 9, a domain and 8 animals.
+    assert_eq!(drops.drops.len(), seeded + 8052 + 68 + 58 + 8);
     assert!(drops.drops.get(DropId(1000100)).unwrap().entries.is_empty());
 
     let empty = drops.drops.iter().filter(|row| row.entries.is_empty());
-    assert_eq!(empty.count(), 1464);
+    assert_eq!(empty.count(), 1464 + 39 * 8);
 
     // A row the seed leaves empty, filled from a later drop snapshot.
     let filled = drops.drops.get(DropId(382000000)).unwrap();
@@ -4904,8 +4963,8 @@ fn the_real_pack_drop_overlays_match_the_seed() {
             weight: 10000
         }]
     );
-    // Then 48 inferred chest tags and 70 of chests that hold a treasure gate key.
-    assert_eq!(drops.chest_drops.len(), 1797 + 48 + 70);
+    // Then 48 inferred chest tags, 70 of chests with a gate key and 25 levels of 39 boss chests.
+    assert_eq!(drops.chest_drops.len(), 1797 + 48 + 70 + 39 * 25);
 
     // A Mondstadt common puzzle chest at script level 25 takes its `minLevel` 21 row.
     let puzzle = drops.chest_drops.find("解谜低级蒙德", 25).unwrap();
@@ -4925,8 +4984,8 @@ fn the_real_pack_drop_overlays_match_the_seed() {
         assert!(tag_drops && drop, "{fix:?}");
     }
 
-    // Then the 25 level bands of 29 post-3.4 enemy families.
-    assert_eq!(drops.monster_drop_tags.len(), 1150 + 29 * 25);
+    // Then the 25 level bands of 29 post-3.4 enemy families, and 68 bands for world level 9.
+    assert_eq!(drops.monster_drop_tags.len(), 1150 + 29 * 25 + 68);
 
     let hilichurl = drops.monster_drop_tags.find("丘丘人", 1).unwrap();
     assert_eq!(
@@ -5186,6 +5245,13 @@ fn the_real_pack_role_combat_rows_match_the_7_2_data() {
     assert_eq!((schedule.begin_time, schedule.end_time), (begin, end));
     assert_eq!(schedule.difficulty_ids, [125, 126, 127, 128, 129]);
     assert_eq!(schedule.avatar_config_id, 29);
+
+    let paying = role_combat.schedules.iter();
+    for season in paying.filter(|season| season.medal_group != 0) {
+        let first = role_combat.medal_rewards.get((season.medal_group, 3));
+        assert!(first.is_some(), "season {}", season.schedule_id);
+    }
+    assert_eq!(schedule.medal_group, 2);
 
     let config = role_combat.avatar_configs.get(101).unwrap();
     assert_eq!(config.trial_ids, [6062, 6076, 6006, 6008, 6079, 6004]);

@@ -2155,6 +2155,14 @@ Missing data: 079 "Envisaged Echoes stage scenes".
 - [12-24-2026] (00:45:00) First playable run on `feat/theater-acts`, see "The run on 7.3".
   Tested on the 7.3 pack: feature-role-combat 96, resources 8, game 46 (role combat and index
   filters). In-game: FUT-11's list is rewritten and none of it has been run.
+- [12-25-2026] (06:17:00) `ROLE_COMBAT_FINISH_ROUND` on `feat/glasses-and-journal` (QST-334). (D) 20 battle pass missions carry
+  it, one a season, and three achievements. An achievement has the round alone, "Complete Act 3 ... on any
+  difficulty"; a mission has the round and 1, "Complete the Act 8 Performance Challenge ... and finalize". (I) So
+  the 1 means it waits for the run to end. The missions of 6.2 and later add a third 1 to the same text, which
+  isn't read. Design: `watchers.rs` reports a won round from the act settle and an ended run from
+  `close_run`, so a run of a season that is over counts for neither the record nor the mission. Unit tests on both; the
+  battle pass page is an in-game check. The other Theater kinds (`PASS_LEVEL_BY_*`, 10 achievements) and
+  `TAROT_CARD_TYPE_NUM_REACH` (3) still have no reporter.
 
 ## Between acts and the reward claims
 
@@ -2249,12 +2257,21 @@ Built on `feat/theater-acts`. The 7.3 client and its tables are the source; 7.2 
   level from the entry's first card (kind 1, the level's id), not from `fight`.
 - The client drops the die prompt (7907) in an act, dungeon type 83, so a fallen team loses the act
   at once and the act end page offers the retry. An earlier build waited for a prompt's answer.
+- The act end page opens only on a settle that carries `RoleCombatSettleInfo`, a lost act's too. Its
+  retry button sends 22081, the restart; its leave button sends the way back to the lounge.
+  Its "Performance Cast" row lists the guids of field 12 (7.3), the team that fought.
 - A restart loads the scene the player already stands in, which raises no `EnteredScene`; the act's
   challenge begins on `TransferFinished`, which every arrival raises.
 - `fight` also counts an event's cards: 10 (7.3) how many it offers, 5 how many there are. The
   companion page opens that many card slots, none on 0, and the detail page prints both. An event
   without a card to take is refused before it is paid, and a save that holds one gets the cost back.
 - The coin on a battle's card is 13 (7.3) of the current act message, the level row's own coin.
+- A picked battle's data goes out after the pick's reply. As the reply arrives, the page goes back to
+  its list only if the run it knows is in `READY_SELECT_CARD` without a picked event; otherwise it
+  opens the card page, which is empty for a battle. The list draws its "Continue Combat" view from
+  the run's state as it is built. Read from the client, the order of official's own is not known.
+- Every act starts with full HP and energy, a restarted one too (the wiki's rules page). An avatar's
+  special gauge is left as it is.
 - Picking a battle sends `READY_ENTER_FIGHT` with that act as `level_id` and `cur_level`, and no
   picked event: the page has no view for a battle at `cur_case_index`. Another event may still be
   picked until the act is entered. In `READY_SELECT_CARD` both fields name the round's first act,
@@ -2266,6 +2283,25 @@ Built on `feat/theater-acts`. The 7.3 client and its tables are the source; 7.2 
   guests. Everyone else is an alternate.
 - Guests are lent as trials in the lounge and on the stage, because the team page looks each
   entry's guid up among the avatars the client holds. That answers open question 37.
+
+### Cache results and the act's coin
+
+- Taking a cache sends the run (312), every effect of the run's caches
+  (`RoleCombatChanceEffectNotify`), the coin it moved, one popup per result
+  (`RoleCombatChanceResultNotify`), then the reply. A popup looks its title up in the effect list, so
+  the list goes first; it goes out at login too. The client leaves out a result without coin or
+  characters.
+- The five results are coin, a card, characters that joined or went back, characters with vigor again
+  and the marked one. `is_add` picks the gain or the loss look. Effects that only change what comes
+  later, a cost or a card count, have no popup.
+- The act's own coin (`LEVEL_REWARD`, or `TAROT_LEVEL_REWARD`) is what its level row and finished
+  targets pay, less what a cache takes of it. The act end page shows it without that loss. What a cache
+  adds, the lasting 15 and the marked character's 20, comes after it, each as its own
+  `CHANCE_EFFECT` change. So does the Floral Reserve after the change that left no coin.
+- External Audience Support: right after a companion event is paid, 25 coin come back as
+  `BONUS_REBATE`, with a popup that shows the character (`RoleCombatBonusRebateNotify`).
+- The settle of the run's last act sets `is_run_finished`: only then the end page reads `act_result`
+  and shows the button to the run's summary.
 
 ### Blessings
 
@@ -2307,13 +2343,25 @@ The act end page has no text for `forbid_reason` 0 without alternates to pick, s
 | Strength affixes of a round without a known act | the nearest known round's | `Server/RoleCombatRound.json`, marked inferred |
 | Alternates offered after a win | 2 | `REWARD_AVATARS` |
 | Acts and events in a queue, free rerolls | the difficulty row's `FFOGNOJKBIN`, `LHGLDEKBFNA` and `PBGGIJOGJEI` | `excel/role_combat.rs` |
-| How often a round offers its elite level | 10 in 100 as the older seasons' rules weight it, 30 on the fifth difficulty | `ELITE_PERCENT`, `ARCANA_ELITE_PERCENT` |
-| Which kind an event is | companion 6, invitation 1, blessing 4, plain cache 2, rare cache 1, among those with something to offer | `COMPANION_WEIGHT` and its neighbours |
+| How often a round offers its elite level | 20 in 100 on every difficulty, inferred | `ELITE_PERCENT` |
+| Which kind an event is | companion 15, invitation 1, blessing 6, plain cache 4, rare cache 1, among those with something to offer, inferred | `COMPANION_WEIGHT` and its neighbours |
+| External Audience Support | 25 coin back on one companion event in eight, by one of the characters it offers | `SUPPORT_ODDS`, `SUPPORT_COIN` |
+| The marked character of "Character Combat" | a member with vigor left; it counts until the round is won, arcana acts included, and pays once | `Run::mark_member`, `Run::take_marked_coin` |
 | Cards and cost of an event | companion 2 for 80, invitation 6 for 100, plain cache 2 for free, rare cache 2 for 40 | `COMPANION` and its neighbours |
 | Which caches are rare | tags 200 to 299 and 2000 to 2999 | `is_rare` |
+| Which caches are drawn | all since the fourth season with effects we apply; of two with one title only the later; none its own condition greys out; a lasting one once per run | `Run::offered_chances` |
+| When a cost change starts | at once, for the queue that stands too, as the texts say "after selecting this" | `Run::cost` |
+| "One of the selectable events will be replaced" | at once, a random one that is no act | `Run::replace_event` |
+| Floral Reserve | 80 coin as the last coin is spent, or at once in a run without any | `Run::take_reserve` |
+| "Brilliant Blessing level increased by 1" | the Blessing Level, as if one build more were taken | `Run::blessing_level` |
 | The strength value of a blessing | one per evolution taken, up to 3 | `STRENGTH_VALUE` |
 | A cast below the difficulty's size | accepted, the client's page checks it | `Cast::split` |
 | A record's better run | more rounds, then more stars | `SeasonRecord::count` |
+
+Rewards, read from the 7.3 client: a medal reward opens with the starred rounds and starred arcana
+acts of the season's best run together, a one-off with `history_round`, an arcana one-off with
+`history_tarot_count`. The taken one-offs are pairs whose key is the id; the client never reads the
+value, so it is left at 0.
 
 Human decisions taken as recommended: the run's states as above (question 9), and End Challenge,
 Continue Combat and check end as the agent picks of question 35.
@@ -2330,16 +2378,19 @@ Continue Combat and check end as the agent picks of question 35.
 
 ### Left to build
 
-1. The caches with effects `ChanceEffect` doesn't read, which are never drawn, and the companions of
-   one element (quality 2).
+1. Three caches are never drawn. 104 (tag 999) has a tag no other cache has. 1101 and 1102 put an
+   ability on the team that no client data holds. The companions of one element (quality 2) wait
+   too, as neither their cost nor their share of the draws is known.
 2. Wondrous Boons (kind 3) only matter for difficulties 1 to 9, the seasons before blessings, which
    no season rule brings back. Nothing is planned for them.
-3. Medal rewards (29629, reason 131, medal counts 3, 6, 9 and 12) and one-off rewards (26127,
-   reason 118, one per round ever reached, plus the arcana ones). Both still answer
-   `ROLE_COMBAT_NOT_RECORD`.
-4. The run's result page (677's `act_result`) carries the difficulty alone: its `level_list`, the
+3. The run's result page (677's `act_result`) carries the difficulty alone: its `level_list`, the
    arcana acts, has no base name yet. The run-end summary (20120) carries them.
-5. Friend rentals, the personal settings, and the coin an event sometimes gives back.
+4. Friend rentals and the personal settings.
+5. An owned cache's text can count the acts it still lasts for ("{0} Acts remaining"). The effect list
+   has a limit, a count, a flag and the round for it, all without a base name, so none is sent.
+6. Not settled by anything we have: which cards an event lays out (the caches in the pool, the
+   element of a companion), what a popup shows beside its own cache, and the round's waves of the
+   next season, whose levels 19 of 24 rows only infer.
 
 ### Tests
 

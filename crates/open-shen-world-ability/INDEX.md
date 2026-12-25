@@ -16,7 +16,7 @@ authorities read.
 - `src/exec/actions/`: Stage 1 action executors: `HealHP`, `LoseHP` and `AttackByEnergy`
   (`hp/mod.rs`; a parented `LoseHP` and `AttackByEnergy` name their ability on the `HpChange`), `AvatarSkillStart` (emitting `AvatarSkillStarted`; a burst with a special energy
   start cost spends the gauge unless the site's energy ratio is 0) and `ReviveElemEnergy`
-  (`skill/mod.rs`), `ReviveStamina` (an avatar's player or a vehicle) and `DeductStamina` (`stamina.rs`), the server override map and global value actions
+  (`skill/mod.rs`), `ReviveStamina` (an avatar's player or a vehicle), `DeductStamina` and `ManipulateDiveStamina` (`stamina.rs`), the server override map and global value actions
   (`SetOverrideMapValue`, `SetGlobalValueToOverrideMap`, `SetRandomOverrideMapValue`,
   `SetGlobalValueByTargetDistance`, `GetTeamTotalMaxEnergyToOverridemap`,
   `SetTeamFightPropertyToOverrideMapKey`, `ResetAbilitySpecial`, `SetCrashDamage`,
@@ -50,7 +50,9 @@ authorities read.
   world-combat's share cooldowns; `ModifySkillCDByModifierCountMixin`'s invoke executor, registered
   in `mixins/mod.rs`, and `AttachAbilityStateResistance` (`buff/resistance.rs`: official
   `ConfigBuffDebuffResistance` on the target until its modifier or ability detaches, and
-  `state_duration_ratio`, official `getAbilityStateDurationRatio`).
+  `state_duration_ratio`, official `getAbilityStateDurationRatio`), and Nod-Krai's (`nod_krai.rs`):
+  `ChangeMagnetPower` with `add_magnet_power` on the team's charge, seeded at 0, `TriggerSingleMagnet`,
+  the `ForceCancel..AbsorbThrow..` actions and `SetLunarisLevel`.
 - `src/exec/damage.rs`: S4 behind world-combat's `[game.combat] recompute_damage` (off, every
   hook returns at once): `DamageHooks.attack` (official `fromClient`: the attacker config's anim
   event by `hashed_anim_event_id`, a gadget's damage trigger action, else the hit's
@@ -90,6 +92,7 @@ authorities read.
   scene, whose last held entries are `held_area_level` (`area_level.rs`), `AvatarCombatMixin` writing
   world-combat's `InCombat` (`combat.rs`),
   `ModifySkillCDByModifierCountMixin` (executor in `actions/skill/cooldown.rs`),
+  `DamseletteMoonPhaseAreaMixin` (`on_blessed_ground` and `BlessedGroundChanged`, `moon_phase.rs`),
   `CostStaminaMixin` (an avatar's player or a vehicle, `stamina.rs`), `DebugMixin`, `ResistClimateMixin` into the player's
   `ClimateResists` and `climate_resist_ratio`, world-scene's `ClimateResistHook` (`climate.rs`),
   `ReviveElemEnergyMixin` (`energy.rs`), Snezhnaya's `ChangeSnezhnayaFrigidVarMixin` ticks,
@@ -97,7 +100,10 @@ authorities read.
   the team entity's `SGV_SnezhnayaFrigid` and `SGV_SnezhnayaEnergy`, the highest-priority site
   per tick window acting (`frigid.rs`), 7.2's `ChangePhlogistonMixin` ticks emitting
   `PhlogistonChanged` for the frigid tick's player, `VehiclePhlogistonChanged` for its holder on
-  target `Vehicle` (`phlogiston.rs`),
+  target `Vehicle` (`phlogiston.rs`), Nod-Krai's `SingleMagnetMixin`, `MixedMagnetMixin`,
+  `AbsorbThrowMixin`, `AbsorbThrowGadgetMixin` and `PluginMoveAbsorberGadgetMixin`, whose holds are
+  `SGV_` values on both ends, and `LunarisLinkManagerMixin`, whose links are values on each tied
+  plant (`hold.rs`),
   `FieldEntityCountChangeMixin` and `ScenePropSyncMixin`,
   kept only for their recover info (`recover.rs`), the
   element, shield bar, elite and global shields (`shield.rs`, with official
@@ -173,6 +179,7 @@ authorities read.
 - `src/level_bank.rs`: `LevelBanks`, what each level bank holds for a player: `add`, `remove` and
   `clear` move the team's `SGV_` values and its ability by `Server/LevelBank.json`, a timer drops
   what ran out, `on_lua_call` empties a bank on the call it names, `drop_on_scene_change` all.
+  `carry` puts a group's gadget in, `carried` names it again, `put_back` takes it out of every bank.
 - `src/instance/ids.rs`: `InstancedAbilityId` and `InstancedModifierId`.
 - `src/instance/mod.rs`: `Abilities` (instances by id, the server-owned `Embryo` list client meta
   never touches, `InitState`), `AbilityInstance` (client and server override maps), `Origin`,
@@ -205,9 +212,8 @@ authorities read.
   `can_handle`: to `exec` with a `local_id`, else to `meta`.
 - `src/lib.rs`: Module list, re-exports, `PLUGIN` (with world-combat's; grants sync before
   `CombatSet::Recalc` and world-scene's `ResonanceResend`) and the `InfoHooks` it registers; on
-  each team update the team entity's `SGV_HexenzirkelLevel` and `SGV_MoonPhaseLevel`
-  (`set_team_counter_values`; `hexenzirkel_members`: the party's avatars with a row in the
-  pack's Hexenzirkel topics; `moonsign_level`: moon phase avatars by feature tag 2001, at most 2).
+  each team update the team entity's `SGV_HexenzirkelLevel` (`set_hexenzirkel_level`;
+  `hexenzirkel_members`: the party's avatars with a row in the pack's Hexenzirkel topics).
 - `src/modifier/mod.rs`: `AppliedModifier` (with `added_by`, the player whose invoke added it),
   `Modifiers` keyed by scope and id, `AbilityConfig` (the modifier id bound, official 2000 by
   default, and the `use_server_override_map` switch, off),

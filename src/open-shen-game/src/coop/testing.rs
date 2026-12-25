@@ -71,13 +71,17 @@ const RECORDER: Plugin = Plugin {
 /// The game's own plugins with the core pair, as a stock build registers them, and a recorder.
 pub(crate) fn owned_registry() -> Registry {
     let mut registrar = Registrar::new();
+    add_game(&mut registrar);
+
+    registrar.finish().unwrap()
+}
+
+pub(crate) fn add_game(registrar: &mut Registrar) {
     registrar.add(crate::login::plugin());
     registrar.add(super::plugin());
     registrar.add(crate::seam::PLUGIN);
     registrar.add(RECORDER);
     registrar.persist(LEVEL);
-
-    registrar.finish().unwrap()
 }
 
 pub(crate) fn registry() -> Arc<Registry> {
@@ -476,6 +480,13 @@ impl Coop {
 
     /// The client's side of the scene entry `token`, up to `PostEnterSceneRsp`.
     pub(crate) async fn enter(&mut self, session: u32, token: u32) {
+        self.send_entry(session, token);
+
+        let last = MessageKind::PostEnterSceneRsp;
+        self.gate(session).packets_until(session, last).await;
+    }
+
+    pub(crate) fn send_entry(&mut self, session: u32, token: u32) {
         let ready = EnterSceneReadyReq {
             enter_scene_token: token,
             ..EnterSceneReadyReq::default()
@@ -503,9 +514,6 @@ impl Coop {
         };
 
         self.gate(session).send_packet(session, post.into(), 6);
-
-        let last = MessageKind::PostEnterSceneRsp;
-        self.gate(session).packets_until(session, last).await;
     }
 
     /// Runs `f` on the world holding `uid`.

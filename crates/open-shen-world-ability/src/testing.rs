@@ -560,7 +560,7 @@ pub(crate) fn pack() -> ResourcePack {
     };
 
     pack.set_item(ItemTables {
-        const_values: frigid_consts(),
+        const_values: team_consts(),
         buffs: Table::from_rows("BuffExcelConfigData.json", vec![heal, team]).unwrap(),
         share_cds: Table::from_rows("ShareCDExcelConfigData.json", vec![share_cd]).unwrap(),
         ..ItemTables::default()
@@ -594,7 +594,7 @@ pub(crate) fn pack() -> ResourcePack {
 }
 
 /// 7.2's rows.
-fn frigid_consts() -> ConstValues {
+fn team_consts() -> ConstValues {
     let row = |name: &str, value: &str| ConstValueRow {
         name: name.to_owned(),
         value: vec![value.to_owned()],
@@ -605,6 +605,11 @@ fn frigid_consts() -> ConstValues {
         row("CONST_VALUE_SNEZHNAYA_INIT_ENERGY", "0.5"),
         row("CONST_VALUE_SNEZHNAYA_FRIGID_GV", "SGV_SnezhnayaFrigid"),
         row("CONST_VALUE_SNEZHNAYA_ENERGY_GV", "SGV_SnezhnayaEnergy"),
+        row("CONST_VALUE_MAGNET_POWER_LIMIT", "100"),
+        row(
+            "CONST_VALUE_MAGNET_POWER_TEAM_SGV_KEY",
+            "SGV_PlayerTeam_MagnetPower",
+        ),
     ];
 
     ConstValues::from_rows("ConstValueExcelConfigData.json", rows).unwrap()

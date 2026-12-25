@@ -71,6 +71,7 @@ message EventBin {
   uint32 offers = 7;
   uint32 tag = 8;
   repeated uint32 blessing_cards = 9;
+  uint32 redraws = 10;
 }
 
 message EffectsBin {
@@ -80,6 +81,17 @@ message EffectsBin {
   uint32 events = 4;
   uint32 avatar_offers = 5;
   uint32 avatar_refreshes = 6;
+  int32 companion_cost = 7;
+  int32 invitation_cost = 8;
+  int32 blessing_cost = 9;
+  uint32 companion_cards = 10;
+  uint32 cache_cards = 11;
+  uint32 cache_redraws = 12;
+  uint32 sure_companion = 13;
+  uint32 coin_reserve = 14;
+  uint32 blessing_levels = 15;
+  uint32 marked = 16;
+  uint32 marked_coin = 17;
 }
 
 // The `feature-role-combat/record` part: the season's best run and the rewards taken for it.
@@ -96,6 +108,11 @@ message SeasonRecordBin {
   uint32 history_round = 10;
   // As `RunBin.schedule_repeat`.
   uint32 schedule_repeat = 11;
+  repeated uint32 star_tarots = 12;
+  repeated uint32 taken_medals = 13;
+  uint32 history_tarots = 14;
+  repeated uint32 taken_one_offs = 15;
+  repeated uint32 taken_one_off_tarots = 16;
 }
 
 // The `feature-role-combat/echo` part: Envisaged Echoes progress.

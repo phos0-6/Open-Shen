@@ -7,6 +7,8 @@ pub(crate) mod debt;
 mod debug;
 mod energy;
 mod frigid;
+mod hold;
+mod moon_phase;
 mod phlogiston;
 mod recover;
 mod shield;
@@ -37,8 +39,10 @@ use crate::modifier::{AppliedModifier, ModifierKey, ModifierScope, Modifiers};
 
 pub use area_level::{HeldAreaLevel, held_area_level};
 pub(crate) use climate::climate_resist_ratio;
-pub use frigid::add_energy;
+pub use frigid::{add_energy, held_energy};
 pub(crate) use frigid::{meter_owner, seed_team_meter};
+pub(crate) use hold::{hold_by_team, stop_carrying};
+pub use moon_phase::{BlessedGroundChanged, on_blessed_ground};
 pub(crate) use phlogiston::route as route_phlogiston;
 pub use phlogiston::{
     PhlogistonChange, PhlogistonChanged, PhlogistonOverflow, VehiclePhlogistonChanged,
@@ -46,7 +50,12 @@ pub use phlogiston::{
 pub use shield::ShieldSourceNumUpdated;
 
 pub(super) fn register(executors: &mut Executors) {
-    let own: [(MixinKind, MixinHooks); 21] = [
+    let own: [(MixinKind, MixinHooks); 29] = [
+        (MixinKind::AbsorbThrow, invoke_only(hold::absorb_throw)),
+        (
+            MixinKind::AbsorbThrowGadget,
+            invoke_only(hold::absorb_throw_gadget),
+        ),
         (MixinKind::AreaLevelOverride, area_level::HOOKS),
         (MixinKind::AvatarCombat, combat::HOOKS),
         (MixinKind::AvatarSteerByCamera, steer::HOOKS),
@@ -56,6 +65,7 @@ pub(super) fn register(executors: &mut Executors) {
         ),
         (MixinKind::ChangeSnezhnayaFrigidVar, frigid::CHANGE),
         (MixinKind::CostStamina, invoke_only(stamina::cost_stamina)),
+        (MixinKind::DamseletteMoonPhaseArea, moon_phase::HOOKS),
         (MixinKind::Debug, debug::HOOKS),
         (MixinKind::ElementShield, shield::PLAYER_NUM),
         (MixinKind::EliteShield, shield::ELITE),
@@ -67,8 +77,17 @@ pub(super) fn register(executors: &mut Executors) {
         (MixinKind::GlobalSubShield, shield::GLOBAL_SUB),
         (MixinKind::LimitHpDebtsByTag, debt::LIMIT),
         (
+            MixinKind::LunarisLinkManager,
+            invoke_only(hold::lunaris_link),
+        ),
+        (MixinKind::MixedMagnet, invoke_only(hold::mixed_magnet)),
+        (
             MixinKind::ModifySkillCdByModifierCount,
             invoke_only(modify_skill_cd_by_modifier_count),
+        ),
+        (
+            MixinKind::PluginMoveAbsorberGadget,
+            invoke_only(hold::plugin_move_absorber),
         ),
         (MixinKind::ResistClimate, climate::HOOKS),
         (MixinKind::ResistSnezhnayaFrigid, frigid::RESIST),
@@ -78,8 +97,13 @@ pub(super) fn register(executors: &mut Executors) {
             invoke_only(energy::revive_elem_energy),
         ),
         (MixinKind::ShieldBar, shield::PLAYER_NUM),
+        (MixinKind::SingleMagnet, invoke_only(hold::single_magnet)),
         (MixinKind::SnezhnayaFrigid, frigid::FRIGID),
         (MixinKind::SwitchHealToHpDebts, debt::SWITCH),
+        (
+            MixinKind::VoxelRockIceExcavation,
+            invoke_only(recover::voxel_rock),
+        ),
     ];
     for (kind, hooks) in own {
         executors
@@ -151,6 +175,8 @@ pub enum MixinState {
     FieldEntityCount(u32),
     /// `ScenePropSyncMixin`: each prop by its type, under the prop's id.
     MassiveProps(BTreeMap<i64, BTreeMap<i32, MassivePropParam>>),
+    /// `VoxelRockIceExcavationMixin`: bit `i % 32` of word `i / 32` is broken piece `i`.
+    BrokenPieces(Vec<u32>),
 }
 
 /// Held stateful mixins in `MixinSource` order.
@@ -523,6 +549,7 @@ fn recover_data(kind: MixinKind, state: &MixinState) -> Option<AbilityMixinRecov
         }
         (MixinKind::AvatarCombat, MixinState::InCombat(flag)) => vec![u32::from(*flag)],
         (MixinKind::FieldEntityCountChange, MixinState::FieldEntityCount(count)) => vec![*count],
+        (MixinKind::VoxelRockIceExcavation, MixinState::BrokenPieces(broken)) => broken.clone(),
         (MixinKind::ScenePropSync, MixinState::MassiveProps(props)) => {
             return recover::massive_props(props);
         }

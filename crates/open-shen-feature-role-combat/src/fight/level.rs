@@ -10,8 +10,7 @@ use crate::event::sample;
 /// Opponents spawn one level above their rule's.
 const LEVEL_LIFT: u32 = 1;
 /// How often a round offers its elite act.
-const ELITE_PERCENT: u32 = 10;
-const ARCANA_ELITE_PERCENT: u32 = 30;
+const ELITE_PERCENT: u32 = 20;
 
 /// One act of a run: its level, and the round or arcana act it is.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -49,12 +48,7 @@ pub(crate) fn roll_fights(
 
     let count = difficulty.fight_count.max(1);
     let mut fights = sample(&ordinary, count, rng);
-    let elite_percent = if difficulty.tarot_pool_id == 0 {
-        ELITE_PERCENT
-    } else {
-        ARCANA_ELITE_PERCENT
-    };
-    if rng.chance(elite_percent, 100) {
+    if rng.chance(ELITE_PERCENT, 100) && !elites.is_empty() {
         let others = usize::try_from(count - 1).unwrap_or(usize::MAX);
         fights.truncate(others);
         fights.extend(sample(&elites, 1, rng));
@@ -170,6 +164,18 @@ mod tests {
                 vec![OTHER_FIRST_LEVEL, ELITE_LEVEL],
             ])
         );
+    }
+
+    #[test]
+    fn a_round_without_an_elite_level_keeps_its_only_act() {
+        let tables = role_combat_tables();
+        let row = tables.difficulties.get(DIFFICULTY).unwrap();
+        let row = RoleCombatDifficultyRow { fight_count: 1, ..row.clone() };
+
+        for seed in 0..256 {
+            let fights = roll_fights(&tables, &row, 2, &mut WorldRng::from_seed(seed));
+            assert_eq!(fights, [SECOND_LEVEL], "seed {seed}");
+        }
     }
 
     #[test]

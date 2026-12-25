@@ -31,25 +31,27 @@ pub use area::{
 };
 pub use binout::ability::action::{
     AbilityFormula, ActionKind, ActionParams, AffixStartParams, AreaLevelOverrideParams,
-    AttackByEnergyParams, AvatarStageType, CampTargetType, CaptureTagsParams, ChangeFrigidParams,
-    ChangePhlogistonActionParams, ChangePhlogistonParams, ChangeTagParams, ClearShareCdParams,
-    ClimateMeterParams, ClimateSourceType, ClimateTrendType, ConfigAction, ConfigMixin,
-    ConfigTypeName, CopyGlobalValueParams, CostStaminaParams, CrashDamageParams,
-    CreateGadgetOnKillParams, CreateGadgetParams, CrystalShieldHpParams, DropElemBallType,
-    DropEquipPartsParams, ElemBallParams, ElementShieldParams, EnviroWeatherParams,
-    EquipPartParams, FightPropSource, FightPropertyParams, FinishWatcherParams, FrigidCostType,
-    FrigidPriority, GadgetLuaParams, GadgetStateParams, GlobalValueToOverrideMapParams,
-    GlobalValueV2Params, HealHpParams, HpDebtsParams, KillSelfParams, KillSelfType,
+    AttackByEnergyParams, AvatarByQuestParams, AvatarStageType, CampTargetType, CaptureTagsParams,
+    CarryParams, ChangeFrigidParams, ChangePhlogistonActionParams, ChangePhlogistonParams,
+    ChangeTagParams, ClearShareCdParams, ClimateMeterParams, ClimateSourceType, ClimateTrendType,
+    ConfigAction, ConfigMixin, ConfigTypeName, CopyGlobalValueParams, CostStaminaParams,
+    CrashDamageParams, CreateGadgetOnKillParams, CreateGadgetParams, CrystalShieldHpParams,
+    CycleSubfieldParams, DiveStaminaParams, DropElemBallType, DropEquipPartsParams, ElemBallParams,
+    ElementShieldParams, EnviroWeatherParams, EquipPartParams, FightPropSource,
+    FightPropertyParams, FinishWatcherParams, FrigidCostType, FrigidPriority, GadgetLuaParams,
+    GadgetRebornParams, GadgetStateParams, GlobalValueToOverrideMapParams, GlobalValueV2Params,
+    HealHpParams, HoldSlotParams, HpDebtsParams, KillSelfParams, KillSelfType,
     KillServerGadgetParams, KillTrueIceGadgetParams, LevelBankParams, LimitHpDebtsParams,
-    LoseHpParams, LuaCallParams, LuaCallPlayer, LuaCallType, MixinKind, MixinParams,
-    ModifySkillCdByModifierCountParams, ModifySkillCdParams, OvergrowDamageParams, OvergrowTrigger,
-    PhlogistonTarget, PickPhlogistonBallParams, REACTION_DAMAGE_SUFFIX,
-    RandomOverrideMapValueParams, RegionalPlayVarParams, ResetAbilitySpecialParams,
-    ResistClimateParams, ResistFrigidParams, ReviveDeadParams, ReviveElemEnergyParams,
-    ServerBuffParams, SetOverrideMapValueParams, ShareCdSkillStartParams, ShieldParams,
-    SkillStartParams, StateResistanceParams, SteerParams, SubfieldParams, SummonParams,
-    SwitchHealParams, SystemValueParams, SystemValueType, TargetDistanceParams,
-    TeamFightPropertyParams, TeamMaxEnergyParams, TeamPropPick, TeamType, UseItemParams,
+    LoseHpParams, LuaCallParams, LuaCallPlayer, LuaCallType, LunarisLevelParams, MagnetPowerParams,
+    MixinKind, MixinParams, ModifySkillCdByModifierCountParams, ModifySkillCdParams,
+    OvergrowDamageParams, OvergrowTrigger, PhlogistonTarget, PickPhlogistonBallParams,
+    REACTION_DAMAGE_SUFFIX, RandomOverrideMapValueParams, RegionalPlayVarParams,
+    ResetAbilitySpecialParams, ResistClimateParams, ResistFrigidParams, ReviveDeadParams,
+    ReviveElemEnergyParams, ServerBuffParams, SetOverrideMapValueParams, ShareCdSkillStartParams,
+    ShieldParams, SkillStartParams, StateResistanceParams, SteerParams, SubfieldParams,
+    SummonParams, SwitchHealParams, SystemValueParams, SystemValueType, TargetDistanceParams,
+    TeamFightPropertyParams, TeamMaxEnergyParams, TeamPropPick, TeamType, TrialElementParams,
+    UseItemParams,
 };
 pub use binout::ability::attack::{
     AttackInfo, AttackProperty, BulletWane, ClampDamageParams, DamageClampType, DamageWane,
@@ -78,7 +80,7 @@ pub use binout::entity::gadget::{
 pub use binout::entity::level::LevelEntity;
 pub use binout::entity::{
     CombatProperty, ConfigAiBeta, ConfigCombat, ConfigCommon, ConfigEntity, ConfigEntityTags,
-    ConfigMove, ConfigSummon, EntityAbility, SummonTag,
+    ConfigGlobalValue, ConfigMove, ConfigSummon, EntityAbility, SummonTag,
 };
 pub use binout::quest::{QuestBanGroup, QuestGuide, QuestShowType, SubQuestRow};
 pub use binout::scene::level_layout::LevelLayout;
@@ -341,9 +343,14 @@ pub use excel::gacha::{
 pub use excel::gadget::fish::{
     FishBaitFeature, FishBaitRow, FishPoolRow, FishRow, FishStockLimit, FishStockRow, FishStockType,
 };
+pub use excel::gadget::ice_creature::{
+    IceCreatureAreaRow, IceCreatureDungeonRow, IceCreatureFreeEnergyRow, IceCreatureGadgetRow,
+    IceCreatureMiscRow, IceCreaturePrototypeRow, IceCreatureRow, IceCreatureTables,
+    IceCreatureUnlockRow,
+};
 pub use excel::gadget::snezhnaya_train::{
     SnezhnayaTrackCurveRow, SnezhnayaTrainOverallRow, SnezhnayaTrainPathRow, SnezhnayaTrainRideRow,
-    SnezhnayaTrainTables, SnezhnayaTrainTrackRow,
+    SnezhnayaTrainStationRow, SnezhnayaTrainTables, SnezhnayaTrainTrackRow, train_figure_key,
 };
 pub use excel::gadget::{
     DeshretObeliskRow, GadgetChainRow, GadgetCurveInfo, GadgetCurveRow, GadgetInteractRow,
@@ -402,6 +409,9 @@ pub use excel::player::{
 };
 pub use excel::quest::abyss_war::AbyssWarLevelRow;
 pub use excel::quest::anecdote::{AnecdoteAreaRow, AnecdoteRow, AnecdoteRules};
+pub use excel::quest::assignment::{
+    AssignmentRow, AssignmentRules, AssignmentStageRow, AssignmentTables,
+};
 pub use excel::quest::bargain::BargainRow;
 pub use excel::quest::check::{
     CheckBonusCondType, QuestCheckBonusCond, QuestCheckBonusRow, QuestCheckRow,
@@ -415,6 +425,7 @@ pub use excel::quest::daily_task::{
     DailyTaskRow, DailyTaskTables, DailyTaskType,
 };
 pub use excel::quest::giving::{GivingGroupRow, GivingMethod, GivingRow, GivingTables, GivingType};
+pub use excel::quest::glasses_chat::{GlassesChatTables, GlassesMessageRow, GlassesOptionRow};
 pub use excel::quest::holy_soil::HolySoilRegionRow;
 pub use excel::quest::inference::{
     InferenceAction, InferenceActionType, InferenceConclusionRow, InferencePageRow,
@@ -435,6 +446,7 @@ pub use excel::quest::schedule::{
     ScheduleDayRow, ScheduleEffect, ScheduleEndingRow, ScheduleEventRow, ScheduleOperationRow,
     ScheduleOption, ScheduleOverallRow, ScheduleStoryEffectRow, ScheduleStoryRow, ScheduleTables,
 };
+pub use excel::quest::snezhnaya_journal::{ShadowRealmRow, SnezhnayaJournalTables};
 pub use excel::quest::talk::{TalkCond, TalkExec, TalkExecType, TalkRow, TalkTables};
 pub use excel::quest::{
     ChapterRow, LogicType, MainQuestRow, MainQuestType, PlayMode, QuestCond, QuestContent,
@@ -447,13 +459,14 @@ pub use excel::role_combat::{
     RoleCombatAvatarConfigRow, RoleCombatBuildRow, RoleCombatBuildTagRow,
     RoleCombatChanceEffectRow, RoleCombatChanceRow, RoleCombatDifficultyRow,
     RoleCombatExtraLevelTargetRow, RoleCombatFightEntry, RoleCombatFightRuleRow,
-    RoleCombatLevelRow, RoleCombatRewardRow, RoleCombatScheduleRow,
+    RoleCombatLevelRow, RoleCombatMedalRewardRow, RoleCombatOneOffRewardRow,
+    RoleCombatOneOffTarotRewardRow, RoleCombatRewardRow, RoleCombatScheduleRow,
 };
 pub use excel::scene::{
     AreaTerrainType, CityRow, HexenzirkelTopicRow, LevelTagGroup, LevelTagGroupsRow, LevelTagRow,
     MapAreaRow, MapAreaState, MapLayerFloorRow, MapLayerGroupRow, MapLayerRow, MapTagRow,
-    RefreshPolicyRow, RefreshType, SceneMpType, SceneRow, SceneTagCond, SceneTagRow,
-    TeamResonanceCond, TeamResonanceRow, TransPointRewardRow, TriggerRow, WeatherRow,
+    RefreshCycleRow, RefreshPolicyRow, RefreshType, SceneMpType, SceneRow, SceneTagCond,
+    SceneTagRow, TeamResonanceCond, TeamResonanceRow, TransPointRewardRow, TriggerRow, WeatherRow,
     WeatherTemplateRow, WorldAreaRow, WorldAreaType, WorldLevelRow, WorldRow,
 };
 pub use excel::server_message::{ServerMessageRow, ServerMessages};
@@ -484,7 +497,7 @@ pub use json::{Presence, read_dir, read_json, read_rows};
 pub use load::ResourcePack;
 pub use pack::layers::install_plugin_overlays;
 pub use pack::manifest::{ClientCodec, PACK_FORMAT, PackManifest};
-pub use pack::{PackDir, SceneMetaScript};
+pub use pack::{PackDir, SceneMetaScript, scene_meta_scripts};
 pub use quest::QuestTables;
 pub use server::activity::bonus_schedule::BonusActivityScheduleRow;
 pub use server::activity::cond_group::ActivityCondGroupRow;
@@ -555,6 +568,7 @@ pub use server::reward_plan::{RewardPlan, RewardPlanOption};
 pub use server::world::death_zone::DeathZoneConfig;
 pub use server::world::gadget_controller::GadgetControllerRow;
 pub use server::world::level_bank::LevelBankRow;
+pub use server::world::maglev_line::MaglevLineRow;
 pub use server::world::regional_play::{
     PlaySgvNames, RegionalPlayConfig, RegionalPlayConfigs, RegionalPlayType, RegionalPlayVar,
     RegionalPlayVarType,
