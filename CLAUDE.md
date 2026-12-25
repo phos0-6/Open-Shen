@@ -196,6 +196,7 @@ itibaren her iş kurallara uygun `feat`/`fix`/`refactor` + `docs` commit'leriyle
 | 24 | Upstream v0.1.8 merge, 7.3 protokolü `ed0171d` | çalışıyor, yüklendi (2026-12-24); Kasvetli Taarruz'un takım kutuları ve sayfanın kapanması düzelmedi |
 | 25 | Upstream v0.1.10 merge, Kasvetli Taarruz upstream'in kodu | çalışıyor, yüklendi (2026-12-24); Taarruz'un sayfası kapanıyor, can çubuğu geldi, takım kutuları hâlâ boş |
 | 26 | Sıfırdan dünya: `sunucu73-sifirdan.bat`, artırılmış ödüller (`[game.boost]`), `banner` komutu | ayrı dalda yüklü (`test/sifirdan-dunya`), kullanıcı oynuyor; Abyss, boss, günlük görev, banner denenmedi (ACC-908/909) |
+| 27 | Upstream v0.1.12 merge (`test/sifirdan-dunya` üstüne), kopyada deneme: `sunucu73-deneme.bat` | derlendi, oyunda denenmedi |
 
 ### 1. Odette ve Furina yetenek sorunu
 
@@ -1822,6 +1823,36 @@ dala gider. Kullanıcının PC'si bu dalda. İlk izlenim "düzgün görünüyor"
 - **Sonraya kalan (kullanıcıya önerildi, B yolu):** tek bannerda bütün karakterler, resmî Chronicled Wish ekranı (tür 500).
   Panelinin adı bilinmiyor, 7.3'ün `GachaInfo`'sunda `CLNFFFPCMJA` (829) ve `KNLNGGGFJDI` (1936) eşlenmemiş.
 
+### 27. Upstream v0.1.12 merge, sıfırdan dünyanın üstüne (DENENMEDİ, 2026-12-26)
+
+**Taban `test/sifirdan-dunya` (`e201e222`), `work/current-state` değil:** kullanıcı aktif olarak `data73-sifirdan`'daki
+hesapla oynuyor, ödüller ve `banner` o dalda. Üstüne `upstream/main` (`6c0d88f51`, v0.1.11 ve v0.1.12, 165 commit). Dal
+`test/upstream-0.1.12`, bundle ile verildi. Protokol `412cbe2` -> `8703549`; istemci submodule'ü aynı.
+
+- **Kayıt:** upstream yalnız yeni alan ve yeni parça ekliyor, hiçbir parçanın sürümü yükselmiyor. Yine de aktif hesap önce
+  kopyada denenir: `sunucu73-deneme.bat` ilk açılışta `data73-sifirdan`'ı `data73-deneme`'ye kopyalar, ortam değişkenleriyle
+  yalnız onu ve `pack\7.3-yeni`'yi açar. GM komutları (`quest finish`, `give`) da orada denenir.
+- **v0.1.11'e geçilmez:** kurucusuyla gitmesi gereken buz yaratıklarını yanlış kaydediyor, v0.1.12 girişte iade ediyor.
+- **`proto73.ps1` hâlâ gerekli:** `TowerLevelStarCondData` upstream'de aynı (`cond_value` 2, `star_cond_index` 7).
+- **Pack yeniden derlenir**, sonra `abyss73.ps1 -Pack pack\7.3-yeni`.
+- **Çakışmalar (3):** player-core `avatar/mod.rs`, `avatar/skill/depot.rs` (iki taraf da eklemiş), CATALOGUE.
+- **Git'in görmediği çift iş:** `SGV_MoonPhaseLevel`'ı artık upstream de yazıyor (game `seam/avatar/moon_phase.rs`, co-op'ta
+  sahadakileri sayar, Damselette'in kutsaması 2 verir). Bizim world-ability kodumuz (madde 9) silindi, yoksa kutsamayı
+  ezerdi; `set_team_counter_values` -> `set_hexenzirkel_level`. ACC-907'nin iki kontrolü yeniden işaretsiz.
+
+**Upstream'den gelenler:** Kasvetli Taarruz'un artifact ödülü (Zor+, arenada çiçek; sezonun ilk 10 günü, 5269014 için 2 Ocak
+10:00'a kadar; oyunda doğrulanmamış), rastgele arena, eski oturumun geç kaydının reddi, KCP kopma tespiti, Snezhnaya treni,
+Nod-Krai hatları, buz yaratıkları, dünya bossları, Theater ödülleri, görev düzeltmeleri, hızlı açılış. Düzeldiğine dair kayıt
+yok: Taarruz'un takım kutuları ve kalan süresi, Abyss "Ödülleri Al" (madde 10).
+
+**Kontrol (sandbox, kararlı derleyici, bu kez protokolün tamamıyla):** bütün sunucu (v72 ve v73) `cargo check` ile geçti.
+Testler: game 1921 (plugin hariç), player-core 1251, world-ability 548, world-gadget 985, player-quest 1102, exploration 470,
+gacha 161, tower 165, resources 1350, transport 516, data 455, kcp 96, open-shen 43, kırmızı yok. player-core, world-ability,
+gacha ve game clippy'si temiz; `command_reference` geçti. Çalışmayan: plugin (WASM) testlerinin tamamı, tam workspace, gerçek
+pack testleri, `sunucu73-deneme.bat` (Windows yok). Bellek yetmediği için `-j1` ve `CARGO_PROFILE_DEV_DEBUG=0`.
+
+**PC'de deneme:** `TESTLER.md` A11. Geri dönüş: `git switch test/sifirdan-dunya`, submodule güncelle, `proto73.ps1`.
+
 ## 7.3 geçiş planı (2026-12-17)
 
 **Durum.**
@@ -1959,7 +1990,9 @@ dala gider. Kullanıcının PC'si bu dalda. İlk izlenim "düzgün görünüyor"
 
 ## Açık işler / sıradaki adımlar
 
-**Sıradaki iş (2026-12-25): madde 26'nın oyun içi denemesi (`TESTLER.md` A10), sonra onayla `work/current-state`'e
+**Sıradaki iş (2026-12-26): madde 27'nin kopyada denemesi (`TESTLER.md` A11), sonra asıl hesabın geçişi.**
+
+**Önceki (2026-12-25): madde 26'nın oyun içi denemesi (`TESTLER.md` A10), sonra onayla `work/current-state`'e
 birleştirme.**
 Önceki: `TESTLER.md` A9'un kalanı; istenirse Kasvetli Taarruz'un takım kutuları.
 
@@ -2176,3 +2209,5 @@ Yeni satırı en alta ekle: `YYYY-MM-DD: ne yapıldı (commit)`.
   pack'e uyarlandı. Kullanıcı ana kontrolleri oyunda doğruladı.
 - 2026-12-25: Madde 26: sıfırdan oynanacak ikinci 7.3 dünyası, `[game.boost]` ödülleri ve `banner` komutu
   `test/sifirdan-dunya` dalında yazıldı; kullanıcının isteğiyle ayrı dal olarak yüklendi, birleştirme denemeden sonra.
+- 2026-12-26: Madde 27: upstream v0.1.12, aktif hesabın dalı `test/sifirdan-dunya` üstünde birleştirildi
+  (`test/upstream-0.1.12`); Moonsign yazımı upstream'e geçti, `sunucu73-deneme.bat` eklendi. Oyunda denenmedi.

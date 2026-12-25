@@ -241,6 +241,19 @@ Henüz denenmeyenler:
 - [ ] Üreticide aynı set üçüncü kez tanımlanıyor
 - [ ] `sunucu73.bat` ile eski dünya: eski hesap yerinde, ödüller eskisi gibi
 
+### A11. Upstream v0.1.12 (madde 27, `test/upstream-0.1.12` dalı)
+
+`sunucu73-deneme.bat` ile, hesabın kopyasında (`data73-deneme`, `pack\7.3-yeni`; log `sunucu73-deneme.log`).
+
+- [ ] Derleme geçiyor, giriş normal; konum, karakterler, çanta, primogem ve görevler asıl hesaptakiyle aynı
+- [ ] Canavar hasar alıyor, enerji küresi düşüyor, bir sandık açılıyor (ödül hâlâ artırılmış)
+- [ ] Açık görev ilerliyor; relog'dan sonra yerinde
+- [ ] `banner character @s furina` bannerı açıyor, bir dilek çekiliyor
+- [ ] Moonsign: iki Moonsign karakteriyle Lunar tepkide Night of the Sky's Unveiling kritiği +%30, tekiyle +%15 (ACC-907)
+- [ ] Abyss: 12. katın bossları ve yıldız şartları doğru (hesap açtıysa)
+- [ ] Kasvetli Taarruz: Zor'da bir savaş alanı kazanınca anahtarın doğusunda çiçek, artifact ödülü alınıyor (2 Ocak'a kadar)
+- [ ] Asıl hesap geçti (`sunucu73-sifirdan.bat`), kaldığı yerden devam ediyor
+
 ## B. Açık kalan eski testler (7.2'den; artık 7.3'te de yapılabilir)
 
 - [ ] ACC-906: `skill @s active all 10` (3 yetenek 10, relog'suz), `skill @s active 3 9`
