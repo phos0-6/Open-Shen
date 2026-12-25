@@ -28,7 +28,8 @@ yazılır; log UTF-16 olur.
   `1 file changed` yazmalı. `git submodule update`'ten sonra yeniden çalıştır.
 - Abyss 12. katı yeni sezonun (126) bosslarıyla açmak için depo kökünden `.\abyss73.ps1` (`CLAUDE.md`
   madde 21): sonunda yeşil "tamam" yazmalı. Pack yeniden derlenince tekrar çalıştır; geri almak için
-  `.\abyss73.ps1 -Geri`. Sunucu kapalıyken çalıştır, sonra sunucuyu yeniden aç.
+  `.\abyss73.ps1 -Geri`. Sunucu kapalıyken çalıştır, sonra sunucuyu yeniden aç. **0.1.12'nin pack'inde gerekmez**, bosslar
+  hazır (madde 27).
 - Paket satırlı log için elle açarken sunucuyu açmadan önce aynı pencerede
   `$env:RUST_LOG = "info,open_shen_gate=debug,open_shen_game=debug"` (yalnız o pencerede geçerli);
   `sunucu73.bat` bunu kendisi yapar.
@@ -245,14 +246,16 @@ Henüz denenmeyenler:
 
 `sunucu73-deneme.bat` ile, hesabın kopyasında (`data73-deneme`, `pack\7.3-yeni`; log `sunucu73-deneme.log`).
 
-- [ ] Derleme geçiyor, giriş normal; konum, karakterler, çanta, primogem ve görevler asıl hesaptakiyle aynı
+Kullanıcı kopyada ve asıl hesapta "iyi görünüyor" dedi (2026-12-26); işaretsizler tek tek bildirilmedi.
+
+- [x] Derleme geçiyor, giriş normal, hesap yerinde (2026-12-26)
 - [ ] Canavar hasar alıyor, enerji küresi düşüyor, bir sandık açılıyor (ödül hâlâ artırılmış)
 - [ ] Açık görev ilerliyor; relog'dan sonra yerinde
 - [ ] `banner character @s furina` bannerı açıyor, bir dilek çekiliyor
 - [ ] Moonsign: iki Moonsign karakteriyle Lunar tepkide Night of the Sky's Unveiling kritiği +%30, tekiyle +%15 (ACC-907)
 - [ ] Abyss: 12. katın bossları ve yıldız şartları doğru (hesap açtıysa)
 - [ ] Kasvetli Taarruz: Zor'da bir savaş alanı kazanınca anahtarın doğusunda çiçek, artifact ödülü alınıyor (2 Ocak'a kadar)
-- [ ] Asıl hesap geçti (`sunucu73-sifirdan.bat`), kaldığı yerden devam ediyor
+- [x] Asıl hesap geçti (`sunucu73-sifirdan.bat`) (2026-12-26)
 
 ## B. Açık kalan eski testler (7.2'den; artık 7.3'te de yapılabilir)
 

@@ -196,7 +196,7 @@ itibaren her iş kurallara uygun `feat`/`fix`/`refactor` + `docs` commit'leriyle
 | 24 | Upstream v0.1.8 merge, 7.3 protokolü `ed0171d` | çalışıyor, yüklendi (2026-12-24); Kasvetli Taarruz'un takım kutuları ve sayfanın kapanması düzelmedi |
 | 25 | Upstream v0.1.10 merge, Kasvetli Taarruz upstream'in kodu | çalışıyor, yüklendi (2026-12-24); Taarruz'un sayfası kapanıyor, can çubuğu geldi, takım kutuları hâlâ boş |
 | 26 | Sıfırdan dünya: `sunucu73-sifirdan.bat`, artırılmış ödüller (`[game.boost]`), `banner` komutu | ayrı dalda yüklü (`test/sifirdan-dunya`), kullanıcı oynuyor; Abyss, boss, günlük görev, banner denenmedi (ACC-908/909) |
-| 27 | Upstream v0.1.12 merge (`test/sifirdan-dunya` üstüne), kopyada deneme: `sunucu73-deneme.bat` | derlendi, oyunda denenmedi |
+| 27 | Upstream v0.1.12 merge (`test/sifirdan-dunya` üstüne), kopyada deneme: `sunucu73-deneme.bat` | çalışıyor, asıl hesap geçti (2026-12-26); ayrıntılı kontroller `TESTLER.md` A11'de |
 
 ### 1. Odette ve Furina yetenek sorunu
 
@@ -1823,7 +1823,12 @@ dala gider. Kullanıcının PC'si bu dalda. İlk izlenim "düzgün görünüyor"
 - **Sonraya kalan (kullanıcıya önerildi, B yolu):** tek bannerda bütün karakterler, resmî Chronicled Wish ekranı (tür 500).
   Panelinin adı bilinmiyor, 7.3'ün `GachaInfo`'sunda `CLNFFFPCMJA` (829) ve `KNLNGGGFJDI` (1936) eşlenmemiş.
 
-### 27. Upstream v0.1.12 merge, sıfırdan dünyanın üstüne (DENENMEDİ, 2026-12-26)
+### 27. Upstream v0.1.12 merge, sıfırdan dünyanın üstüne (ÇALIŞIYOR, YÜKLENDİ, 2026-12-26)
+
+**Kullanıcının PC'si (2026-12-26):** önce kopyada (`sunucu73-deneme.bat`), sonra asıl hesapta (`sunucu73-sifirdan.bat`) açıldı;
+"her şey iyi gibi görünüyor". Madde madde sonuç bildirilmedi. Deneme logunda oyun sırasında `error` ya da `panicked` yok;
+açılıştaki `quest share config ... skipped` satırları (DEBUG) eskiden beri var. Yeni pack artık `pack\7.3`, eskisi
+`pack\7.3-eski`; yedekler `data73-sifirdan-yedek` ve `data73-yedek3` (geçişten önceki hâller).
 
 **Taban `test/sifirdan-dunya` (`e201e222`), `work/current-state` değil:** kullanıcı aktif olarak `data73-sifirdan`'daki
 hesapla oynuyor, ödüller ve `banner` o dalda. Üstüne `upstream/main` (`6c0d88f51`, v0.1.11 ve v0.1.12, 165 commit). Dal
@@ -1834,7 +1839,11 @@ hesapla oynuyor, ödüller ve `banner` o dalda. Üstüne `upstream/main` (`6c0d8
   yalnız onu ve `pack\7.3-yeni`'yi açar. GM komutları (`quest finish`, `give`) da orada denenir.
 - **v0.1.11'e geçilmez:** kurucusuyla gitmesi gereken buz yaratıklarını yanlış kaydediyor, v0.1.12 girişte iade ediyor.
 - **`proto73.ps1` hâlâ gerekli:** `TowerLevelStarCondData` upstream'de aynı (`cond_value` 2, `star_cond_index` 7).
-- **Pack yeniden derlenir**, sonra `abyss73.ps1 -Pack pack\7.3-yeni`.
+- **Pack yeniden derlendi; `abyss73.ps1` artık gereksiz, çalıştırılmaz.** Yeni pack'te sezon 126'nın 12. kat bossları hazır
+  (aynı kadro; Winged Lion `26310503`, Glacial Wolf `26300504`, duruşlarıyla), betik bu yüzden altı `ATLANDI` verir ve hiçbir
+  şey yazmaz.
+- PC'de dalın son commit'i eksikti (bundle "lacks these prerequisite commits" dedi): bundle'dan önce
+  `git fetch origin <dal>` çalıştırt. Logda `Select-String` harf ayırmaz, hata ararken `-CaseSensitive` kullan.
 - **Çakışmalar (3):** player-core `avatar/mod.rs`, `avatar/skill/depot.rs` (iki taraf da eklemiş), CATALOGUE.
 - **Git'in görmediği çift iş:** `SGV_MoonPhaseLevel`'ı artık upstream de yazıyor (game `seam/avatar/moon_phase.rs`, co-op'ta
   sahadakileri sayar, Damselette'in kutsaması 2 verir). Bizim world-ability kodumuz (madde 9) silindi, yoksa kutsamayı
@@ -1849,7 +1858,7 @@ yok: Taarruz'un takım kutuları ve kalan süresi, Abyss "Ödülleri Al" (madde 
 Testler: game 1921 (plugin hariç), player-core 1251, world-ability 548, world-gadget 985, player-quest 1102, exploration 470,
 gacha 161, tower 165, resources 1350, transport 516, data 455, kcp 96, open-shen 43, kırmızı yok. player-core, world-ability,
 gacha ve game clippy'si temiz; `command_reference` geçti. Çalışmayan: plugin (WASM) testlerinin tamamı, tam workspace, gerçek
-pack testleri, `sunucu73-deneme.bat` (Windows yok). Bellek yetmediği için `-j1` ve `CARGO_PROFILE_DEV_DEBUG=0`.
+pack testleri. Bellek yetmediği için `-j1` ve `CARGO_PROFILE_DEV_DEBUG=0`.
 
 **PC'de deneme:** `TESTLER.md` A11. Geri dönüş: `git switch test/sifirdan-dunya`, submodule güncelle, `proto73.ps1`.
 
@@ -1990,7 +1999,7 @@ pack testleri, `sunucu73-deneme.bat` (Windows yok). Bellek yetmediği için `-j1
 
 ## Açık işler / sıradaki adımlar
 
-**Sıradaki iş (2026-12-26): madde 27'nin kopyada denemesi (`TESTLER.md` A11), sonra asıl hesabın geçişi.**
+**Sıradaki iş (2026-12-26): `TESTLER.md` A10 ve A11'in kalanı, sonra onayla `work/current-state`'e birleştirme.**
 
 **Önceki (2026-12-25): madde 26'nın oyun içi denemesi (`TESTLER.md` A10), sonra onayla `work/current-state`'e
 birleştirme.**
@@ -2210,4 +2219,4 @@ Yeni satırı en alta ekle: `YYYY-MM-DD: ne yapıldı (commit)`.
 - 2026-12-25: Madde 26: sıfırdan oynanacak ikinci 7.3 dünyası, `[game.boost]` ödülleri ve `banner` komutu
   `test/sifirdan-dunya` dalında yazıldı; kullanıcının isteğiyle ayrı dal olarak yüklendi, birleştirme denemeden sonra.
 - 2026-12-26: Madde 27: upstream v0.1.12, aktif hesabın dalı `test/sifirdan-dunya` üstünde birleştirildi
-  (`test/upstream-0.1.12`); Moonsign yazımı upstream'e geçti, `sunucu73-deneme.bat` eklendi. Oyunda denenmedi.
+  (`test/upstream-0.1.12`); Moonsign yazımı upstream'e geçti, `sunucu73-deneme.bat` eklendi. Kopyada denendi, asıl hesap geçti ve yüklendi.
