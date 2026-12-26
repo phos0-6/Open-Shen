@@ -197,6 +197,7 @@ itibaren her iş kurallara uygun `feat`/`fix`/`refactor` + `docs` commit'leriyle
 | 25 | Upstream v0.1.10 merge, Kasvetli Taarruz upstream'in kodu | çalışıyor, yüklendi (2026-12-24); Taarruz'un sayfası kapanıyor, can çubuğu geldi, takım kutuları hâlâ boş |
 | 26 | Sıfırdan dünya: `sunucu73-sifirdan.bat`, artırılmış ödüller (`[game.boost]`), `banner` komutu | ayrı dalda yüklü (`test/sifirdan-dunya`), kullanıcı oynuyor; Abyss, boss, günlük görev, banner denenmedi (ACC-908/909) |
 | 27 | Upstream v0.1.12 merge (`test/sifirdan-dunya` üstüne), kopyada deneme: `sunucu73-deneme.bat` | çalışıyor, asıl hesap geçti (2026-12-26); ayrıntılı kontroller `TESTLER.md` A11'de |
+| 28 | Evre değişince canavarlar siliniyordu (`GoToGroupSuite`), Dragonspine'ın Ruin Grader dövüşleri | çalışıyor, yüklendi (`test/sifirdan-dunya`, 2026-12-26); buzun kırılması ve altındaki dövüş ayrıca bildirilmedi |
 
 ### 1. Odette ve Furina yetenek sorunu
 
@@ -1862,6 +1863,26 @@ pack testleri. Bellek yetmediği için `-j1` ve `CARGO_PROFILE_DEV_DEBUG=0`.
 
 **PC'de deneme:** `TESTLER.md` A11. Geri dönüş: `git switch test/sifirdan-dunya`, submodule güncelle, `proto73.ps1`.
 
+### 28. Evre değişince canavarlar siliniyordu: Dragonspine dövüşleri (ÇALIŞIYOR, YÜKLENDİ, 2026-12-26)
+
+- **Şikâyet:** Entombed City Outskirts'te (sahne 3, x 1172, z -549) sütun bulmacası çözülüp sandık açılınca iki Ruin
+  Guard, sonra Ruin Grader uyanmalı, o ölünce buz kırılmalı; hiçbiri olmuyordu.
+- **Sebep:** dövüş grubu `133008048`. Sandık `count`'u 4 yapar, grup `GoToGroupSuite` ile evre 1'den 3'e geçer ve aynı
+  eylem iki uyuyan muhafızı (48013, 48015) uyandırır. Upstream'in `go_to_suite`'i yeni evrede yazmayan bütün üyeleri
+  siliyordu, muhafızlar o anda yok oluyordu. Logda grup evre 3'teydi, yalnız uyuyan Grader (48014) duruyordu.
+- **Kanıt (Dragonspine'ın 640 grup script'i):** evre değiştikten sonra eski canavarı bekleyen dört yer var: `133008048`
+  1->3 ve 3->5, `133008382` 2->1 (buzun altındaki iki Grader), `133008507` 1->2. Canavarın gitmesini bekleyen yer bulunmadı.
+  Yükleme de aynı yönde: evre 3'ün `ANY_MONSTER_LIVE` tetikleyicileri kayıttan dönen 48013/48015'i uyanık olanla değiştirir.
+- **Düzeltme:** world-group `suite.rs` `go_to_suite` yaşayan canavarları bırakır (`LivingMonsters::Keep`); gadget, bölge ve
+  NPC'ler eskisi gibi gider. `RefreshGroup` ve GM `group suite` değişmedi. Resmî kod görülmedi, çıkarım; başka bölgelerin
+  script'leri taranmadı. Belirti "evre değişince eski canavarlar ortada kaldı" ise ilk bakılacak yer burası.
+- **Buz:** grup `133008312`, görev 7014121 bitince 4 sn sonra kırılır; görev açık değilse Grader ölse de kırılmaz.
+- **Kullanıcının PC'si (2026-12-26):** derlendi, `cargo test -p open-shen-world-group suite` 62 geçti; oyunda "düzeldi". Adımlar tek
+  tek bildirilmedi: buzun kırılması, alttaki iki Grader (`133008382`) ve `133008507` açık. Çalışmayan:
+  `a_monster_kept_by_a_go_to_comes_back_at_load` (`suite` filtresine takılmıyor), clippy, tam kapı.
+- **Takılı kalan kaydı geri almak:** `group setvar @s 133008048 count 0`, `group suite @s 133008048 1`, muhafızlar görününce
+  `group setvar @s 133008048 count 4`.
+
 ## 7.3 geçiş planı (2026-12-17)
 
 **Durum.**
@@ -1996,6 +2017,7 @@ pack testleri. Bellek yetmediği için `-j1` ve `CARGO_PROFILE_DEV_DEBUG=0`.
   `proto/{save.proto,schema.lock}`; game `config.rs`, `preset.rs`, `builder.rs`, `seam/{interact,gacha,monster_drop}.rs`,
   `commands/{mod.rs,banner.rs (yeni)}`; types `command_grants.rs`; open-shen `all_in_one/mod.rs` (test); `.gitignore`;
   `docs/CATALOGUE.md` ACC-908/909 (26. madde)
+- world-group `src/{suite,spawn,persist}.rs`, `INDEX.md`; `docs/CATALOGUE.md` WLD-163 (28. madde)
 
 ## Açık işler / sıradaki adımlar
 
@@ -2220,3 +2242,6 @@ Yeni satırı en alta ekle: `YYYY-MM-DD: ne yapıldı (commit)`.
   `test/sifirdan-dunya` dalında yazıldı; kullanıcının isteğiyle ayrı dal olarak yüklendi, birleştirme denemeden sonra.
 - 2026-12-26: Madde 27: upstream v0.1.12, aktif hesabın dalı `test/sifirdan-dunya` üstünde birleştirildi
   (`test/upstream-0.1.12`); Moonsign yazımı upstream'e geçti, `sunucu73-deneme.bat` eklendi. Kopyada denendi, asıl hesap geçti ve yüklendi.
+- 2026-12-26: Madde 28: `GoToGroupSuite` yaşayan canavarları silmiyor; Dragonspine'ın Ruin Guard ve Ruin Grader dövüşleri
+  bu yüzden başlamıyordu. Kullanıcı derledi, oyunda düzeldiğini söyledi ve yükletti.
+  Commit'ler: `fix(world-group)`, `docs`.

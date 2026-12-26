@@ -257,6 +257,17 @@ Kullanıcı kopyada ve asıl hesapta "iyi görünüyor" dedi (2026-12-26); işar
 - [ ] Kasvetli Taarruz: Zor'da bir savaş alanı kazanınca anahtarın doğusunda çiçek, artifact ödülü alınıyor (2 Ocak'a kadar)
 - [x] Asıl hesap geçti (`sunucu73-sifirdan.bat`) (2026-12-26)
 
+### A12. Dragonspine dövüşleri (madde 28)
+
+Kullanıcı "düzeldi" dedi (2026-12-26); işaretsizler ayrıca bildirilmedi.
+
+- [x] `133008048`: evre 1'e alınıp `count` 4 yapılınca iki Ruin Guard uyanıyor ve savaşıyor (2026-12-26)
+- [x] İkisi ölünce Ruin Grader uyanıyor (2026-12-26)
+- [ ] Ruin Grader ölünce birkaç saniye sonra ortadaki buz kırılıyor
+- [ ] Altta: buz eritilince iki Ruin Grader uyanıyor (`133008382`)
+- [ ] Başka bir yerde evre değişince ortada fazladan canavar kalmıyor (genel gözlem)
+- [ ] `cargo test -p open-shen-world-group a_monster_kept` geçiyor
+
 ## B. Açık kalan eski testler (7.2'den; artık 7.3'te de yapılabilir)
 
 - [ ] ACC-906: `skill @s active all 10` (3 yetenek 10, relog'suz), `skill @s active 3 9`
