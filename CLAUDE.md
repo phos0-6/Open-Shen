@@ -197,7 +197,8 @@ itibaren her iş kurallara uygun `feat`/`fix`/`refactor` + `docs` commit'leriyle
 | 25 | Upstream v0.1.10 merge, Kasvetli Taarruz upstream'in kodu | çalışıyor, yüklendi (2026-12-24); Taarruz'un sayfası kapanıyor, can çubuğu geldi, takım kutuları hâlâ boş |
 | 26 | Sıfırdan dünya: `sunucu73-sifirdan.bat`, artırılmış ödüller (`[game.boost]`), `banner` komutu | ayrı dalda yüklü (`test/sifirdan-dunya`), kullanıcı oynuyor; Abyss, boss, günlük görev, banner denenmedi (ACC-908/909) |
 | 27 | Upstream v0.1.12 merge (`test/sifirdan-dunya` üstüne), kopyada deneme: `sunucu73-deneme.bat` | çalışıyor, asıl hesap geçti (2026-12-26); ayrıntılı kontroller `TESTLER.md` A11'de |
-| 28 | Evre değişince canavarlar siliniyordu (`GoToGroupSuite`), Dragonspine'ın Ruin Grader dövüşleri | çalışıyor, yüklendi (`test/sifirdan-dunya`, 2026-12-26); buzun kırılması ve altındaki dövüş ayrıca bildirilmedi |
+| 28 | Evre değişince canavarlar siliniyordu (`GoToGroupSuite`), Dragonspine'ın Ruin Grader dövüşleri | çalışıyor, yüklendi (`test/sifirdan-dunya`, 2026-12-26); buz ve altındaki dövüş dahil |
+| 29 | Battle pass premium açık ve ödülleri 10 kat, Welkin 1 Mora ve günde 50.000 primogem (`[game.boost]`) | çalışıyor (2026-12-26); Welkin'in ertesi günkü ödülü henüz görülmedi |
 
 ### 1. Odette ve Furina yetenek sorunu
 
@@ -1877,11 +1878,27 @@ pack testleri. Bellek yetmediği için `-j1` ve `CARGO_PROFILE_DEV_DEBUG=0`.
   NPC'ler eskisi gibi gider. `RefreshGroup` ve GM `group suite` değişmedi. Resmî kod görülmedi, çıkarım; başka bölgelerin
   script'leri taranmadı. Belirti "evre değişince eski canavarlar ortada kaldı" ise ilk bakılacak yer burası.
 - **Buz:** grup `133008312`, görev 7014121 bitince 4 sn sonra kırılır; görev açık değilse Grader ölse de kırılmaz.
-- **Kullanıcının PC'si (2026-12-26):** derlendi, `cargo test -p open-shen-world-group suite` 62 geçti; oyunda "düzeldi". Adımlar tek
-  tek bildirilmedi: buzun kırılması, alttaki iki Grader (`133008382`) ve `133008507` açık. Çalışmayan:
+- **Kullanıcının PC'si (2026-12-26):** derlendi, `cargo test -p open-shen-world-group suite` 62 geçti; oyunda iki
+  muhafız, Grader, buzun kırılması ve alttaki iki Grader (`133008382`) çalışıyor. `133008507` denenmedi. Çalışmayan:
   `a_monster_kept_by_a_go_to_comes_back_at_load` (`suite` filtresine takılmıyor), clippy, tam kapı.
 - **Takılı kalan kaydı geri almak:** `group setvar @s 133008048 count 0`, `group suite @s 133008048 1`, muhafızlar görününce
   `group setvar @s 133008048 count 4`.
+
+### 29. Battle pass premium ve 10 kat ödül, 1 Mora'lık Welkin (ÇALIŞIYOR, 2026-12-26)
+
+- **İstek:** battle pass premium'u açık gelsin, ödülleri silah hariç 10 kat olsun; Welkin Paimon'un dükkânından 1 Mora'ya
+  alınsın, her gün 50.000 primogem versin, genesis (300) normal kalsın. Yalnız sıfırdan dünyanın config'inde açık.
+- **`[game.boost.battle_pass]`** `premium`, `times` (ACC-910): sezon tazelenirken (giriş, günlük sıfırlama, yeni sezon) `Track::Paid`;
+  Gnostic Hymn katı, Chorus'un +10 seviyesi ve hediyesi yok. Ödül çarpanı `BattlePassBoost::apply`: para, artifact ve
+  malzeme; silah, silah sunan sandık ve çantanın almayacağı kadar olan (isim kartı gibi tekli) eşya 1 kalır.
+- **Tuzak:** seçmeli sandık (`AddSelectItem`, `GrantSelectReward`) kaç tane kullanılırsa kullanılsın bir kez verir. Seçimle alınınca
+  bir sandık açılır, seçilen ödül çarpılır (`raise_pick`); seçimsiz alınınca çantaya 10 sandık gelir.
+- **`[game.boost.welkin]`** `price`, `primogems`: `on_recharge` kart siparişini `free_recharge` kapalıyken de Mora ile tamamlar;
+  kristal paketleri ve battle pass ürünleri reddedilmeye (661) devam eder. Günlük miktar sayfaya da bizden gider.
+- **Bilinen:** battle pass sayfası eski miktarları, Welkin sayfası gerçek para fiyatını yazar (istemci/sdk fiyat listesi). Satın alma
+  akışı 7.3'te de çalışıyor. Komutla vermek: `recharge @s card 101` ya da `give @s 1202 1`. Welkin 180 günü aşınca yeni alım reddedilir. Alınmış battle pass ödülleri geçmişe dönük artmaz.
+- **Kullanıcının PC'si (2026-12-26):** `cargo test -p open-shen-feature-shop` 220 geçti, yalnız `schema.lock` kırmızı (Windows satır sonu).
+  Oyunda premium kat, 10 kat ödül, tek silah, 1 Mora'lık Welkin ve satılmayan kristal paketi görüldü. Açık: ertesi günkü 50.000.
 
 ## 7.3 geçiş planı (2026-12-17)
 
@@ -2018,6 +2035,8 @@ pack testleri. Bellek yetmediği için `-j1` ve `CARGO_PROFILE_DEV_DEBUG=0`.
   `commands/{mod.rs,banner.rs (yeni)}`; types `command_grants.rs`; open-shen `all_in_one/mod.rs` (test); `.gitignore`;
   `docs/CATALOGUE.md` ACC-908/909 (26. madde)
 - world-group `src/{suite,spawn,persist}.rs`, `INDEX.md`; `docs/CATALOGUE.md` WLD-163 (28. madde)
+- player-core `item/{boost.rs,use_item/mod.rs,INDEX.md}`; feature-shop `recharge.rs`, `battle_pass/{handlers,schedule}.rs`; game
+  `config.rs`, `preset.rs`; `resources/open-shen-7.3-sifirdan.toml`; `docs/CATALOGUE.md` ACC-910 (29. madde)
 
 ## Açık işler / sıradaki adımlar
 
@@ -2245,3 +2264,5 @@ Yeni satırı en alta ekle: `YYYY-MM-DD: ne yapıldı (commit)`.
 - 2026-12-26: Madde 28: `GoToGroupSuite` yaşayan canavarları silmiyor; Dragonspine'ın Ruin Guard ve Ruin Grader dövüşleri
   bu yüzden başlamıyordu. Kullanıcı derledi, oyunda düzeldiğini söyledi ve yükletti.
   Commit'ler: `fix(world-group)`, `docs`.
+- 2026-12-26: Madde 28'in kalan iki kontrolü (buz, alttaki iki Ruin Grader) oyunda geçti. Madde 29: battle pass premium ve 10 kat
+  ödül, 1 Mora'lık Welkin günde 50.000 primogem. Kullanıcı derledi ve oyunda doğruladı. Commit'ler: `feat`, `docs`.

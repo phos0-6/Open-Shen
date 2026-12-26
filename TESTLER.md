@@ -259,14 +259,21 @@ Kullanıcı kopyada ve asıl hesapta "iyi görünüyor" dedi (2026-12-26); işar
 
 ### A12. Dragonspine dövüşleri (madde 28)
 
-Kullanıcı "düzeldi" dedi (2026-12-26); işaretsizler ayrıca bildirilmedi.
-
 - [x] `133008048`: evre 1'e alınıp `count` 4 yapılınca iki Ruin Guard uyanıyor ve savaşıyor (2026-12-26)
 - [x] İkisi ölünce Ruin Grader uyanıyor (2026-12-26)
-- [ ] Ruin Grader ölünce birkaç saniye sonra ortadaki buz kırılıyor
-- [ ] Altta: buz eritilince iki Ruin Grader uyanıyor (`133008382`)
+- [x] Ruin Grader ölünce birkaç saniye sonra ortadaki buz kırılıyor (2026-12-26)
+- [x] Altta: buz eritilince iki Ruin Grader uyanıyor (`133008382`) (2026-12-26)
 - [ ] Başka bir yerde evre değişince ortada fazladan canavar kalmıyor (genel gözlem)
 - [ ] `cargo test -p open-shen-world-group a_monster_kept` geçiyor
+
+### A13. Battle pass ve Welkin (madde 29)
+
+- [x] Battle pass açık, premium katın kilidi yok (2026-12-26)
+- [x] Ulaşılan bir seviyenin ödülü listedekinin 10 katı geliyor (iki kattan da) (2026-12-26)
+- [x] Silah sandığından bir silah geliyor (2026-12-26)
+- [x] Welkin dükkândan alınıyor: 1 Mora gidiyor, 300 genesis ve 50.000 primogem geliyor (2026-12-26)
+- [ ] Ertesi gün (04:00) 50.000 primogem daha
+- [x] Kristal paketleri hâlâ satılmıyor (2026-12-26)
 
 ## B. Açık kalan eski testler (7.2'den; artık 7.3'te de yapılabilir)
 
