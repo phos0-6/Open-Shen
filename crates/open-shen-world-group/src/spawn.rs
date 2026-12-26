@@ -321,7 +321,7 @@ pub fn remove_member(world: &mut World, member: Entity, mode: RemoveMode) {
 /// Regions never live.
 ///
 /// Without builders nothing does.
-fn is_alive(world: &World, member: Entity) -> bool {
+pub(crate) fn is_alive(world: &World, member: Entity) -> bool {
     world.get::<ScriptRegion>(member).is_none()
         && world
             .get_resource::<MemberBuilders>()

@@ -4571,7 +4571,16 @@ Crates: script (`fns/group.rs`, `fns/log.rs`). Plans: 053. Milestones: M2.
     `refresh_group_sets_the_revise_level_and_refuses_a_missing_group`,
     `flow_calls_drive_a_flow_group_and_refuse_a_plain_one`,
     `go_back_group_suite_returns_to_the_init_suite_only_with_an_end_suite`,
-    `get_group_suite_reads_the_main_suite_and_loads_a_registered_group`
+    `get_group_suite_reads_the_main_suite_and_loads_a_registered_group`; world-group
+    `go_to_suite_keeps_the_living_monsters_and_drops_the_old_gadgets`,
+    `a_monster_kept_by_a_go_to_comes_back_at_load`
+  - [x] **In-game:** (ours, 7.3; seen by the human 2026-12-26) in the Entombed City Outskirts (group
+    133008048, scene 3, near x 1172, z -549), take the group to suite 1 and set `count` to 4, as the
+    pillars' chest does: the two dormant Ruin Guards wake and fight. Defeat both: the dormant Ruin
+    Grader wakes.
+  - [ ] **In-game:** (ours, 7.3) defeat that Ruin Grader: quest 7014121 ends and the ice floor breaks
+    about four seconds later. Below, the end of quest 7014120 wakes the two Ruin Graders of group
+    133008382.
   - [x] **In-game:** walk into region 47012 of group 133001047 (scene 3, near x 1724, z -1525); its
     enter region trigger runs `AddExtraGroupSuite` and the suite 2 gadgets appear. Waits on its
     quest: the group is `dynamic_load` (058 calling 046's `register_dynamic_group`).
