@@ -11,7 +11,7 @@ use open_shen_player_core::event::{PlayerEvent, PlayerEventKind};
 use open_shen_player_core::intent::{
     MailContent, MailImportance, OutgoingMail, RequestSave, SendMail,
 };
-use open_shen_player_core::item;
+use open_shen_player_core::item::{self, boost::boost};
 use open_shen_player_watcher::{
     self as watcher, WatcherConfig, WatcherId, WatcherKind, WatcherProgressed, WatcherStatus,
 };
@@ -21,7 +21,7 @@ use open_shen_types::{ItemLimitType, LocalWindow, SeasonRow, UnixMillis, current
 use tracing::{debug, warn};
 
 use super::handlers::{send_cur_schedule, send_mission_del, send_missions};
-use super::{BattlePass, MissionStatus};
+use super::{BattlePass, MissionStatus, Track};
 use crate::shop::{ShopRules, refresh};
 
 const OPEN_STATE_BATTLE_PASS: OpenStateId = OpenStateId(1300);
@@ -334,6 +334,9 @@ pub(crate) fn refresh(world: &mut World, player: Entity, notify: Notify) {
     let windows = world.resource::<BattlePassWindows>();
     let is_over = pass.season_id.is_some_and(|id| windows.has_ended(id, now));
     refresh_schedule(&data, &mut pass, current, is_over, &mut changes);
+    if current.is_some() && boost(world).battle_pass.premium {
+        pass.track = Track::Paid;
+    }
     refresh_missions(
         &data,
         &mut pass,

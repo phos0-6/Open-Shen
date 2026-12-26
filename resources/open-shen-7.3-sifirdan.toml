@@ -1,5 +1,5 @@
 # Run: cargo run -p open-shen --bin open-shen -- --config resources/open-shen-7.3-sifirdan.toml
-# A second 7.3 world to play from zero (ours, ACC-908 and ACC-909): open-shen-7.3.toml with its own
+# A second 7.3 world to play from zero (ours, ACC-908 to ACC-910): open-shen-7.3.toml with its own
 # SQLite under data73-sifirdan/, [game.boost] and pick_banner on and top-ups off. The accounts and
 # saves under data73/ are never opened. Only one of the two can run at a time, both use the ports.
 
@@ -271,6 +271,19 @@ minutes = 1
 crit_weight = 3
 # The Artifact Transmuter defines a set as often as there are elixirs, not twice in six weeks.
 unlimited_defines = true
+
+[game.boost.battle_pass]
+# Every season starts with the Gnostic Hymn's track unlocked.
+premium = true
+# Level rewards times this. Weapons and the weapon chest stay at one.
+times = 10
+
+[game.boost.welkin]
+# Mora the Welkin Moon's shop page takes, `free_recharge` off or on. The page still writes the
+# real price.
+price = 1
+# Primogems of each day; the 300 Genesis Crystals of a purchase stay official.
+primogems = 50000
 
 [game.gcg]
 match_punish_secs = []

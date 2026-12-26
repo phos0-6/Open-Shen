@@ -1,13 +1,14 @@
 //! Rewards raised past the official amounts, for a server meant to be played alone and faster.
 //!
-//! Ours (ACC-908), from `[game.boost]`. The default changes nothing.
+//! Ours (ACC-908, ACC-910), from `[game.boost]`. The default changes nothing.
 
 use open_shen_ecs::prelude::*;
 use open_shen_proto::game::ActionReasonType;
 use open_shen_resources::ResourcePack;
 use open_shen_types::{FightProp, ItemCount, ItemId, ItemLimitType};
 
-use super::{ActionReason, Currency, ItemClass, classify, grant};
+use super::use_item::chest_choices;
+use super::{ActionReason, Currency, ItemClass, classify, grant, stack_limit};
 
 const PRIMOGEM: ItemId = Currency::Primogem.item_id();
 const MORA: ItemId = Currency::Mora.item_id();
@@ -24,6 +25,8 @@ pub struct RewardBoost {
     pub abyss: AbyssBoost,
     pub resin: ResinBoost,
     pub relic: RelicBoost,
+    pub battle_pass: BattlePassBoost,
+    pub welkin: WelkinBoost,
 }
 
 /// `None` keeps the chest's own Primogems.
@@ -222,6 +225,62 @@ impl Default for RelicBoost {
     fn default() -> Self {
         Self { crit_weight: 1, unlimited_defines: false }
     }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct BattlePassBoost {
+    /// Every season starts with the Gnostic Hymn's track unlocked.
+    pub premium: bool,
+    /// Level rewards times this, weapons and the chests that offer them aside.
+    pub times: u32,
+}
+
+impl Default for BattlePassBoost {
+    fn default() -> Self {
+        Self { premium: false, times: 1 }
+    }
+}
+
+impl BattlePassBoost {
+    pub fn is_raised(&self) -> bool {
+        self.times > 1
+    }
+
+    pub fn apply(&self, data: &ResourcePack, items: &[ItemCount]) -> Vec<ItemCount> {
+        let raise = |line: &ItemCount| {
+            let count = line.count.saturating_mul(self.times.max(1));
+            let is_raised = match classify(data, line.item) {
+                Some(ItemClass::Currency(_) | ItemClass::Reliquary) => true,
+                // More than the bag holds of an item, such as a name card, would refuse the claim.
+                Some(ItemClass::Material) => {
+                    count <= stack_limit(data, line.item) && !offers_weapon(data, line.item)
+                }
+                _ => false,
+            };
+
+            ItemCount {
+                item: line.item,
+                count: if is_raised { count } else { line.count },
+            }
+        };
+
+        items.iter().map(raise).collect()
+    }
+}
+
+fn offers_weapon(data: &ResourcePack, chest: ItemId) -> bool {
+    chest_choices(data, chest)
+        .into_iter()
+        .any(|item| classify(data, item) == Some(ItemClass::Weapon))
+}
+
+/// The Blessing of the Welkin Moon, `None` for the official terms.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct WelkinBoost {
+    /// Mora its shop page takes, which sells it with `free_recharge` off too.
+    pub price: Option<u32>,
+    /// Primogems of each day.
+    pub primogems: Option<u32>,
 }
 
 /// The boost of `world`, all off where none is set.

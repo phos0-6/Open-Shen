@@ -14,8 +14,8 @@ use open_shen_player_core::basic::daily::DailyRules;
 use open_shen_player_core::basic::notify::RegionId;
 use open_shen_player_core::basic::profile::audit::AuditRules;
 use open_shen_player_core::item::boost::{
-    AbyssBoost, ChestBoost, DailyBoost, ExploreBoost, LeyLineBoost, MonsterBoost, RelicBoost,
-    ResinBoost, RewardBoost,
+    AbyssBoost, BattlePassBoost, ChestBoost, DailyBoost, ExploreBoost, LeyLineBoost, MonsterBoost,
+    RelicBoost, ResinBoost, RewardBoost, WelkinBoost,
 };
 use open_shen_player_core::item::{BagOverrides, LegendaryKeyLimit, Limit};
 use open_shen_player_core::team::TeamLimits;
@@ -654,6 +654,8 @@ fn reward_boost(section: &BoostSection) -> RewardBoost {
         abyss,
         resin,
         relic,
+        battle_pass,
+        welkin,
     } = section;
 
     RewardBoost {
@@ -687,6 +689,11 @@ fn reward_boost(section: &BoostSection) -> RewardBoost {
             crit_weight: relic.crit_weight,
             unlimited_defines: relic.unlimited_defines,
         },
+        battle_pass: BattlePassBoost {
+            premium: battle_pass.premium,
+            times: battle_pass.times,
+        },
+        welkin: WelkinBoost { price: welkin.price, primogems: welkin.primogems },
     }
 }
 
@@ -1370,7 +1377,9 @@ mod tests {
              [boost.daily]\ncommission = 5000\nbonus = 5000\n\
              [boost.abyss]\nitems = 10\nelixir_floors = [11, 12]\nelixirs = [1, 1, 2]\n\
              [boost.resin]\ncap = 1000\nminutes = 1\n\
-             [boost.relic]\ncrit_weight = 3\nunlimited_defines = true\n",
+             [boost.relic]\ncrit_weight = 3\nunlimited_defines = true\n\
+             [boost.battle_pass]\npremium = true\ntimes = 10\n\
+             [boost.welkin]\nprice = 1\nprimogems = 50000\n",
         );
         let preset = WorldPreset::without_vision(&game, SceneLayouts::default());
         let unset = WorldPreset::without_vision(&sections(""), SceneLayouts::default());
@@ -1392,6 +1401,10 @@ mod tests {
         assert_eq!(boost.resin.cap, Some(1000));
         assert_eq!(boost.relic.crit_weight, 3);
         assert!(boost.relic.unlimited_defines);
+        assert!(boost.battle_pass.premium);
+        assert_eq!(boost.battle_pass.times, 10);
+        let welkin = boost.welkin;
+        assert_eq!((welkin.price, welkin.primogems), (Some(1), Some(50_000)));
         assert_eq!(resource::<RewardBoost>(&unset), RewardBoost::default());
     }
 

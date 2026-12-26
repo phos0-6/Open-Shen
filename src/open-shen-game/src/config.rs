@@ -492,7 +492,7 @@ pub struct GachaSection {
     pub pick_banner: bool,
 }
 
-/// Rewards past the official amounts (ours, ACC-908), and an unset key keeps the official one.
+/// Rewards past the official amounts (ours, ACC-908 and ACC-910), and an unset key keeps the official one.
 #[derive(Clone, Debug, Default, Deserialize)]
 #[serde(default, deny_unknown_fields)]
 pub struct BoostSection {
@@ -504,6 +504,8 @@ pub struct BoostSection {
     pub abyss: BoostAbyssSection,
     pub resin: BoostResinSection,
     pub relic: BoostRelicSection,
+    pub battle_pass: BoostBattlePassSection,
+    pub welkin: BoostWelkinSection,
 }
 
 /// Primogems by chest rarity, then what the rest of the chest is multiplied by.
@@ -615,6 +617,28 @@ impl Default for BoostRelicSection {
     fn default() -> Self {
         Self { crit_weight: 1, unlimited_defines: false }
     }
+}
+
+/// The paid track of every season, and what level rewards other than weapons are multiplied by.
+#[derive(Clone, Copy, Debug, Deserialize)]
+#[serde(default, deny_unknown_fields)]
+pub struct BoostBattlePassSection {
+    pub premium: bool,
+    pub times: u32,
+}
+
+impl Default for BoostBattlePassSection {
+    fn default() -> Self {
+        Self { premium: false, times: 1 }
+    }
+}
+
+/// The Welkin Moon's price in Mora, sold with `free_recharge` off too, and its daily Primogems.
+#[derive(Clone, Copy, Debug, Default, Deserialize)]
+#[serde(default, deny_unknown_fields)]
+pub struct BoostWelkinSection {
+    pub price: Option<u32>,
+    pub primogems: Option<u32>,
 }
 
 /// Feature-activity's switches.

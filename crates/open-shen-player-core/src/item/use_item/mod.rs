@@ -620,6 +620,33 @@ pub fn selected_items(
     Ok(lines)
 }
 
+/// Every item a selector chest offers, whichever option is picked.
+pub(super) fn chest_choices(data: &ResourcePack, chest: ItemId) -> Vec<ItemId> {
+    let Some(row) = data.item().materials.get(chest) else {
+        return Vec::new();
+    };
+
+    let mut items = Vec::new();
+    for item_use in &row.item_use {
+        let options = item_use.use_param.first();
+        let entries = options.into_iter().flat_map(|list| list.split(','));
+        // `"104112:1"` in a `ChestSelectItem`, a bare id in the others.
+        let ids = entries.filter_map(|entry| entry.split(':').next()?.parse::<u32>().ok());
+        match item_use.use_op {
+            ItemUseOp::AddSelectItem | ItemUseOp::ChestSelectItem => {
+                items.extend(ids.map(ItemId));
+            }
+            ItemUseOp::GrantSelectReward => {
+                let rewards = ids.filter_map(|id| reward::items(data, RewardId(id)).ok());
+                items.extend(rewards.flatten().map(|line| line.item));
+            }
+            _ => {}
+        }
+    }
+
+    items
+}
+
 /// Param 0 is `"11,12,13"`.
 ///
 /// Option 0 and 1 both pick the first.

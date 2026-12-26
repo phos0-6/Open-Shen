@@ -9,9 +9,9 @@ artifact entities, granting and paying, bag limits, the store notifies and the i
 
 ---
 
-- `boost.rs`: Ours (ACC-908), from `[game.boost]`: `RewardBoost` (off by default) and what the
-  chests, commissions, the Abyss, resin and artifact rolls read of it, `grant_with_primogems` and
-  `grant_elixirs`.
+- `boost.rs`: Ours (ACC-908, ACC-910), from `[game.boost]`: `RewardBoost` (off by default) and what
+  the chests, commissions, the Abyss, resin, artifact rolls, battle pass and Welkin read of it,
+  `grant_with_primogems` and `grant_elixirs`.
 - `destroy.rs`: `DestroyMaterialReq` (no on-scene check), official `destroyItemAndReturnMaterial`:
   `check_destroy` (official `validDestroyMaterial`: zero counts, guids held short, rows without
   `DESTROY_RETURN_MATERIAL` or with unequal return lists, then the material and gear checks),

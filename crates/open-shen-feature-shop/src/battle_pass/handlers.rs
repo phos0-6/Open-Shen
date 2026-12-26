@@ -5,6 +5,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use open_shen_ecs::prelude::*;
 use open_shen_player_core::basic::daily::DailyRules;
 use open_shen_player_core::intent::RequestSave;
+use open_shen_player_core::item::boost::boost;
 use open_shen_player_core::item::{
     self, ActionReason, Cost, Currency, ItemEffect, ItemStacks, UseTargets, check_cost, check_grant,
 };
@@ -403,6 +404,7 @@ pub(crate) fn on_take_reward(
 
         let reason = ActionReason::limited(reason, ItemLimitType::BATTLE_PASS_LEVEL_REWARD);
         if item::check_and_record_reward(world, player, tag.reward_id, reason.item_limit) {
+            let reason = level_reward_reason(world, reason.reason_type);
             item::grant(world, player, &items, reason);
             let shown = open_picked_chests(world, player, &items, option.option_idx);
             for line in shown {
@@ -456,6 +458,59 @@ pub(crate) fn on_take_beyond_reward(
     }
 }
 
+/// Raised rewards pass the output caps, which are set for the official amounts.
+fn level_reward_reason(world: &World, reason: ActionReasonType) -> ActionReason {
+    let limit = if boost(world).battle_pass.is_raised() {
+        ItemLimitType::NONE
+    } else {
+        ItemLimitType::BATTLE_PASS_LEVEL_REWARD
+    };
+
+    ActionReason::limited(reason, limit)
+}
+
+/// `[game.boost.battle_pass]` on a reward, a chest about to be opened left to its pick.
+///
+/// A selector chest gives its pick once however many are used, so the pick is what is raised.
+fn raised_reward(
+    world: &World,
+    data: &ResourcePack,
+    items: Vec<ItemCount>,
+    option_idx: u32,
+) -> Vec<ItemCount> {
+    let boost = boost(world).battle_pass;
+    if option_idx == 0 {
+        return boost.apply(data, &items);
+    }
+
+    let (chests, rest): (Vec<_>, Vec<_>) = items
+        .into_iter()
+        .partition(|line| is_selectable_chest(data, line.item));
+
+    [boost.apply(data, &rest), chests].concat()
+}
+
+/// Grants what `[game.boost.battle_pass]` adds to an opened chest's pick, and answers the total.
+fn raise_pick(world: &mut World, player: Entity, picked: &[ItemCount]) -> Vec<ItemCount> {
+    let data = world.resource::<GameData>().0.clone();
+    let raised = boost(world).battle_pass.apply(&data, picked);
+    let extra: Vec<ItemCount> = raised
+        .iter()
+        .zip(picked)
+        .map(|(raised, picked)| ItemCount {
+            item: raised.item,
+            count: raised.count - picked.count,
+        })
+        .filter(|line| line.count > 0)
+        .collect();
+    if !extra.is_empty() {
+        let reason = level_reward_reason(world, ActionReasonType::BATTLE_PASS_LEVEL_REWARD);
+        item::grant(world, player, &extra, reason);
+    }
+
+    raised
+}
+
 /// A granted selector chest with a pick is used at once.
 fn open_picked_chests(
     world: &mut World,
@@ -483,7 +538,7 @@ fn open_picked_chests(
 
         let count = line.count.min(stack.count);
         let targets = UseTargets::default();
-        match item::check_use(
+        let picked: Vec<ItemCount> = match item::check_use(
             world,
             player,
             stack.guid,
@@ -492,15 +547,16 @@ fn open_picked_chests(
             &targets,
             Ok(()),
         ) {
-            Ok(plan) => shown.extend(picked_items(item::consume(world, plan))),
+            Ok(plan) => picked_items(item::consume(world, plan)).collect(),
             Err(code) => {
                 warn!(
                     "battle pass chest {:?} pick {option_idx} refused: {code:?}",
                     line.item
                 );
-                shown.push(*line);
+                vec![*line]
             }
-        }
+        };
+        shown.extend(raise_pick(world, player, &picked));
     }
 
     shown
@@ -547,8 +603,9 @@ fn check_picks(
         }
     }
 
+    let picks: Vec<ItemCount> = picks.into_iter().map(|(_, line)| line).collect();
     let mut all = items.to_vec();
-    all.extend(picks.iter().map(|&(_, line)| line));
+    all.extend(boost(world).battle_pass.apply(&data, &picks));
 
     check_under(world, player, &all, ItemLimitType::UNLIMITED)
 }
@@ -598,10 +655,8 @@ fn check_reward(
     }
 
     let items = reward::items(&data, tag.reward_id).map_err(|_| Retcode::FAIL)?;
-    let reason = ActionReason::limited(
-        ActionReasonType::BATTLE_PASS_LEVEL_REWARD,
-        ItemLimitType::BATTLE_PASS_LEVEL_REWARD,
-    );
+    let items = raised_reward(world, &data, items, option.option_idx);
+    let reason = level_reward_reason(world, ActionReasonType::BATTLE_PASS_LEVEL_REWARD);
     check_grant(world, player, &items, reason).map_err(|code| Retcode(code.0))?;
     if option.option_idx != 0 {
         check_picks(world, player, &items, option.option_idx)?;
@@ -852,6 +907,7 @@ pub fn unlock_paid(world: &mut World, player: Entity) -> Result<(), Retcode> {
 #[cfg(test)]
 mod tests {
     use open_shen_player_core::item::BagLimits;
+    use open_shen_player_core::item::boost::{BattlePassBoost, RewardBoost};
     use open_shen_proto::Packet;
 
     use super::*;
@@ -1112,6 +1168,76 @@ mod tests {
         assert_eq!(harness.count(SELECT_REWARD_CHEST), 1);
         assert_eq!(harness.count(SELECT_ITEM_CHEST), 1);
         assert_eq!(harness.count(CARD_B_ITEM), 0);
+    }
+
+    fn boosted_at_level(level: u32) -> Harness {
+        let mut harness = Harness::new();
+        let battle_pass = BattlePassBoost { premium: true, times: 10 };
+        harness
+            .world
+            .insert_resource(RewardBoost { battle_pass, ..RewardBoost::default() });
+        harness.open_season(SEASON, SCHEDULE);
+        harness.pass_mut().level = level;
+        harness.sent();
+
+        harness
+    }
+
+    fn shown(rsp: &TakeBattlePassRewardRsp) -> Vec<(u32, u32)> {
+        let items = rsp.item_list.iter();
+        items.map(|item| (item.item_id, item.count)).collect()
+    }
+
+    #[test]
+    fn a_boosted_season_starts_paid_and_gives_ten_times_both_tracks() {
+        let mut harness = boosted_at_level(1);
+        assert_eq!(harness.pass().track, Track::Paid);
+
+        let options = vec![
+            option(1, Track::Free, FREE_REWARD),
+            option(1, Track::Paid, PAID_REWARD),
+        ];
+        let rsp = take(&mut harness, options);
+
+        assert_eq!(rsp.retcode, 0);
+        assert_eq!(shown(&rsp), [(GEM.0, 100), (LIMITED_ITEM.0, 10)]);
+        assert_eq!((harness.count(GEM), harness.count(LIMITED_ITEM)), (100, 10));
+    }
+
+    #[test]
+    fn a_boost_raises_an_opened_chests_pick_and_leaves_a_weapon_chest_whole() {
+        let mut picking = boosted_at_level(2);
+        let picked = BattlePassRewardTakeOption {
+            option_idx: 2,
+            ..option(2, Track::Paid, CHEST_REWARD)
+        };
+        let rsp = take(&mut picking, vec![picked]);
+        assert_eq!(shown(&rsp), [(CARD_B_ITEM.0, 30)]);
+        assert_eq!(picking.count(CARD_B_ITEM), 30);
+        assert_eq!(picking.count(SELECT_REWARD_CHEST), 0);
+
+        let mut unpicked = boosted_at_level(2);
+        take(&mut unpicked, vec![option(2, Track::Paid, CHEST_REWARD)]);
+        assert_eq!(unpicked.count(SELECT_REWARD_CHEST), 10);
+        assert_eq!(unpicked.count(SELECT_ITEM_CHEST), 1);
+    }
+
+    #[test]
+    fn a_boost_gives_a_picked_weapon_once() {
+        let mut harness = boosted_at_level(2);
+        let picked = BattlePassRewardTakeOption {
+            option_idx: 3,
+            ..option(2, Track::Paid, CHEST_REWARD)
+        };
+
+        let rsp = take(&mut harness, vec![picked]);
+
+        // The first chest has no third option, so ten of it stay in the bag.
+        assert_eq!(
+            shown(&rsp),
+            [(SELECT_REWARD_CHEST.0, 10), (PICK_WEAPON.0, 1)]
+        );
+        assert_eq!(harness.count(SELECT_REWARD_CHEST), 10);
     }
 
     #[test]

@@ -6,7 +6,10 @@ use open_shen_ecs::prelude::*;
 use open_shen_player_core::basic::daily::DailyRules;
 use open_shen_player_core::event::{PlayerEvent, PlayerEventKind};
 use open_shen_player_core::intent::RequestSave;
-use open_shen_player_core::item::{self, ActionReason, Currency, add_mcoin, check_grant};
+use open_shen_player_core::item::boost::boost;
+use open_shen_player_core::item::{
+    self, ActionReason, Cost, CostToken, Currency, add_mcoin, check_cost, check_grant,
+};
 use open_shen_proto::game::{
     ActionReasonType, CardProductRewardNotify, OrderFinishNotify, PlayProduct,
     PlayerRechargeDataNotify, ProductPriceTier, RechargeReq, RechargeRsp, ShopCardProduct,
@@ -259,9 +262,12 @@ fn claimed_today(card: Card, now: UnixMillis, rules: DailyRules) -> bool {
 const REFUSED_TOP_UP: Retcode = Retcode::RESIN_EXCEED_LIMIT;
 
 /// Checks the recharge, then runs its order at once and free, or 661 when `free_recharge` is off.
+///
+/// `[game.boost.welkin]`'s price sells the Welkin card for Mora whatever `free_recharge` says.
 pub(crate) fn on_recharge(world: &mut World, ctx: &HandlerCtx, req: RechargeReq) {
     let player = ctx.player;
-    if !world.resource::<ShopRules>().free_recharge {
+    let price = boost(world).welkin.price.filter(|_| orders_card(&req));
+    if !world.resource::<ShopRules>().free_recharge && price.is_none() {
         let rsp = RechargeRsp {
             retcode: REFUSED_TOP_UP.0,
             ..RechargeRsp::default()
@@ -272,22 +278,58 @@ pub(crate) fn on_recharge(world: &mut World, ctx: &HandlerCtx, req: RechargeReq)
 
     refresh_mcoin_limits(world, player);
 
-    let checked = check_order(world, player, &req);
+    let checked = check_order(world, player, &req).and_then(|product| {
+        let cost = match price {
+            Some(price) => mora_cost(world, player, price)?,
+            None => None,
+        };
+        Ok((product, cost))
+    });
     let rsp = RechargeRsp {
         product_id: requested_id(&req).to_owned(),
-        retcode: checked.err().unwrap_or(Retcode::SUCC).0,
+        retcode: checked.as_ref().err().copied().unwrap_or(Retcode::SUCC).0,
         ..RechargeRsp::default()
     };
 
     world.resource_mut::<Outbox>().respond(ctx, rsp);
 
-    let Ok(product) = checked else {
+    let Ok((product, cost)) = checked else {
         return;
     };
+
+    if let Some(cost) = cost {
+        item::pay(world, cost);
+    }
 
     if let Err(code) = grant_product(world, player, product) {
         warn!("free order {product:?} refused after its check: {code:?}");
     }
+}
+
+/// Would `check_order` read the request as a card?
+fn orders_card(req: &RechargeReq) -> bool {
+    let mcoin = req.mcoin_product.as_ref();
+    let card = req.card_product.as_ref();
+
+    mcoin.is_none_or(|mcoin| mcoin.product_id.is_empty())
+        && card.is_some_and(|card| !card.product_id.is_empty())
+}
+
+/// Nothing to pay at 0, which `check_cost` refuses.
+fn mora_cost(world: &World, player: Entity, price: u32) -> Result<Option<CostToken>, Retcode> {
+    if price == 0 {
+        return Ok(None);
+    }
+
+    let line = ItemCount { item: Currency::Mora.item_id(), count: price };
+    let cost = check_cost(world, player, &Cost(vec![line]), ActionReasonType::SHOP);
+
+    cost.map(Some).map_err(|_| REFUSED_TOP_UP)
+}
+
+/// The card's primogems of a day, `[game.boost.welkin]`'s first.
+fn daily_primogems(world: &World, row: &ProductCardRow) -> u32 {
+    boost(world).welkin.primogems.unwrap_or(row.hcoin_per_day)
 }
 
 /// The reply names the client's product, refused or not.
@@ -362,7 +404,7 @@ fn check_card(world: &World, player: Entity, client: &ShopCardProduct) -> Result
     let row = tables.card_products.get(config_id);
     let row = row.filter(|row| row.card_product_type == CardProductType::Hcoin);
     let row = row.ok_or(Retcode::FAIL)?;
-    let ours = (row.mcoin_base, row.hcoin_per_day);
+    let ours = (row.mcoin_base, daily_primogems(world, row));
     let theirs = (client.mcoin_base, client.hcoin_per_day);
     if client.price_tier != row.price_tier || ours != theirs {
         return Err(Retcode::FAIL);
@@ -461,10 +503,12 @@ pub(crate) fn card_daily_reward(world: &mut World, player: Entity) {
     let data = world.resource::<GameData>().0.clone();
     let now = world.resource::<WallClock>().now();
     let rules = *world.resource::<DailyRules>();
-    let reason = ActionReason::limited(
-        ActionReasonType::RECHARGE_CARD_DAILY,
-        ItemLimitType::MONTH_CARD,
-    );
+    // A raised day passes the card's output cap, which is set for the official amount.
+    let limit = match boost(world).welkin.primogems {
+        Some(_) => ItemLimitType::NONE,
+        None => ItemLimitType::MONTH_CARD,
+    };
+    let reason = ActionReason::limited(ActionReasonType::RECHARGE_CARD_DAILY, limit);
 
     let mut rewarded = false;
     for (&config_id, card) in &mut state.cards {
@@ -478,9 +522,10 @@ pub(crate) fn card_daily_reward(world: &mut World, player: Entity) {
             continue;
         }
 
+        let primogems = daily_primogems(world, row);
         let line = [ItemCount {
             item: Currency::Primogem.item_id(),
-            count: row.hcoin_per_day,
+            count: primogems,
         }];
 
         if check_grant(world, player, &line, reason).is_err() {
@@ -497,7 +542,7 @@ pub(crate) fn card_daily_reward(world: &mut World, player: Entity) {
                 .product_id(config_id)
                 .unwrap_or_default()
                 .to_owned(),
-            hcoin: row.hcoin_per_day,
+            hcoin: primogems,
             remain_days: remain_days(*card, now, rules),
             ..CardProductRewardNotify::default()
         };
@@ -622,7 +667,7 @@ pub(crate) fn card_products(
                 .to_owned(),
             price_tier: row.price_tier.clone(),
             mcoin_base: row.mcoin_base,
-            hcoin_per_day: row.hcoin_per_day,
+            hcoin_per_day: daily_primogems(world, row),
             days: row.days,
             remain_reward_days: remain(row),
             card_product_type: CARD_PRODUCT_TYPE_HCOIN,
@@ -634,6 +679,7 @@ pub(crate) fn card_products(
 #[cfg(test)]
 mod tests {
     use open_shen_player_core::event::emit_player;
+    use open_shen_player_core::item::boost::{RewardBoost, WelkinBoost};
     use open_shen_proto::Packet;
     use open_shen_proto::game::{BattlePassBuySuccNotify, RechargeReq};
 
@@ -790,6 +836,55 @@ mod tests {
         assert_eq!((rsp.retcode, rsp.product_id.as_str()), (0, CARD_PRODUCT));
         assert_eq!((harness.count(GENESIS), harness.count(PRIMOGEM)), (300, 90));
         assert_eq!(card(&harness).expire, at("2026-12-18 12:00:00"));
+    }
+
+    fn mora_welkin() -> Harness {
+        let mut harness = Harness::new();
+        harness.world.resource_mut::<ShopRules>().free_recharge = false;
+        let welkin = WelkinBoost { price: Some(1), primogems: Some(50_000) };
+        harness
+            .world
+            .insert_resource(RewardBoost { welkin, ..RewardBoost::default() });
+
+        harness
+    }
+
+    #[test]
+    fn a_welkin_with_a_price_costs_mora_and_pays_its_own_primogems_each_day() {
+        let mut harness = mora_welkin();
+        harness.give(Currency::Mora.item_id(), 5);
+        let req = client_card(&harness);
+        assert_eq!(req.card_product.as_ref().unwrap().hcoin_per_day, 50_000);
+
+        let (rsp, sent) = top_up(&mut harness, req);
+
+        assert_eq!(rsp.retcode, 0);
+        assert_eq!(harness.count(Currency::Mora.item_id()), 4);
+        assert_eq!(
+            (harness.count(GENESIS), harness.count(PRIMOGEM)),
+            (300, 50_000)
+        );
+        let mut notifies = sent.into_iter();
+        let told = notifies.find_map(|packet| CardProductRewardNotify::try_from(packet).ok());
+        assert_eq!(told.map(|told| told.hcoin), Some(50_000));
+
+        daily_refresh(&mut harness, "2026-11-19 12:00:00");
+        assert_eq!(harness.count(PRIMOGEM), 100_000);
+    }
+
+    #[test]
+    fn a_priced_welkin_needs_the_mora_and_leaves_the_crystal_packs_refused() {
+        let mut harness = mora_welkin();
+        let card = client_card(&harness);
+        let pack = client_mcoin(&harness);
+
+        let (unpaid, _) = top_up(&mut harness, card);
+        harness.give(Currency::Mora.item_id(), 5);
+        let (refused, _) = top_up(&mut harness, pack);
+
+        assert_eq!((unpaid.retcode, refused.retcode), (661, 661));
+        assert_eq!((harness.count(GENESIS), harness.count(PRIMOGEM)), (0, 0));
+        assert_eq!(harness.count(Currency::Mora.item_id()), 5);
     }
 
     #[test]
