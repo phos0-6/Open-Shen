@@ -195,6 +195,8 @@ itibaren her iş kurallara uygun `feat`/`fix`/`refactor` + `docs` commit'leriyle
 | 23 | Abyss'te yeniden başlatınca bekleme süreleri sıfırlanıyor | çalışıyor (DUN-66, 2026-12-23) |
 | 24 | Upstream v0.1.8 merge, 7.3 protokolü `ed0171d` | çalışıyor, yüklendi (2026-12-24); Kasvetli Taarruz'un takım kutuları ve sayfanın kapanması düzelmedi |
 | 25 | Upstream v0.1.10 merge, Kasvetli Taarruz upstream'in kodu | çalışıyor, yüklendi (2026-12-24); Taarruz'un sayfası kapanıyor, can çubuğu geldi, takım kutuları hâlâ boş |
+| 26-29 | Sıfırdan dünya, v0.1.12, Dragonspine, battle pass | yalnız `test/sifirdan-dunya` dalında; notları o dalın `CLAUDE.md`'sinde |
+| 30 | `stamina` komutu: sınırsız stamina | çalışıyor, iki dala da yüklendi (2026-12-27); dalış denenmedi (ACC-911) |
 
 ### 1. Odette ve Furina yetenek sorunu
 
@@ -1786,6 +1788,24 @@ testleri, tam workspace testi, gerçek pack testleri.
 **PC'de deneme:** `TESTLER.md` A9. Geri dönüş: `git switch work/current-state`, submodule güncelle, `proto73.ps1`, ve
 **eski pack** (`pack\7.3-yedek`) ile kayıt yedeği (`data73-yedek2`) geri.
 
+### 30. Sınırsız stamina: `stamina <player> on|off` (ÇALIŞIYOR, YÜKLENDİ, 2026-12-27)
+
+- Kullanım: `stamina @s on`, `stamina @s off`. İzin `command.stamina` (`.others`). Kayda yazılır (`world-combat/gm-stamina`,
+  godmode gibi), relog ve co-op'ta sürer.
+- **İki dalda birden (kullanıcının isteği):** `test/sifirdan-dunya` ve `work/current-state` (yalnız bu komut taşındı, 26-29 hâlâ yalnız
+  `test`'te). `work` kopyası PC'de derlenmedi, oyunda denenmedi. İki dal artık ileri sarmayla birleşmez; bu maddenin belgelerinde
+  çakışma çıkarsa `test` tarafını al.
+- Davranış: açılınca stamina dolar; koşu, tırmanma, süzülme, yüzme, ability (dolu saldırı vb.) ve dalış harcaması hiç düşülmez.
+  Yalnız `prop cur_persist_stamina` düşürür. Araçların kendi staminası ve phlogiston kapsam dışı.
+- Yer: bütün harcamalar world-combat `change_stamina`'dan geçer; `GmUnlimitedStamina` işareti orada ve `dive.rs` `spend`'de bakılır.
+  Düşülmeyen her harcamada istemciye mevcut değer yeniden gönderilir (istemci kendisi sayıyorsa düzelsin diye; gerekli olup olmadığı
+  bilinmiyor). Çubuk bir güncellemeden sonra azalırsa ilk bakılacak yer burası.
+- **Kullanıcının PC'si (2026-12-27, `test`):** derlendi; koşu, tırmanma, süzülme, yüzme, relog ve `off` oyunda görüldü. Açık:
+  Fontaine'de dalış. `cargo test` sonucu bildirilmedi.
+- Kontrol (sandbox): protokol deposu ve nightly yok; `stamina.rs` ve `dive.rs` gerçek `ecs`, `commands` ve protobuf derleyicisiyle,
+  taklit protokol mesajları ve taklit komşu modüllerle derlendi, testleri geçti (boğulma testleri hariç). `schema.lock` ve
+  `COMMANDS.md` girdisi gerçek araçlarla karşılaştırıldı. world-combat'ın kalanı ve game derlenmedi.
+
 ## 7.3 geçiş planı (2026-12-17)
 
 **Durum.**
@@ -1914,6 +1934,8 @@ testleri, tam workspace testi, gerçek pack testleri.
   INDEX.md}` ve yeni `ley_line_{challenge,gallery,page}.rs`; `docs/CATALOGUE.md` FUT-12 (22. madde)
 - player-core `src/avatar/{info,mod}.rs`, `src/avatar/INDEX.md`; game `src/seam/dungeon/tower.rs`, `src/seam/INDEX.md`;
   `docs/CATALOGUE.md` DUN-66 (23. madde)
+- world-combat `src/vitals/{stamina,dive}.rs`, `src/{persist,lib}.rs`, `proto/{save.proto,schema.lock}`, `INDEX.md`; game
+  `commands/{mod.rs,scene/combat.rs,INDEX.md}`, `seam/mod.rs`, `builder.rs` (test); `docs/CATALOGUE.md` ACC-911 (30. madde)
 
 ## Açık işler / sıradaki adımlar
 
@@ -2130,3 +2152,5 @@ Yeni satırı en alta ekle: `YYYY-MM-DD: ne yapıldı (commit)`.
 - 2026-12-24: Madde 24 yüklendi. Madde 25: upstream v0.1.10 `test/upstream-0.1.10` dalında birleştirildi; Kasvetli
   Taarruz upstream'in koduna geçti, iki `taarruz` betiği silindi, bizim ACC kayıtları 9xx'e taşındı. `abyss73.ps1` yeni
   pack'e uyarlandı. Kullanıcı ana kontrolleri oyunda doğruladı.
+- 2026-12-27: Madde 30: `stamina <player> on|off` (sınırsız stamina). Kullanıcı derledi, oyunda doğruladı (dalış açık) ve iki dala da yükletti. Commit'ler:
+  `feat(game)`, `docs`.
