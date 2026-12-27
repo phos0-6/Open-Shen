@@ -134,10 +134,11 @@ lookup their arguments resolve through, the dispatcher every frontend awaits (`C
   scene's or that group's, partners spared, through world-combat's `kill`, under `SUB_KILL_SELF`
   past limbo with `force`, or world-gadget's `kill_monster` for one without HP), `energy <player>`
   (field team full, special energy gauges included), `hp <player> <percent>` (each living field
-  avatar set to that percent of its max HP) and `serverbuff add|del <player> <buff>` (player-core's
+  avatar set to that percent of its max HP), `stamina <player> on|off` (world-combat's
+  `set_unlimited_stamina`) and `serverbuff add|del <player> <buff>` (player-core's
   `AddServerBuff` intent pushed for the current avatar, with the buff row's own time, or its
-  `DelServerBuff`). The seam registers `energy`, `hp` and `serverbuff` with world-combat's plugin,
-  `kill` and `killall` with world-gadget's.
+  `DelServerBuff`). The seam registers `energy`, `hp`, `serverbuff` and `stamina` with
+  world-combat's plugin, `kill` and `killall` with world-gadget's.
 - `scene/mod.rs`: World commands on the tree. `suite <player> <group> <suite>` (an extra suite on a
   group loaded in the target's scene), `dynamicgroup reg <player> <group>` (world-group's
   `register_dynamic_group` on a `dynamic_load` group of the target's scene, the target as owner),

@@ -12,7 +12,8 @@ elemental energy, in-scene stamina, server buffs, satiation, element auras and s
 
 - `build.rs`: Compiles `proto/` into package `open_shen.world_combat` with `InternalBuild`.
 - `proto/save.proto`: Save parts `AvatarCombatStateCompBin` (with `ServerBuffBin`),
-  `StaminaCompBin`, `ShareCdCompBin` and `GmInvincibleCompBin`; pinned by `proto/schema.lock`.
+  `StaminaCompBin`, `ShareCdCompBin`, `GmInvincibleCompBin` and `GmStaminaCompBin`; pinned by
+  `proto/schema.lock`.
 - `src/buff/creature.rs`: Server buffs on monsters and gadgets, official `CreatureBuffComp`, off
   unless `creature_buffs` is set: `CreatureBuffs` (stack types, group delete, own uids and
   modifier ids), `add_creature_buff` (none out of any scene), `del_creature_buff`, wall clock
@@ -148,8 +149,8 @@ elemental energy, in-scene stamina, server buffs, satiation, element auras and s
 - `src/persist.rs`: Save parts `world-combat/avatar-combat-state` (HP, energy, life, HP debt,
   satiation and persistent own buffs per avatar, the persistent team buffs, each buff's pending
   avatars, the `LastDeath` die type; encoded again while a buff or satiation time runs),
-  `world-combat/stamina`, `world-combat/share-cd` and `world-combat/gm-invincible` (godmode,
-  so it follows a relog and a co-op join).
+  `world-combat/stamina`, `world-combat/share-cd`, `world-combat/gm-invincible` (godmode) and
+  `world-combat/gm-stamina` (unlimited stamina), so both follow a relog and a co-op join.
 - `src/props/formula.rs`: `max_hp`, `cur_attack`, `cur_defense`, `cur_speed`,
   `charge_efficiency`, `hp_ratio`, `normalise_hp`.
 - `src/props/gadget.rs`: `GadgetCombat` and `gadget_combat` (official `Gadget::assignProp`: the
@@ -218,4 +219,6 @@ elemental energy, in-scene stamina, server buffs, satiation, element auras and s
   swimming avatar's stamina reaches zero, or any avatar's with `force_zero_die`. An avatar
   leaving a scene stands and stops dashing (`clear_motion_state`, official `clearMotionState`);
   `on_disconnect` does the same to the current avatar and stops its timer (`TimerStopped`, official
-  `stopTimer`) until it enters a scene again.
+  `stopTimer`) until it enters a scene again. `GmUnlimitedStamina` (set and cleared by
+  `set_unlimited_stamina`, the console's `stamina`) waives every cost but a GM's, the dive meter's
+  too, and tells the client its stamina again.

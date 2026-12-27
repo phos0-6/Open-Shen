@@ -50,7 +50,7 @@ pub use open_shen_command_dispatch::{AccountCall, Executed, TargetChange};
 pub(crate) use quest_report::live_report;
 #[cfg(feature = "feature-role-combat")]
 pub(crate) use role_combat::role_combat;
-pub(crate) use scene::combat::{energy, hp, kill, killall, serverbuff};
+pub(crate) use scene::combat::{energy, hp, kill, killall, serverbuff, stamina};
 #[cfg(feature = "world-play")]
 pub(crate) use scene::play::{mpplay, sceneplay};
 pub(crate) use scene::spawn::{MONSTER_LEVEL, SPAWN_AHEAD_M, SPAWN_COUNT};

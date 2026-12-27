@@ -434,7 +434,7 @@ mod tests {
             ),
             false => (&[], &[]),
         };
-        let combat = ["energy", "hp", "serverbuff", "train"];
+        let combat = ["energy", "hp", "serverbuff", "stamina", "train"];
         let group = ["dynamicgroup", "group", "randtask", "suite"];
         let gadget = ["kill", "killall", "weather", "worktop"];
         let dungeon = [&["dungeon", "dungeonteam"][..], play].concat();

@@ -51,6 +51,12 @@ pub struct StaminaMotion {
     pub changed_ms: u32,
 }
 
+/// On the player entity while the console keeps its stamina full.
+///
+/// Saved with the player (`persist::GM_STAMINA`).
+#[derive(Component, Clone, Copy, Debug)]
+pub struct GmUnlimitedStamina;
+
 /// Stamina points from `ConstValueExcelConfigData`, per second where the name says so.
 #[derive(Resource, Clone, Copy, Debug, PartialEq)]
 pub struct StaminaCosts {
@@ -173,6 +179,8 @@ pub enum StaminaReason {
 }
 
 /// A cost drains persist before temporary and restarts the recovery wait.
+///
+/// `GmUnlimitedStamina` waives every cost but a GM's.
 pub fn change_stamina(
     world: &mut World,
     player: Entity,
@@ -182,6 +190,12 @@ pub fn change_stamina(
     let Some(old) = world.get::<Stamina>(player).copied() else {
         return StaminaValue(0);
     };
+
+    if delta < 0 && reason != StaminaReason::Gm && is_unlimited(world, player) {
+        // Sent though nothing moved, for a client that has counted the cost itself.
+        send_prop(world, player, PROP_CUR_PERSIST_STAMINA, old.cur_persist);
+        return old.cur_persist;
+    }
 
     let now = world.resource::<WallClock>().now();
     let mut recovery = world
@@ -254,6 +268,21 @@ fn is_swimming(state: MotionState) -> bool {
     )
 }
 
+/// Fills the stamina and keeps it from being spent, or lets it be spent again.
+pub fn set_unlimited_stamina(world: &mut World, player: Entity, on: bool) {
+    if !on {
+        world.entity_mut(player).remove::<GmUnlimitedStamina>();
+        return;
+    }
+
+    world.entity_mut(player).insert(GmUnlimitedStamina);
+    change_stamina(world, player, i32::MAX, StaminaReason::Gm);
+}
+
+pub(super) fn is_unlimited(world: &World, player: Entity) -> bool {
+    world.get::<GmUnlimitedStamina>(player).is_some()
+}
+
 /// A GM write.
 ///
 /// No cost or recovery sets the temporary stamina, so nothing clamps it.
@@ -310,6 +339,16 @@ fn write(world: &mut World, player: Entity, old: Stamina, new: Stamina) {
         );
     }
 
+    let notify = PlayerPropNotify { prop_map, ..PlayerPropNotify::default() };
+    send(world, Recipient::Player(uid), notify);
+}
+
+fn send_prop(world: &mut World, player: Entity, prop_type: u32, value: StaminaValue) {
+    let Some(uid) = world.get::<PlayerUid>(player).map(|uid| uid.0) else {
+        return;
+    };
+
+    let prop_map = BTreeMap::from([(prop_type, prop(prop_type, value))]);
     let notify = PlayerPropNotify { prop_map, ..PlayerPropNotify::default() };
     send(world, Recipient::Player(uid), notify);
 }
@@ -928,6 +967,42 @@ mod tests {
             .map(|(id, value)| (*id, value.val))
             .collect();
         assert_eq!(props, [(PROP_CUR_PERSIST_STAMINA, 700)]);
+    }
+
+    #[test]
+    fn unlimited_stamina_fills_at_once_and_waives_every_cost_but_a_gm_write() {
+        let mut scene = Scene::new();
+        player(&mut scene, stamina(1_000, 0), 10_000);
+        let spend = |scene: &mut Scene, reason| {
+            change_stamina(&mut scene.world, scene.player, -4_000, reason)
+        };
+
+        set_unlimited_stamina(&mut scene.world, scene.player, true);
+        assert_eq!(current(&scene), stamina(10_000, 0));
+
+        for reason in [StaminaReason::Motion, StaminaReason::Ability] {
+            assert_eq!(spend(&mut scene, reason), StaminaValue(10_000));
+        }
+        assert_eq!(spend(&mut scene, StaminaReason::Gm), StaminaValue(6_000));
+
+        set_unlimited_stamina(&mut scene.world, scene.player, false);
+        assert_eq!(
+            spend(&mut scene, StaminaReason::Motion),
+            StaminaValue(2_000)
+        );
+    }
+
+    #[test]
+    fn a_waived_cost_tells_the_client_the_stamina_it_still_has() {
+        let mut scene = Scene::new();
+        player(&mut scene, stamina(10_000, 0), 10_000);
+        set_unlimited_stamina(&mut scene.world, scene.player, true);
+
+        change_stamina(&mut scene.world, scene.player, -300, StaminaReason::Motion);
+
+        let [(to, notify)] = scene.sent::<PlayerPropNotify>().try_into().unwrap();
+        assert_eq!(to, Recipient::Player(OWNER));
+        assert_eq!(notify.prop_map[&PROP_CUR_PERSIST_STAMINA].val, 10_000);
     }
 
     #[test]

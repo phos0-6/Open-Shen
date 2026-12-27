@@ -7,7 +7,7 @@ use open_shen_proto::game::MotionState;
 use open_shen_resources::ConstValues;
 use open_shen_types::UnixMillis;
 
-use crate::vitals::stamina::{STAMINA_TICK, StaminaHooks, hundredths};
+use crate::vitals::stamina::{STAMINA_TICK, StaminaHooks, hundredths, is_unlimited};
 
 /// Points one kind of dash takes.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -101,6 +101,10 @@ fn costs(world: &World) -> DiveCosts {
 }
 
 fn spend(world: &mut World, player: Entity, points: f32) {
+    if is_unlimited(world, player) {
+        return;
+    }
+
     let now = world.resource::<WallClock>().now();
     world.entity_mut(player).insert(LastDiveCost(now));
     change(world, player, -hundredths(points));
@@ -130,6 +134,7 @@ mod tests {
 
     use super::*;
     use crate::testing::Scene;
+    use crate::vitals::stamina::GmUnlimitedStamina;
 
     #[derive(Component)]
     struct Meter(i32);
@@ -196,6 +201,20 @@ mod tests {
         ticks(&mut scene, 1, MotionState::DIVE_IDLE);
         assert_eq!(meter(&scene), 11_900);
         ticks(&mut scene, 1, MotionState::RUN);
+        assert_eq!(meter(&scene), 12_000);
+    }
+
+    #[test]
+    fn a_dive_dash_takes_nothing_under_unlimited_stamina() {
+        let mut scene = scene();
+        scene
+            .world
+            .entity_mut(scene.player)
+            .insert(GmUnlimitedStamina);
+
+        enter_state(&mut scene.world, scene.player, MotionState::DIVE_DASH);
+        ticks(&mut scene, 5, MotionState::DIVE_DASH);
+
         assert_eq!(meter(&scene), 12_000);
     }
 

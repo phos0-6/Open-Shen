@@ -1,10 +1,10 @@
-//! The world commands `killall`, `kill`, `energy`, `hp` and `serverbuff`.
+//! The world commands `killall`, `kill`, `energy`, `hp`, `stamina` and `serverbuff`.
 
 use open_shen_commands::{
     ArgType, Args, Failure, LookupKey, Reply, TargetRule, Text, arg, command, literal, player, text,
 };
 use open_shen_ecs::prelude::{
-    Entity, Has, ObjectGuid, Or, SignalQueue, With, World, WorldCommand, WorldExec,
+    Entity, Has, ObjectGuid, Or, SignalQueue, With, World, WorldCommand, WorldExec, target_uid,
 };
 use open_shen_player_core::intent::{AddServerBuff, DelServerBuff};
 use open_shen_proto::game::PropChangeReason;
@@ -13,6 +13,7 @@ use open_shen_world_combat::kill as take_hp;
 use open_shen_world_combat::{
     Blocked, EnergyGain, FightProps, HpChange, HpOutcome, HpReason, Life, add_energy,
     add_special_energy, all_avatars_dead, change_hp, original_player, set_hp_ratio,
+    set_unlimited_stamina,
 };
 use open_shen_world_gadget::{Gadget, Monster, MonsterKind, kill_monster};
 use open_shen_world_group::group::FromGroup;
@@ -96,6 +97,22 @@ pub(crate) fn hp() -> WorldCommand {
         .summary("Set a player's living field team to a percent of its max HP.")
         .target(TargetRule::Online)
         .then(player().then(arg(PERCENT_ARG, ArgType::int(1, 100)).runs(set_hp as WorldExec)))
+}
+
+pub(crate) fn stamina() -> WorldCommand {
+    let on = literal("on")
+        .value()
+        .summary("Fill the stamina and keep it from being spent.")
+        .runs(stamina_on as WorldExec);
+    let off = literal("off")
+        .value()
+        .summary("Let stamina be spent again.")
+        .runs(stamina_off as WorldExec);
+
+    command("stamina", "command.stamina")
+        .summary("Make a player's stamina unlimited, or end it.")
+        .target(TargetRule::Online)
+        .then(player().then(on).then(off))
 }
 
 pub(crate) fn serverbuff() -> WorldCommand {
@@ -228,6 +245,26 @@ fn fill_energy(world: &mut World, player: Entity, _: &Args) -> Result<Reply, Fai
         .plain(".");
 
     Ok(Reply::success(filled))
+}
+
+fn stamina_on(world: &mut World, player: Entity, _: &Args) -> Result<Reply, Failure> {
+    let uid = target_uid(world, player)?;
+    set_unlimited_stamina(world, player, true);
+
+    Ok(Reply::success(text!(
+        "Player {uid:player} now spends no stamina.",
+        uid
+    )))
+}
+
+fn stamina_off(world: &mut World, player: Entity, _: &Args) -> Result<Reply, Failure> {
+    let uid = target_uid(world, player)?;
+    set_unlimited_stamina(world, player, false);
+
+    Ok(Reply::success(text!(
+        "Player {uid:player} spends stamina again.",
+        uid
+    )))
 }
 
 /// Sets each living field avatar to the percent of its max HP, at least 1, leaving the dead down.
@@ -471,8 +508,8 @@ mod tests {
         MonsterId, Uid, UnixMillis,
     };
     use open_shen_world_combat::{
-        AvatarDied, CreatureDied, DieRecords, FightProps, GmInvincible, HpGuards, Life, PileSlot,
-        ReviveRules, refresh, set_hp_ratio, team_death,
+        AvatarDied, CreatureDied, DieRecords, FightProps, GmInvincible, GmUnlimitedStamina,
+        HpGuards, Life, PileSlot, ReviveRules, refresh, set_hp_ratio, team_death,
     };
     use open_shen_world_gadget::{GadgetType, Monster, MonsterDieHooks, MonsterDied, MonsterKind};
     use open_shen_world_group::group::{FromGroup, MemberKind};
@@ -511,12 +548,16 @@ mod tests {
         super::hp().map_runs(Handler::World)
     }
 
+    fn stamina() -> CommandDef<Handler> {
+        super::stamina().map_runs(Handler::World)
+    }
+
     fn serverbuff() -> CommandDef<Handler> {
         super::serverbuff().map_runs(Handler::World)
     }
 
     fn combat() -> Vec<CommandDef<Handler>> {
-        vec![killall(), kill(), energy(), hp(), serverbuff()]
+        vec![killall(), kill(), energy(), hp(), stamina(), serverbuff()]
     }
 
     /// What `line` did to `player`, through the combat command it names.
@@ -526,6 +567,7 @@ mod tests {
             Some("kill") => kill(),
             Some("energy") => energy(),
             Some("hp") => hp(),
+            Some("stamina") => stamina(),
             Some("serverbuff") => serverbuff(),
             other => panic!("{other:?} is no combat command"),
         };
@@ -559,6 +601,8 @@ mod tests {
             "kill @100000002 gadget 70290204",
             "energy @s",
             "hp Lumine 50",
+            "stamina @s ON",
+            "stamina Lumine off",
             "serverbuff ADD @s 500301",
             "serverbuff del @s 500301",
         ];
@@ -688,6 +732,22 @@ mod tests {
 
         let props = world.get::<FightProps>(skirk).unwrap();
         assert_eq!(props.special_energy(), Some((100.0, 100.0)));
+    }
+
+    #[test]
+    fn stamina_on_and_off_mark_the_player_and_need_the_target() {
+        let (mut world, player, _) = world();
+
+        let on = ran(&mut world, player, "stamina @s on");
+        assert_eq!(on, said("Player 100000001 now spends no stamina."));
+        assert!(world.get::<GmUnlimitedStamina>(player).is_some());
+
+        let off = ran(&mut world, player, "stamina @s off");
+        assert_eq!(off, said("Player 100000001 spends stamina again."));
+        assert!(world.get::<GmUnlimitedStamina>(player).is_none());
+
+        assert!(a_parse_error(ran(&mut world, player, "stamina on")));
+        assert!(a_parse_error(ran(&mut world, player, "stamina @s")));
     }
 
     #[test]

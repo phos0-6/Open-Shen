@@ -775,6 +775,17 @@ Targets an online player.
 
 Permissions: `command.spawn`, `command.spawn.monster`, `command.spawn.gadget`, `command.spawn.others`.
 
+## stamina
+
+Make a player's stamina unlimited, or end it.
+
+- `stamina <player> on`: Fill the stamina and keep it from being spent.
+- `stamina <player> off`: Let stamina be spent again.
+
+Targets an online player.
+
+Permissions: `command.stamina`, `command.stamina.others`.
+
 ## suite
 
 Add a suite to a group loaded in a player's scene.
