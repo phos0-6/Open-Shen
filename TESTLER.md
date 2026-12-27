@@ -275,6 +275,14 @@ Kullanıcı kopyada ve asıl hesapta "iyi görünüyor" dedi (2026-12-26); işar
 - [ ] Ertesi gün (04:00) 50.000 primogem daha
 - [x] Kristal paketleri hâlâ satılmıyor (2026-12-26)
 
+### A14. Sınırsız stamina (madde 30)
+
+- [x] `stamina @s on`: koşarken, tırmanırken, süzülürken ve yüzerken çubuk hiç azalmıyor, hareket yarıda kesilmiyor (2026-12-27)
+- [x] Relog'dan sonra da açık; `stamina @s off` deyince eskisi gibi azalıyor (2026-12-27)
+- [ ] Fontaine'de dalarken hızlanınca dalış çubuğu azalmıyor
+- [ ] `cargo test -p open-shen-world-combat` geçiyor (Windows'ta yalnız `schema.lock` kırmızı olabilir)
+- [ ] `cargo test -p open-shen-game stamina_on_and_off` ve `command_reference` geçiyor
+
 ## B. Açık kalan eski testler (7.2'den; artık 7.3'te de yapılabilir)
 
 - [ ] ACC-906: `skill @s active all 10` (3 yetenek 10, relog'suz), `skill @s active 3 9`

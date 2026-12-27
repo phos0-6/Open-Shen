@@ -199,6 +199,7 @@ itibaren her iş kurallara uygun `feat`/`fix`/`refactor` + `docs` commit'leriyle
 | 27 | Upstream v0.1.12 merge (`test/sifirdan-dunya` üstüne), kopyada deneme: `sunucu73-deneme.bat` | çalışıyor, asıl hesap geçti (2026-12-26); ayrıntılı kontroller `TESTLER.md` A11'de |
 | 28 | Evre değişince canavarlar siliniyordu (`GoToGroupSuite`), Dragonspine'ın Ruin Grader dövüşleri | çalışıyor, yüklendi (`test/sifirdan-dunya`, 2026-12-26); buz ve altındaki dövüş dahil |
 | 29 | Battle pass premium açık ve ödülleri 10 kat, Welkin 1 Mora ve günde 50.000 primogem (`[game.boost]`) | çalışıyor (2026-12-26); Welkin'in ertesi günkü ödülü henüz görülmedi |
+| 30 | `stamina` komutu: sınırsız stamina | çalışıyor, iki dala da yüklendi (2026-12-27); dalış denenmedi (ACC-911) |
 
 ### 1. Odette ve Furina yetenek sorunu
 
@@ -1900,6 +1901,24 @@ pack testleri. Bellek yetmediği için `-j1` ve `CARGO_PROFILE_DEV_DEBUG=0`.
 - **Kullanıcının PC'si (2026-12-26):** `cargo test -p open-shen-feature-shop` 220 geçti, yalnız `schema.lock` kırmızı (Windows satır sonu).
   Oyunda premium kat, 10 kat ödül, tek silah, 1 Mora'lık Welkin ve satılmayan kristal paketi görüldü. Açık: ertesi günkü 50.000.
 
+### 30. Sınırsız stamina: `stamina <player> on|off` (ÇALIŞIYOR, YÜKLENDİ, 2026-12-27)
+
+- Kullanım: `stamina @s on`, `stamina @s off`. İzin `command.stamina` (`.others`). Kayda yazılır (`world-combat/gm-stamina`,
+  godmode gibi), relog ve co-op'ta sürer.
+- **İki dalda birden (kullanıcının isteği):** `test/sifirdan-dunya` ve `work/current-state` (yalnız bu komut taşındı, 26-29 hâlâ yalnız
+  `test`'te). `work` kopyası PC'de derlenmedi, oyunda denenmedi. İki dal artık ileri sarmayla birleşmez; bu maddenin belgelerinde
+  çakışma çıkarsa `test` tarafını al.
+- Davranış: açılınca stamina dolar; koşu, tırmanma, süzülme, yüzme, ability (dolu saldırı vb.) ve dalış harcaması hiç düşülmez.
+  Yalnız `prop cur_persist_stamina` düşürür. Araçların kendi staminası ve phlogiston kapsam dışı.
+- Yer: bütün harcamalar world-combat `change_stamina`'dan geçer; `GmUnlimitedStamina` işareti orada ve `dive.rs` `spend`'de bakılır.
+  Düşülmeyen her harcamada istemciye mevcut değer yeniden gönderilir (istemci kendisi sayıyorsa düzelsin diye; gerekli olup olmadığı
+  bilinmiyor). Çubuk bir güncellemeden sonra azalırsa ilk bakılacak yer burası.
+- **Kullanıcının PC'si (2026-12-27, `test`):** derlendi; koşu, tırmanma, süzülme, yüzme, relog ve `off` oyunda görüldü. Açık:
+  Fontaine'de dalış. `cargo test` sonucu bildirilmedi.
+- Kontrol (sandbox): protokol deposu ve nightly yok; `stamina.rs` ve `dive.rs` gerçek `ecs`, `commands` ve protobuf derleyicisiyle,
+  taklit protokol mesajları ve taklit komşu modüllerle derlendi, testleri geçti (boğulma testleri hariç). `schema.lock` ve
+  `COMMANDS.md` girdisi gerçek araçlarla karşılaştırıldı. world-combat'ın kalanı ve game derlenmedi.
+
 ## 7.3 geçiş planı (2026-12-17)
 
 **Durum.**
@@ -2037,6 +2056,8 @@ pack testleri. Bellek yetmediği için `-j1` ve `CARGO_PROFILE_DEV_DEBUG=0`.
 - world-group `src/{suite,spawn,persist}.rs`, `INDEX.md`; `docs/CATALOGUE.md` WLD-163 (28. madde)
 - player-core `item/{boost.rs,use_item/mod.rs,INDEX.md}`; feature-shop `recharge.rs`, `battle_pass/{handlers,schedule}.rs`; game
   `config.rs`, `preset.rs`; `resources/open-shen-7.3-sifirdan.toml`; `docs/CATALOGUE.md` ACC-910 (29. madde)
+- world-combat `src/vitals/{stamina,dive}.rs`, `src/{persist,lib}.rs`, `proto/{save.proto,schema.lock}`, `INDEX.md`; game
+  `commands/{mod.rs,scene/combat.rs,INDEX.md}`, `seam/mod.rs`, `builder.rs` (test); `docs/CATALOGUE.md` ACC-911 (30. madde)
 
 ## Açık işler / sıradaki adımlar
 
@@ -2266,3 +2287,5 @@ Yeni satırı en alta ekle: `YYYY-MM-DD: ne yapıldı (commit)`.
   Commit'ler: `fix(world-group)`, `docs`.
 - 2026-12-26: Madde 28'in kalan iki kontrolü (buz, alttaki iki Ruin Grader) oyunda geçti. Madde 29: battle pass premium ve 10 kat
   ödül, 1 Mora'lık Welkin günde 50.000 primogem. Kullanıcı derledi ve oyunda doğruladı. Commit'ler: `feat`, `docs`.
+- 2026-12-27: Madde 30: `stamina <player> on|off` (sınırsız stamina). Kullanıcı derledi, oyunda doğruladı (dalış açık) ve iki dala da yükletti. Commit'ler:
+  `feat(game)`, `docs`.
