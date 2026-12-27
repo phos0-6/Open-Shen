@@ -89,6 +89,7 @@ fn build(r: &mut Registrar) {
         r.command(crate::commands::energy());
         r.command(crate::commands::hp());
         r.command(crate::commands::serverbuff());
+        r.command(crate::commands::stamina());
         scene::climate::register(r);
         dive::register(r);
         if r.has(open_shen_player_quest::PLUGIN.name) {

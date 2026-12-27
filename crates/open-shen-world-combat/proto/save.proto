@@ -57,3 +57,8 @@ message ShareChargeBin {
 message GmInvincibleCompBin {
   bool invincible = 1;
 }
+
+// Tag `world-combat/gm-stamina`, scope Player, on the player root: the console's unlimited stamina.
+message GmStaminaCompBin {
+  bool unlimited = 1;
+}

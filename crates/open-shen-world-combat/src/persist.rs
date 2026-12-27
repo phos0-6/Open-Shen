@@ -11,11 +11,12 @@ use crate::life::kill::LastDeath;
 use crate::props::init::{SavedCombat, SavedHpDebts};
 use crate::props::{FightProps, Layer};
 use crate::proto::{
-    AvatarCombatBin, AvatarCombatStateCompBin, GmInvincibleCompBin, ServerBuffBin, ShareCdCompBin,
-    ShareChargeBin, StaminaCompBin,
+    AvatarCombatBin, AvatarCombatStateCompBin, GmInvincibleCompBin, GmStaminaCompBin,
+    ServerBuffBin, ShareCdCompBin, ShareChargeBin, StaminaCompBin,
 };
 use crate::share_cd::{ShareCdId, ShareCharge, ShareCooldowns};
 use crate::vitals::satiation::{self, Satiation, SatiationParams};
+use crate::vitals::stamina::GmUnlimitedStamina;
 
 pub const AVATAR_COMBAT_STATE: PersistEntry = PersistEntry {
     tag: "world-combat/avatar-combat-state",
@@ -56,6 +57,17 @@ pub const GM_INVINCIBLE: PersistEntry = PersistEntry {
     changed: changed_on_root::<GmInvincible>,
     save: save_gm_invincible,
     load: load_gm_invincible,
+};
+
+/// Unlimited stamina follows the player as godmode does.
+pub const GM_STAMINA: PersistEntry = PersistEntry {
+    tag: "world-combat/gm-stamina",
+    scope: PersistScope::Player,
+    schema: SchemaVersion(1),
+    steps: &[],
+    changed: changed_on_root::<GmUnlimitedStamina>,
+    save: save_gm_stamina,
+    load: load_gm_stamina,
 };
 
 fn avatars_changed(cx: &DirtyCx) -> bool {
@@ -412,6 +424,24 @@ fn load_gm_invincible(cx: &mut LoadCx, bytes: &[u8]) -> Result<(), PartError> {
     Ok(())
 }
 
+fn save_gm_stamina(cx: &SaveCx, out: &mut Vec<u8>) -> Result<(), PartError> {
+    if cx.root().get::<GmUnlimitedStamina>().is_some() {
+        GmStaminaCompBin { unlimited: true, ..GmStaminaCompBin::default() }.encode(out);
+    }
+    Ok(())
+}
+
+fn load_gm_stamina(cx: &mut LoadCx, bytes: &[u8]) -> Result<(), PartError> {
+    if !GmStaminaCompBin::decode(bytes)?.unlimited {
+        return Ok(());
+    }
+
+    let root = cx.root();
+    cx.world().entity_mut(root).insert(GmUnlimitedStamina);
+
+    Ok(())
+}
+
 #[cfg(test)]
 mod tests {
     use std::path::Path;
@@ -463,6 +493,7 @@ mod tests {
         registrar.persist(STAMINA);
         registrar.persist(SHARE_CD);
         registrar.persist(GM_INVINCIBLE);
+        registrar.persist(GM_STAMINA);
 
         Arc::new(registrar.finish().unwrap())
     }
@@ -667,6 +698,33 @@ mod tests {
                 .unwrap();
             let player = world.resource::<PlayerIndex>().get(UID).unwrap();
             assert_eq!(world.get::<GmInvincible>(player).is_some(), expected);
+        }
+    }
+
+    #[test]
+    fn unlimited_stamina_round_trips_on_the_player_and_stays_off_when_off() {
+        let registry = registry();
+        let mut world = fresh();
+        let player = registry
+            .restore_player(&mut world, UID, &SaveEnvelope::default(), WorldRole::Owner)
+            .unwrap();
+        let off = registry
+            .snapshot_player(&mut world, player)
+            .unwrap()
+            .envelope;
+        world.entity_mut(player).insert(GmUnlimitedStamina);
+        let on = registry
+            .snapshot_player(&mut world, player)
+            .unwrap()
+            .envelope;
+
+        for (envelope, expected) in [(on, true), (off, false)] {
+            let mut world = fresh();
+            registry
+                .restore_player(&mut world, UID, &envelope, WorldRole::Guest)
+                .unwrap();
+            let player = world.resource::<PlayerIndex>().get(UID).unwrap();
+            assert_eq!(world.get::<GmUnlimitedStamina>(player).is_some(), expected);
         }
     }
 

@@ -100,8 +100,9 @@ pub use vitals::satiation::{
     reset_satiation, satiation_full,
 };
 pub use vitals::stamina::{
-    StaminaCosts, StaminaHooks, StaminaReason, StaminaRecovery, VehicleStaminaHooks,
-    change_avatar_stamina, change_stamina, set_limit, set_temporary_stamina,
+    GmUnlimitedStamina, StaminaCosts, StaminaHooks, StaminaReason, StaminaRecovery,
+    VehicleStaminaHooks, change_avatar_stamina, change_stamina, set_limit, set_temporary_stamina,
+    set_unlimited_stamina,
 };
 
 /// The game's `RANK_COMBAT`.
@@ -151,6 +152,7 @@ fn build(registrar: &mut Registrar) {
     registrar.persist(persist::STAMINA);
     registrar.persist(persist::SHARE_CD);
     registrar.persist(persist::GM_INVINCIBLE);
+    registrar.persist(persist::GM_STAMINA);
 }
 
 fn init(world: &mut World, _: &WorldInit) {
