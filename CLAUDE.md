@@ -21,12 +21,14 @@ kaldığımız yeri bul. Kullanıcıyla Türkçe konuş; depoya yazılan her şe
 - Dallar:
   - `main`: upstream'in kopyası, özel değişiklik içermez.
   - `work/current-state`: **bütün özel geliştirmelerimiz burada.** Çalışmaya bu daldan devam et.
+  - `test/sifirdan-dunya`: madde 31'de `work/current-state`'e birleştirildi; yeni iş buraya konmaz.
   - `backup/7.2-final`: `b15db3d`, 7.3 denemesinden önceki son 7.2 hâli (madde 18'in son commit'i),
     kullanıcının isteğiyle 2026-12-18'de açıldı. `backup/7.2-before-upstream` gibi buna da
     kullanıcı açıkça söylemeden dokunulmaz.
 - Yeni sohbette:
   `git clone https://github.com/phos0-6/Open-Shen.git && cd Open-Shen && git checkout work/current-state`,
-  sonra bu dosyayı oku ve `git log --oneline main..HEAD` ile bizim commit'lerimizi gör.
+  sonra bu dosyayı oku ve `git log --oneline main..HEAD` ile bizim commit'lerimizi gör (`main` v0.1.6'da kaldı, bu
+  yüzden liste sonraki upstream commit'lerini de gösterir).
   Özel değişikliklerin tam farkı: `git diff main...work/current-state`.
 - Upstream'i almak: `git remote add upstream https://github.com/KingRainbow44/Open-Shen.git`,
   `git fetch upstream`, önce `main`'i güncelle, sonra `work/current-state`'e merge et.
@@ -68,7 +70,7 @@ kaldığımız yeri bul. Kullanıcıyla Türkçe konuş; depoya yazılan her şe
 
 - Rust, tek Cargo workspace, `edition = 2024`, toolchain `nightly-2026-09-18` (+ `wasm32-wasip2`).
   Lisans AGPL-3.0. Hedef istemci: **7.2** (madde 18'den beri kod 7.3'ü de tanıyor, örnek config
-  `accept_versions = ["7.2", "7.3"]`). Sürüm `0.1.6` (madde 18). **2026-12-18'den beri kullanıcının
+  `accept_versions = ["7.2", "7.3"]`). Sürüm `0.1.12` (madde 27, 31). **2026-12-18'den beri kullanıcının
   istemcisi 7.3** ve ayrı bir 7.3 kurulumuyla oynanıyor (madde 19).
 - Her crate `open-shen-<ad>`:
   - `crates/`: iç kütüphaneler (oyun mantığı, protokol, kaynaklar, ECS).
@@ -195,11 +197,12 @@ itibaren her iş kurallara uygun `feat`/`fix`/`refactor` + `docs` commit'leriyle
 | 23 | Abyss'te yeniden başlatınca bekleme süreleri sıfırlanıyor | çalışıyor (DUN-66, 2026-12-23) |
 | 24 | Upstream v0.1.8 merge, 7.3 protokolü `ed0171d` | çalışıyor, yüklendi (2026-12-24); Kasvetli Taarruz'un takım kutuları ve sayfanın kapanması düzelmedi |
 | 25 | Upstream v0.1.10 merge, Kasvetli Taarruz upstream'in kodu | çalışıyor, yüklendi (2026-12-24); Taarruz'un sayfası kapanıyor, can çubuğu geldi, takım kutuları hâlâ boş |
-| 26 | Sıfırdan dünya: `sunucu73-sifirdan.bat`, artırılmış ödüller (`[game.boost]`), `banner` komutu | ayrı dalda yüklü (`test/sifirdan-dunya`), kullanıcı oynuyor; Abyss, boss, günlük görev, banner denenmedi (ACC-908/909) |
+| 26 | Sıfırdan dünya: `sunucu73-sifirdan.bat`, artırılmış ödüller (`[game.boost]`), `banner` komutu | `work/current-state`'e birleştirildi (madde 31), kullanıcı oynuyor; Abyss, boss, günlük görev, banner denenmedi (ACC-908/909) |
 | 27 | Upstream v0.1.12 merge (`test/sifirdan-dunya` üstüne), kopyada deneme: `sunucu73-deneme.bat` | çalışıyor, asıl hesap geçti (2026-12-26); ayrıntılı kontroller `TESTLER.md` A11'de |
 | 28 | Evre değişince canavarlar siliniyordu (`GoToGroupSuite`), Dragonspine'ın Ruin Grader dövüşleri | çalışıyor, yüklendi (`test/sifirdan-dunya`, 2026-12-26); buz ve altındaki dövüş dahil |
 | 29 | Battle pass premium açık ve ödülleri 10 kat, Welkin 1 Mora ve günde 50.000 primogem (`[game.boost]`) | çalışıyor (2026-12-26); Welkin'in ertesi günkü ödülü henüz görülmedi |
 | 30 | `stamina` komutu: sınırsız stamina | çalışıyor, iki dala da yüklendi (2026-12-27); dalış denenmedi (ACC-911) |
+| 31 | `work/current-state` v0.1.12'ye geçti: `test/sifirdan-dunya` birleştirildi | bundle hazır (2026-12-28), yüklenmedi; eski dünya (`data73`) bu sürümde denenmedi |
 
 ### 1. Odette ve Furina yetenek sorunu
 
@@ -1796,7 +1799,7 @@ testleri, tam workspace testi, gerçek pack testleri.
 **Kullanıcının isteği:** eski hesap (her şeyi açık, test hesabı) kaybolmadan ikinci bir hesabı sıfırdan, normale yakın
 oynamak; karakterleri bannerdan çıkarmak. Dal `test/sifirdan-dunya` (taban `0113cb334`), bundle ile verildi.
 
-**Dal GitHub'da ayrı duruyor (kullanıcının kararı, 2026-12-25):** `work/current-state`'e, bütün ödüller ve banner oyunda
+**2026-12-28'de birleştirildi (madde 31).** Önceki karar (2026-12-25): dal GitHub'da ayrı durur, `work/current-state`'e, bütün ödüller ve banner oyunda
 görülünce ve kullanıcı onaylayınca birleştirilir. Bu dünyayla ilgili düzeltmeler ve yeni istekler o zamana kadar bu
 dala gider. Kullanıcının PC'si bu dalda. İlk izlenim "düzgün görünüyor"; madde madde sonuç `TESTLER.md` A10'da.
 
@@ -1906,8 +1909,7 @@ pack testleri. Bellek yetmediği için `-j1` ve `CARGO_PROFILE_DEV_DEBUG=0`.
 - Kullanım: `stamina @s on`, `stamina @s off`. İzin `command.stamina` (`.others`). Kayda yazılır (`world-combat/gm-stamina`,
   godmode gibi), relog ve co-op'ta sürer.
 - **İki dalda birden (kullanıcının isteği):** `test/sifirdan-dunya` ve `work/current-state` (yalnız bu komut taşındı, 26-29 hâlâ yalnız
-  `test`'te). `work` kopyası PC'de derlenmedi, oyunda denenmedi. İki dal artık ileri sarmayla birleşmez; bu maddenin belgelerinde
-  çakışma çıkarsa `test` tarafını al.
+  `test`'te). `work` kopyası PC'de derlenmedi, oyunda denenmedi. Madde 31'de iki dal birleşti, bu ayrım kalktı.
 - Davranış: açılınca stamina dolar; koşu, tırmanma, süzülme, yüzme, ability (dolu saldırı vb.) ve dalış harcaması hiç düşülmez.
   Yalnız `prop cur_persist_stamina` düşürür. Araçların kendi staminası ve phlogiston kapsam dışı.
 - Yer: bütün harcamalar world-combat `change_stamina`'dan geçer; `GmUnlimitedStamina` işareti orada ve `dive.rs` `spend`'de bakılır.
@@ -1918,6 +1920,18 @@ pack testleri. Bellek yetmediği için `-j1` ve `CARGO_PROFILE_DEV_DEBUG=0`.
 - Kontrol (sandbox): protokol deposu ve nightly yok; `stamina.rs` ve `dive.rs` gerçek `ecs`, `commands` ve protobuf derleyicisiyle,
   taklit protokol mesajları ve taklit komşu modüllerle derlendi, testleri geçti (boğulma testleri hariç). `schema.lock` ve
   `COMMANDS.md` girdisi gerçek araçlarla karşılaştırıldı. world-combat'ın kalanı ve game derlenmedi.
+
+### 31. `work/current-state` v0.1.12'ye geçti (HAZIR, YÜKLENMEDİ, 2026-12-28)
+
+- **İstek:** `work/current-state`'i de son sürüme çıkarmak. Upstream'i ikinci kez birleştirmek yerine `test/sifirdan-dunya`
+  (`e48722a7`) birleştirildi: v0.1.12 orada derlenmiş ve oyunda denenmişti, `work`'ün fazladan iki commit'i de aynı stamina işi.
+- **Sonuç:** merge commit'inin ağacı `test/sifirdan-dunya` ile bire bir aynı; üstünde yalnız belge commit'i var. Çakışmalar
+  yalnız `CLAUDE.md`, `TESTLER.md` ve CATALOGUE'daydı, üçünde de `test` tarafı alındı. Yeniden derlenmedi.
+- **Eski dünyaya etkisi:** `resources/open-shen-7.3.toml`'da `[game.boost]` ve `pick_banner` yok, yani ödüller resmî, `banner`
+  kapalı. Değişen: upstream v0.1.11 ve v0.1.12, `GoToGroupSuite` düzeltmesi (madde 28).
+- **Açık:** eski dünyanın (`data73`) bu sürümde açılması (`TESTLER.md` A15). Önce klasör kopyalanır: v0.1.12 ile yazılan kaydın
+  eski kodla açılacağı garanti değil. `pack\7.3` yeni pack olmalı, `abyss73.ps1` çalıştırılmaz, `proto73.ps1` gerekli (madde 27).
+- Yalnız v0.1.10'daki hâl gerekirse: `work/current-state`'in `3c300a60` commit'i.
 
 ## 7.3 geçiş planı (2026-12-17)
 
@@ -2061,7 +2075,10 @@ pack testleri. Bellek yetmediği için `-j1` ve `CARGO_PROFILE_DEV_DEBUG=0`.
 
 ## Açık işler / sıradaki adımlar
 
-**Sıradaki iş (2026-12-26): `TESTLER.md` A10 ve A11'in kalanı, sonra onayla `work/current-state`'e birleştirme.**
+**Sıradaki iş (2026-12-28): eski dünyayı v0.1.12'de açmak (`TESTLER.md` A15), sonra A10 ve A11'in kalanı. Kasvetli Taarruz'un
+artifact ödülü yalnız 2 Ocak 10:00'a kadar denenebilir.**
+
+**Önceki (2026-12-26): `TESTLER.md` A10 ve A11'in kalanı, sonra onayla `work/current-state`'e birleştirme (madde 31).**
 
 **Önceki (2026-12-25): madde 26'nın oyun içi denemesi (`TESTLER.md` A10), sonra onayla `work/current-state`'e
 birleştirme.**
@@ -2289,3 +2306,5 @@ Yeni satırı en alta ekle: `YYYY-MM-DD: ne yapıldı (commit)`.
   ödül, 1 Mora'lık Welkin günde 50.000 primogem. Kullanıcı derledi ve oyunda doğruladı. Commit'ler: `feat`, `docs`.
 - 2026-12-27: Madde 30: `stamina <player> on|off` (sınırsız stamina). Kullanıcı derledi, oyunda doğruladı (dalış açık) ve iki dala da yükletti. Commit'ler:
   `feat(game)`, `docs`.
+- 2026-12-28: Madde 31: `test/sifirdan-dunya` (v0.1.12, madde 26-30) `work/current-state`'e birleştirildi; kod `test` ile aynı.
+  Bundle olarak verildi, yüklenmedi. Commit'ler: merge, `docs`.

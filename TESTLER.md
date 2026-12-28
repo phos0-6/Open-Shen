@@ -223,7 +223,7 @@ Henüz denenmeyenler:
 - [ ] `give @s weapons all 90 5` çalışıyor
 - [ ] Artifact'i menüden yükseltme normal; `relic`'ten sonra da
 
-### A10. Sıfırdan dünya (madde 26, `test/sifirdan-dunya` dalı)
+### A10. Sıfırdan dünya (madde 26)
 
 `sunucu73-sifirdan.bat` ile aç (log `sunucu73-sifirdan.log`). Eski dünya `sunucu73.bat`; ikisi aynı anda açılmaz.
 
@@ -282,6 +282,15 @@ Kullanıcı kopyada ve asıl hesapta "iyi görünüyor" dedi (2026-12-26); işar
 - [ ] Fontaine'de dalarken hızlanınca dalış çubuğu azalmıyor
 - [ ] `cargo test -p open-shen-world-combat` geçiyor (Windows'ta yalnız `schema.lock` kırmızı olabilir)
 - [ ] `cargo test -p open-shen-game stamina_on_and_off` ve `command_reference` geçiyor
+
+### A15. `work/current-state` v0.1.12'de (madde 31)
+
+Kod `test/sifirdan-dunya` ile aynı. Eski dünyayla: önce `data73`'ü kopyala, sonra `sunucu73.bat`.
+
+- [ ] Eski hesap açılıyor; karakterler, eşyalar ve konum yerinde
+- [ ] Ödüller resmî miktarda (ör. sıradan sandık 500 primogem vermiyor), `banner` "off" diyor
+- [ ] `build`, `relic`, `skill`, `stamina` çalışıyor
+- [ ] Sıfırdan dünya `sunucu73-sifirdan.bat` ile eskisi gibi açılıyor
 
 ## B. Açık kalan eski testler (7.2'den; artık 7.3'te de yapılabilir)
 
