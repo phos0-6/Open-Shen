@@ -52,10 +52,11 @@ The crate's modules. Everything is blocking file I/O; async callers use `spawn_b
   `ModifySkillCdParams`, `ModifySkillCdByModifierCountParams`, the Snezhnaya frigid
   `ChangeFrigidParams` with `FrigidCostType` and `FrigidPriority`, `ResistFrigidParams`,
   `ChangePhlogistonParams` with `PhlogistonTarget`, `PickPhlogistonBallParams` (the ball gadget),
+  Nod-Krai's `HoldSlotParams`, `CarryParams`, `MagnetPowerParams` and `LunarisLevelParams`,
   `ChangeTagParams`, `LuaCallParams` with `LuaCallType`, `CreateGadgetParams` with
   `CampTargetType`, `SummonParams`, `KillServerGadgetParams`, `DropEquipPartsParams`,
   `EquipPartParams`, `UseItemParams`, `StateResistanceParams`, `RegionalPlayVarParams`,
-  `CaptureTagsParams` (7.2's `CaptureAnimalByAvatar`), `CreateGadgetOnKillParams` and
+  `CaptureTagsParams` (7.2's `CaptureAnimalByAvatar`), `AvatarByQuestParams`, `DiveStaminaParams`, `TrialElementParams`, `CreateGadgetOnKillParams` and
   `FinishWatcherParams`).
 - `binout/ability/attack.rs`: `AttackInfo` and `AttackProperty` (the attack a
   `DamageByAttackValue` or `TriggerAttackEvent` site deals, `ModifiedBy`), `BulletWane` and
@@ -311,7 +312,9 @@ The crate's modules. Everything is blocking file I/O; async callers use `spawn_b
   tracks (`track_of` by scene and gadget), the track curves' route ids (`route_lines`) and the
   7.2 client's train curves (`BinOutput/LevelDesign/SnezhnayaTrainCurves.json`, `path_in`; a
   repeated id warns and keeps the first row), and `Server/SnezhnayaTrainRide.json`, the legs a
-  group's train runs (`rides`, `legs`; `through` gives a station's route its full speed twin).
+  group's train runs (`rides`, `legs`; `through` gives a station's route its full speed twin), and
+  the train map's stations (`station_on` by the curve that ends there, its siding); `train_figure_key`,
+  the server global value a quest's figure number stands for.
 - `excel/gcg.rs`: `GcgTables`, `Area::Gcg` in `ResourcePack` (its `load` also runs alone): the
   card game's character, card, skill, deck, rule, reaction, game and cost rows and the optional
   target choice rows (`GcgChooseRow`, `GCGChooseExcelConfigData`, padding dropped) (076) and the deck
@@ -418,6 +421,8 @@ The crate's modules. Everything is blocking file I/O; async callers use `spawn_b
 - `excel/quest/anecdote.rs`: `AnecdoteRow` (`AnecdoteExcelConfigData`, the id from the 7.2 column
   `EPKOBMEGGPJ`), `AnecdoteAreaRow` (`AnecdoteAreaExcelConfigData`, `areaId`) and `AnecdoteRules` (the
   wish cooldown, stamp count and reward of `AnecdoteConstExcelConfigData`).
+- `excel/quest/assignment.rs`: `AssignmentTables`, the three `ReputationSnez*ExcelConfigData` tables of the
+  Secret Tsarist Assignments: the quests, their parts, and `AssignmentRules` (two story vars, the refresh policy).
 - `excel/quest/bargain.rs`: `BargainRow`, the fields official `Bargain` reads; its deduction is read
   from one of 7.2's two scrambled keys, equal on every row.
 - `excel/quest/check.rs`: `QuestCheckRow` and `QuestCheckBonusRow` (the 7.2 quest checks and
@@ -437,6 +442,8 @@ The crate's modules. Everything is blocking file I/O; async callers use `spawn_b
   point `attendance` config and the common pool's `pool` rows.
 - `excel/quest/giving.rs`: `GivingRow` (`GivingMethod`, `GivingType`, exact items without padding,
   groups, the scrambled `isReset`), `GivingGroupRow`, and `GivingTables` holding both.
+- `excel/quest/glasses_chat.rs`: `GlassesChatTables`, the messages and answers of the glasses' chat topics
+  (`TpsGlassesChatMessage` and `TpsGlassesChatOptionExcelConfigData`), and a topic's last step.
 - `excel/quest/holy_soil.rs`: `HolySoilRegionRow` (`HolySoilMapRegionExcelConfigData`): a region and
   its scrambled starts-enabled flag.
 - `excel/quest/inference.rs`: `InferencePageRow`, `InferenceWordRow` (with its `InferenceAction`s
@@ -470,6 +477,8 @@ The crate's modules. Everything is blocking file I/O; async callers use `spawn_b
   primary scenery columns; the group and suite column is not read.
 - `excel/quest/schedule.rs`: `ScheduleTables`, the nine `QuestSchedule*ExcelConfigData` tables of Odette's
   schedule page: days, schedules, buffs, events, stories and endings.
+- `excel/quest/snezhnaya_journal.rs`: `SnezhnayaJournalTables`, the Shadow Realm page of the Snezhnaya Adventure
+  Journal: its places (`SnezBookTheGreyExcelConfigData`) and the Shadow Wingdrop gadgets.
 - `excel/quest/talk.rs`: `TalkRow` (owning main quest, `extraLoadMarkId`, finish execs without
   padding, the client's begin conds as `TalkCond` with trailing blank params dropped, and their
   comb),
@@ -482,7 +491,8 @@ The crate's modules. Everything is blocking file I/O; async callers use `spawn_b
 - `excel/role_combat.rs`: 082's client rows: `RoleCombatScheduleRow`, `RoleCombatAvatarConfigRow`
   (guests and opening characters), `RoleCombatDifficultyRow`, `RoleCombatFightRuleRow` with its
   weighted `RoleCombatFightEntry`, `RoleCombatLevelRow`, `RoleCombatExtraLevelTargetRow`,
-  `RoleCombatRewardRow`, `RoleCombatBuildTagRow` and `RoleCombatBuildRow` (a blessing's steps and
+  `RoleCombatRewardRow`, `RoleCombatMedalRewardRow` and the two one-off reward rows,
+  `RoleCombatBuildTagRow` and `RoleCombatBuildRow` (a blessing's steps and
   their builds), `RoleCombatChanceRow` and `RoleCombatChanceEffectRow` (the caches between
   acts).
 - `excel/scene.rs`: `SceneRow` with type, subtype, `isAllowMapMarkPoint`, `isDeleteMapMarkPoint`,
@@ -501,7 +511,9 @@ The crate's modules. Everything is blocking file I/O; async callers use `spawn_b
   `SceneTagRow` with `isSkipLoading` and `SceneTagCond`, `LevelTagRow`, `LevelTagGroupsRow` and
   `LevelTagGroup` (7.2's obfuscated keys through serde aliases), `TriggerRow`, `WeatherRow` keyed by `areaID` (with
   `maxHeightStr` as `max_height` and its `templateName`), `WeatherTemplateRow` with `probs`, `WorldLevelRow` keyed by world level, `RefreshPolicyRow`
-  and `RefreshType` with `next_refresh` (official `getNextRefreshTimeAndRefreshInterval`).
+  and `RefreshType` with `next_refresh` (official `getNextRefreshTimeAndRefreshInterval`; a
+  `DayFourInterval` turns at four in the morning), `RefreshCycleRow` (an animal's cooldown and daily
+  limit).
 - `excel/server_message.rs`: `ServerMessageRow` with the seeded 3.4 `luaKeys`, `ServerMessages`
   (official `key_to_message_map`, a key on two rows fails), read into
   `SceneTables::server_messages`; absent loads empty.
@@ -564,7 +576,8 @@ The crate's modules. Everything is blocking file I/O; async callers use `spawn_b
   language, else its least alias), `prefixed` (every name of a kind by prefix, for completion);
   rows of an unknown kind are dropped, and a pack before `format_minor` 25 logs a warning;
   `Lang` to and from the i18n `Locale`.
-- `json.rs`: `read_json`, `read_rows` with `Presence`, and `read_dir` for overlay directories.
+- `json.rs`: `read_json`, `read_rows` with `Presence`, `read_each` for many files side by side, and
+  `read_dir` for overlay directories.
 - `lib.rs`: Re-exports only.
 - `mode.rs`: `mode_or_closed`, which closes an optional mode with one warning when its tables do not
   fit the server, so an older pack still loads.
@@ -581,8 +594,9 @@ The crate's modules. Everything is blocking file I/O; async callers use `spawn_b
 - `pack/manifest.rs`: `PackManifest` and `PACK_FORMAT`, the `pack.toml` format major pin; parse
   errors carry line and column. `ClientCodec`, a `client_version`'s protocol codec name (`v72`).
 - `pack/mod.rs`: `PackDir` over `PackSource` (directory or zip): opens and validates the pack,
-  `exists`, `read_scripts`, `read_scene_meta_scripts` (only `Scene/<id>/scene<id>.lua`, as
-  `SceneMetaScript`; both read a missing folder as none), file reads and listings that refuse
+  `exists`, `side_by_side` (many files on many threads, in order; one thread for a zip),
+  `read_scripts` through it (a missing folder reads as none) and
+  `scene_meta_scripts` (only `Scene/<id>/scene<id>.lua` of those, as `SceneMetaScript`), file reads and listings that refuse
   paths leaving the pack root and read the plugin overlays under `Server/`.
 - `quest.rs`: `QuestTables` and its loader: `subs_of`, `accept_candidates`,
   `accept_candidates_of`, `post_quests` (official `findPostQuestSet`), `entrances_of` (official
@@ -817,6 +831,8 @@ The crate's modules. Everything is blocking file I/O; async callers use `spawn_b
 - `server/world/level_bank.rs`: `LevelBankRow`, the optional `Server/LevelBank.json` read as
   `AbilityTables::level_banks`: one kind of stuff a bank keeps, its most, the team's server values it
   counts in, the team ability and the Lua calls that empty the bank.
+- `server/world/maglev_line.rs`: `MaglevLineRow`, the optional `Server/MaglevLine.json` read as
+  `SceneTables::maglev_lines`: the maglev curves of a scene players may ride.
 - `server/world/mod.rs`: Open world overlay module list.
 - `server/world/regional_play.rs`: `RegionalPlayConfigs`, the optional
   `Server/ConfigRegionalPlay.json` (official `regional_play/ConfigRegionalPlay.json`, plays by name:

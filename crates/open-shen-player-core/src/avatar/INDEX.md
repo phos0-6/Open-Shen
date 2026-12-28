@@ -162,6 +162,7 @@ the avatar save part and the avatar login notifies.
   `rename_with_item` (one rename item paid, then parked for a verdict or set at once).
 - `skill/depot.rs`: `check_change_element` (official `avatarChangeElementType`: the world scene the
   player is in, an area the world owner unlocked, its level 1 row's element, the traveler only),
+  `check_change_trial_depot` (a quest fight's change of a lent Traveler, by depot),
   `check_change_element_to` and `change_element` (official `changeElemType` and
   `changeSkillDepotId` on the current avatar: the candidate depot whose energy skill costs the
   element, its state opened, the base, talent and depot sources rebuilt,
@@ -192,7 +193,8 @@ the avatar save part and the avatar login notifies.
   the same way at each login (a fresh login drops their notify; the burst's `owned_costume_list`
   carries them), `check_change_costume` and `change_costume` with the `AvatarChangeCostumeReq`
   handler (official `avatarChangeCostume` retcodes, refused in a dungeon and while the current
-  avatar fights, 0 the default outfit, the head image following), the
+  avatar fights, 0 the default outfit, the head image following), `wear_by_quest` (an owned outfit,
+  anywhere), the
   owned and worn costume readers; a successful change raises `CostumeChanged`, on which the game
   sends the avatar's cooling skills after the response (official `notifySkillInfo`). Wind gliders:
   `FlycloakId`, `unlock_flycloak` (official `addFlycloak`, `AvatarGainFlycloakNotify`, the

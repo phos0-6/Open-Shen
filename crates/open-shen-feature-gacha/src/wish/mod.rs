@@ -778,7 +778,7 @@ mod tests {
         let mut harness = Harness::new(CHARACTER);
         harness
             .world
-            .insert_resource(GachaRules { general_restrict: true });
+            .insert_resource(GachaRules { general_restrict: true, ..GachaRules::default() });
         harness.give(FATE, 20);
 
         assert_eq!(wish(&mut harness, 10).retcode, 0);

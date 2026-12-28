@@ -113,6 +113,28 @@ impl Row for SnezhnayaTrainPathRow {
     }
 }
 
+/// `SnezhnayaTrainStationMapConfigData`: a station of the train map and its curves.
+#[derive(Debug, Default, Deserialize)]
+#[serde(rename_all = "camelCase", default)]
+pub struct SnezhnayaTrainStationRow {
+    pub id: u32,
+    pub scene_id: SceneId,
+    /// The curve a called train waits on beside the line, 0 for none.
+    #[serde(rename = "NNCEPHDKLGI")]
+    pub siding: u32,
+    /// The curves that end at the station, with a stop or at full speed.
+    #[serde(rename = "IGOEMLAHOFH")]
+    pub arrival_curves: Vec<u32>,
+}
+
+impl Row for SnezhnayaTrainStationRow {
+    type Key = u32;
+
+    fn key(&self) -> u32 {
+        self.id
+    }
+}
+
 /// `Server/SnezhnayaTrainRide.json`: where a group's train goes.
 #[derive(Debug, Default, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
@@ -129,6 +151,19 @@ impl Row for SnezhnayaTrainRideRow {
     fn key(&self) -> (GroupId, ConfigId) {
         (self.group_id, self.config_id)
     }
+}
+
+/// The server global value that shows a figure in the player's train.
+///
+/// Quests number twelve decorations 1 to 6 and 13 to 18, and none names one in between.
+pub fn train_figure_key(figure: u32) -> Option<String> {
+    let decoration = match figure {
+        1..=6 => figure,
+        13..=18 => figure - 6,
+        _ => return None,
+    };
+
+    Some(format!("SGV_TrainCollection_{decoration:02}"))
 }
 
 /// `Vec3` takes any key, so a mistyped one would read as a silent 0.
@@ -178,6 +213,7 @@ pub struct SnezhnayaTrainTables {
     pub curves: Table<SnezhnayaTrackCurveRow>,
     pub paths: Table<SnezhnayaTrainPathRow>,
     pub rides: Table<SnezhnayaTrainRideRow>,
+    pub stations: Table<SnezhnayaTrainStationRow>,
 }
 
 impl SnezhnayaTrainTables {
@@ -221,6 +257,13 @@ impl SnezhnayaTrainTables {
             .iter()
             .find_map(|leg| leg.through(route_id))
             .unwrap_or(route_id)
+    }
+
+    /// The station a curve ends at or that has it as its siding.
+    pub fn station_on(&self, scene: SceneId, curve: u32) -> Option<&SnezhnayaTrainStationRow> {
+        let mut stations = self.stations.iter().filter(|row| row.scene_id == scene);
+
+        stations.find(|row| row.arrival_curves.contains(&curve) || row.siding == curve)
     }
 
     /// The points of the curve `route_id` names in `scene`.
@@ -291,6 +334,25 @@ mod tests {
             (371200068, 371200069)
         );
         assert_eq!((curve.id, curve.route_ids), (1, vec![371200008, 371200038]));
+    }
+
+    #[test]
+    fn a_train_figure_names_its_decoration_past_the_gap_in_the_numbers() {
+        let keys = [1, 6, 7, 12, 14, 18, 19].map(train_figure_key);
+
+        let decoration = |number: &str| Some(format!("SGV_TrainCollection_{number}"));
+        assert_eq!(
+            keys,
+            [
+                decoration("01"),
+                decoration("06"),
+                None,
+                None,
+                decoration("08"),
+                decoration("12"),
+                None
+            ]
+        );
     }
 
     #[test]

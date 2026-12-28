@@ -14,13 +14,13 @@ use open_shen_player_core::item::{self, ActionReason};
 use open_shen_proto::Packet;
 use open_shen_proto::game::ActionReasonType;
 use open_shen_resources::{
-    AvatarCardChangeRow, AvatarCardRepeat, AvatarRow, AvatarSkillDepotRow, AvatarTables,
-    AvatarTalentRow, ConstValueRow, ConstValues, GachaBannerRow, GachaItemType, GachaNewbieCost,
-    GachaPoolRow, GachaProbRow, GachaProbRuleRow, GachaRadianceRow, GachaRestrictRow, GachaRuleRow,
-    GachaTables, GachaTokenDropRow, GachaType, GachaUpRow, GachaWishRow, GuaranteeKind,
-    GuaranteeReset, ItemLimitKey, ItemLimitRefresh, ItemLimits, ItemTables, ItemUse, ItemUseOp,
-    MaterialRow, MaterialType, MultiTable, OpenStateRow, OutputLimit, QualityType, ResourcePack,
-    Table, TokenOutcome, WeaponRow, WeaponTables,
+    AvatarCardChangeRow, AvatarCardRepeat, AvatarIdentityType, AvatarRow, AvatarSkillDepotRow,
+    AvatarTables, AvatarTalentRow, AvatarUseType, ConstValueRow, ConstValues, GachaBannerRow,
+    GachaItemType, GachaNewbieCost, GachaPoolRow, GachaProbRow, GachaProbRuleRow, GachaRadianceRow,
+    GachaRestrictRow, GachaRuleRow, GachaTables, GachaTokenDropRow, GachaType, GachaUpRow,
+    GachaWishRow, GuaranteeKind, GuaranteeReset, ItemLimitKey, ItemLimitRefresh, ItemLimits,
+    ItemTables, ItemUse, ItemUseOp, MaterialRow, MaterialType, MultiTable, OpenStateRow,
+    OutputLimit, QualityType, ResourcePack, Table, TokenOutcome, WeaponRow, WeaponTables,
 };
 use open_shen_types::{
     AvatarId, ClientSeq, ItemCount, ItemId, ItemLimitType, ItemType, SkillDepotId, Uid, UnixMillis,
@@ -49,7 +49,18 @@ pub(crate) const PROMO: ItemId = ItemId(10_000_089);
 pub(crate) const STANDARD_FIVE: ItemId = ItemId(10_000_003);
 pub(crate) const FOUR_UP: ItemId = ItemId(10_000_050);
 pub(crate) const FOUR: ItemId = ItemId(10_000_031);
-const AVATARS: [ItemId; 4] = [PROMO, STANDARD_FIVE, FOUR_UP, FOUR];
+/// A second limited five-star, whose only row `pick_pack` adds.
+pub(crate) const OTHER_PROMO: ItemId = ItemId(10_000_091);
+/// A five-star no banner row names.
+pub(crate) const ROWLESS_FIVE: ItemId = ItemId(10_000_120);
+const AVATARS: [ItemId; 6] = [
+    PROMO,
+    STANDARD_FIVE,
+    FOUR_UP,
+    FOUR,
+    OTHER_PROMO,
+    ROWLESS_FIVE,
+];
 /// Gains `PROMO` at level 15, as 7.2's 3004 gains Ayaka, below `card(PROMO)` on purpose.
 pub(crate) const LEVELLED_CARD: ItemId = ItemId(1001);
 const BLADE: ItemId = ItemId(11_101);
@@ -74,6 +85,8 @@ pub(crate) const CHARACTER: u32 = 1001;
 pub(crate) const SPECIAL: u32 = 1002;
 /// Twenty wishes, ten at a time, the first ten for 8 fates, `FOUR_UP` on the tenth.
 pub(crate) const NEWBIE: u32 = 1004;
+/// `OTHER_PROMO`'s row in `pick_pack`.
+pub(crate) const OTHER_CHARACTER: u32 = 1003;
 /// `NEWBIE`'s and `STANDARD`'s schedule ids in `permanent_pack`.
 pub(crate) const NEWBIE_SCHEDULE: u32 = 803;
 pub(crate) const STANDARD_SCHEDULE: u32 = 893;
@@ -128,12 +141,17 @@ fn avatar_tables() -> AvatarTables {
         (STANDARD_FIVE, QualityType::Orange),
         (FOUR_UP, QualityType::Purple),
         (FOUR, QualityType::Purple),
+        (OTHER_PROMO, QualityType::Orange),
+        (ROWLESS_FIVE, QualityType::Orange),
     ];
     let depot = |avatar: ItemId| SkillDepotId(avatar.0 % 1000);
     let talents = |avatar: ItemId| (1..=6).map(move |at| avatar.0 % 1000 * 10 + at);
     let rows = avatars.map(|(id, quality_type)| AvatarRow {
         id: AvatarId(id.0),
         quality_type,
+        avatar_identity_type: AvatarIdentityType::Normal,
+        use_type: AvatarUseType::Formal,
+        feature_tag_group_id: id.0,
         skill_depot_id: depot(id),
         initial_weapon: BLADE,
         ..AvatarRow::default()
@@ -211,7 +229,12 @@ fn weapon_tables() -> WeaponTables {
         FOUR_WEAPON,
         THREE_WEAPON,
     ];
-    let rows = weapons.map(|id| WeaponRow { id, ..WeaponRow::default() });
+    // 11501 is a five-star, 11401 a four-star.
+    let rows = weapons.map(|id| WeaponRow {
+        id,
+        rank_level: id.0 / 100 % 10,
+        ..WeaponRow::default()
+    });
 
     WeaponTables {
         weapons: Table::from_rows("weapons", rows.into()).unwrap(),
@@ -544,6 +567,46 @@ pub(crate) fn tables_with(edit: impl Fn(&mut GachaBannerRow)) -> GachaTables {
     tables.banners = Table::from_rows("banners", rows.collect()).unwrap();
 
     tables
+}
+
+/// `test_pack` with `OTHER_PROMO`'s wish-2 row, and a standard pool of its own.
+pub(crate) fn pick_pack() -> ResourcePack {
+    let mut tables = tables_with(|row| {
+        if row.id == STANDARD {
+            row.pool_id = 3;
+        }
+    });
+
+    let other = GachaBannerRow {
+        id: OTHER_CHARACTER,
+        gacha_type: GachaType::SpecialActivityAvatar,
+        up: vec![
+            up(Rarity::S5, 500, &[OTHER_PROMO]),
+            up(Rarity::S4, 500, &[FOUR]),
+        ],
+        display_up4: vec![FOUR],
+        prefab_path: "GachaShowPanel_A044".to_owned(),
+        ..tables.banners.get(CHARACTER).unwrap().clone()
+    };
+    let mut banners: Vec<_> = tables.banners.iter().cloned().collect();
+    banners.push(other);
+    tables.banners = Table::from_rows("banners", banners).unwrap();
+
+    let mut pools: Vec<_> = tables.pools.iter().copied().collect();
+    pools.extend([
+        pooled(1, OTHER_PROMO, GachaItemType::AvatarS5),
+        pooled(3, STANDARD_FIVE, GachaItemType::AvatarS5),
+        pooled(3, OTHER_FIVE_WEAPON, GachaItemType::WeaponS5),
+        pooled(3, FOUR, GachaItemType::AvatarS4),
+        pooled(3, FOUR_WEAPON, GachaItemType::WeaponS4),
+        pooled(3, THREE_WEAPON, GachaItemType::WeaponS3),
+    ]);
+    tables.pools = MultiTable::from_rows("pools", pools);
+
+    let mut pack = test_pack();
+    pack.set_gacha(tables);
+
+    pack
 }
 
 /// `test_pack` with every avatar in pools, up, display lists and rules written as its card.

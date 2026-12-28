@@ -18,9 +18,10 @@ use open_shen_resources::{
     OpenStateRow, ResourcePack, RewardRow, RoleCombatAvatarConfigRow, RoleCombatBuildRow,
     RoleCombatBuildTagRow, RoleCombatChanceEffectRow, RoleCombatChanceRow, RoleCombatDifficultyRow,
     RoleCombatExtraLevelTargetRow, RoleCombatFightEntry, RoleCombatFightMonster,
-    RoleCombatFightRuleRow, RoleCombatLevelFightRow, RoleCombatLevelRow, RoleCombatRewardRow,
+    RoleCombatFightRuleRow, RoleCombatLevelFightRow, RoleCombatLevelRow, RoleCombatMedalRewardRow,
+    RoleCombatOneOffRewardRow, RoleCombatOneOffTarotRewardRow, RoleCombatRewardRow,
     RoleCombatRoundRow, RoleCombatScheduleRow, RoleCombatTables, Table, TrialAvatarRow,
-    TrialAvatarTemplateRow, WeaponRow, WeaponTables,
+    TrialAvatarTemplateRow, WatcherTables, WeaponRow, WeaponTables,
 };
 use open_shen_types::{
     AvatarId, ClientSeq, DungeonId, GroupId, Guid, ItemCount, ItemId, ItemType, MonsterId,
@@ -101,9 +102,10 @@ pub(crate) const BLOOM_EVOLUTION: u32 = 12;
 
 /// A rare cache of 20, 60 or 90 coin, a plain one of two rerolls.
 pub(crate) const COIN_CHANCE: u32 = 3101;
-pub(crate) const REFRESH_CHANCE: u32 = 101;
+pub(crate) const REFRESH_CHANCE: u32 = 114;
 
 const REWARD_GROUP: u32 = 4;
+const MEDAL_GROUP: u32 = 2;
 const REWARD: RewardId = RewardId(700_161);
 pub(crate) const REWARD_ITEM: ItemId = ItemId(104_365);
 pub(crate) const REWARD_COUNT: u32 = 6;
@@ -178,6 +180,12 @@ pub(crate) fn role_combat_tables() -> RoleCombatTables {
         levels: table(levels()),
         targets: table(targets()),
         rewards: table(rewards()),
+        medal_rewards: table(vec![medal_reward(3), medal_reward(6)]),
+        one_off_rewards: table(vec![one_off_reward(1), one_off_reward(2)]),
+        one_off_tarot_rewards: table(vec![RoleCombatOneOffTarotRewardRow {
+            tarot_count: 1,
+            reward_id: REWARD.0,
+        }]),
         chances: table(chances()),
         chance_effects: table(chance_effects()),
         build_tags: table(build_tags()),
@@ -212,6 +220,7 @@ fn schedules() -> Vec<RoleCombatScheduleRow> {
         difficulty_ids: vec![DIFFICULTY - 1, DIFFICULTY],
         avatar_config_id: 1,
         reward_group: REWARD_GROUP,
+        medal_group: MEDAL_GROUP,
     };
 
     vec![
@@ -346,9 +355,26 @@ fn rewards() -> Vec<RoleCombatRewardRow> {
     vec![reward(1, 0), reward(2, 0), reward(2, 1)]
 }
 
+fn medal_reward(medal_count: u32) -> RoleCombatMedalRewardRow {
+    RoleCombatMedalRewardRow {
+        group: MEDAL_GROUP,
+        medal_count,
+        reward_id: REWARD.0,
+    }
+}
+
+fn one_off_reward(round: u32) -> RoleCombatOneOffRewardRow {
+    RoleCombatOneOffRewardRow { round, reward_id: REWARD.0 }
+}
+
 fn chances() -> Vec<RoleCombatChanceRow> {
-    let chance =
-        |id, tag, effect_ids, takes_one| RoleCombatChanceRow { id, tag, effect_ids, takes_one };
+    let chance = |id, tag, effect_ids, takes_one| RoleCombatChanceRow {
+        id,
+        tag,
+        effect_ids,
+        takes_one,
+        ..RoleCombatChanceRow::default()
+    };
 
     vec![
         chance(COIN_CHANCE, 200, vec![1, 2, 3], true),
@@ -423,7 +449,7 @@ fn chance_effects() -> Vec<RoleCombatChanceEffectRow> {
         effect(2, "AFTER_SELECT_CARD_ADD_COIN", "60"),
         effect(3, "AFTER_SELECT_CARD_ADD_COIN", "90"),
         effect(4, "AFTER_SELECT_CARD_ADD_REFRESH_COUNT", "2"),
-        effect(5, "AFTER_SELECT_CARD_ADD_BUILD_ALL_SGV_VALUE", "1"),
+        effect(5, "LEVEL_END_DOUBLE_EXTRA_COIN", ""),
     ]
 }
 
@@ -532,6 +558,7 @@ fn avatar_tables() -> AvatarTables {
 fn test_pack() -> ResourcePack {
     let mut pack = ResourcePack::for_tests("7.2.0");
     pack.set_avatar(avatar_tables());
+    pack.set_watcher(WatcherTables::default());
     let blade = WeaponRow { id: BLADE, ..WeaponRow::default() };
     pack.set_weapon(WeaponTables {
         weapons: Table::from_rows("weapons", vec![blade]).unwrap(),
@@ -627,13 +654,17 @@ impl Harness {
     }
 
     /// Runs the registered request handler as the player sent it, settles, decodes the answer.
-    pub fn request<Q: Command, P: Command>(&mut self, req: Q) -> P {
-        let ctx = HandlerCtx {
+    pub fn ctx(&self) -> HandlerCtx {
+        HandlerCtx {
             uid: UID,
             player: self.player,
             client_seq: ClientSeq(1),
             sent_ms: None,
-        };
+        }
+    }
+
+    pub fn request<Q: Command, P: Command>(&mut self, req: Q) -> P {
+        let ctx = self.ctx();
 
         let registry = self.registry.clone();
         let Some(Handler::Request(handler)) = registry.handler(Q::KIND) else {
@@ -676,6 +707,11 @@ impl Harness {
 
     pub fn set_now(&mut self, now: UnixMillis) {
         self.world.resource_mut::<WallClock>().set(now);
+    }
+
+    pub fn fire_timers(&mut self) {
+        fire_due(&mut self.world, &mut |_| {});
+        self.settle();
     }
 
     pub fn settle(&mut self) {

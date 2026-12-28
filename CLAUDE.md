@@ -195,7 +195,10 @@ itibaren her iş kurallara uygun `feat`/`fix`/`refactor` + `docs` commit'leriyle
 | 23 | Abyss'te yeniden başlatınca bekleme süreleri sıfırlanıyor | çalışıyor (DUN-66, 2026-12-23) |
 | 24 | Upstream v0.1.8 merge, 7.3 protokolü `ed0171d` | çalışıyor, yüklendi (2026-12-24); Kasvetli Taarruz'un takım kutuları ve sayfanın kapanması düzelmedi |
 | 25 | Upstream v0.1.10 merge, Kasvetli Taarruz upstream'in kodu | çalışıyor, yüklendi (2026-12-24); Taarruz'un sayfası kapanıyor, can çubuğu geldi, takım kutuları hâlâ boş |
-| 26-29 | Sıfırdan dünya, v0.1.12, Dragonspine, battle pass | yalnız `test/sifirdan-dunya` dalında; notları o dalın `CLAUDE.md`'sinde |
+| 26 | Sıfırdan dünya: `sunucu73-sifirdan.bat`, artırılmış ödüller (`[game.boost]`), `banner` komutu | ayrı dalda yüklü (`test/sifirdan-dunya`), kullanıcı oynuyor; Abyss, boss, günlük görev, banner denenmedi (ACC-908/909) |
+| 27 | Upstream v0.1.12 merge (`test/sifirdan-dunya` üstüne), kopyada deneme: `sunucu73-deneme.bat` | çalışıyor, asıl hesap geçti (2026-12-26); ayrıntılı kontroller `TESTLER.md` A11'de |
+| 28 | Evre değişince canavarlar siliniyordu (`GoToGroupSuite`), Dragonspine'ın Ruin Grader dövüşleri | çalışıyor, yüklendi (`test/sifirdan-dunya`, 2026-12-26); buz ve altındaki dövüş dahil |
+| 29 | Battle pass premium açık ve ödülleri 10 kat, Welkin 1 Mora ve günde 50.000 primogem (`[game.boost]`) | çalışıyor (2026-12-26); Welkin'in ertesi günkü ödülü henüz görülmedi |
 | 30 | `stamina` komutu: sınırsız stamina | çalışıyor, iki dala da yüklendi (2026-12-27); dalış denenmedi (ACC-911) |
 
 ### 1. Odette ve Furina yetenek sorunu
@@ -1788,6 +1791,116 @@ testleri, tam workspace testi, gerçek pack testleri.
 **PC'de deneme:** `TESTLER.md` A9. Geri dönüş: `git switch work/current-state`, submodule güncelle, `proto73.ps1`, ve
 **eski pack** (`pack\7.3-yedek`) ile kayıt yedeği (`data73-yedek2`) geri.
 
+### 26. Sıfırdan dünya: ayrı kayıt, artırılmış ödüller, seçmeli banner (AYRI DALDA, DENENİYOR, 2026-12-25)
+
+**Kullanıcının isteği:** eski hesap (her şeyi açık, test hesabı) kaybolmadan ikinci bir hesabı sıfırdan, normale yakın
+oynamak; karakterleri bannerdan çıkarmak. Dal `test/sifirdan-dunya` (taban `0113cb334`), bundle ile verildi.
+
+**Dal GitHub'da ayrı duruyor (kullanıcının kararı, 2026-12-25):** `work/current-state`'e, bütün ödüller ve banner oyunda
+görülünce ve kullanıcı onaylayınca birleştirilir. Bu dünyayla ilgili düzeltmeler ve yeni istekler o zamana kadar bu
+dala gider. Kullanıcının PC'si bu dalda. İlk izlenim "düzgün görünüyor"; madde madde sonuç `TESTLER.md` A10'da.
+
+- **Ayrı dünya:** `sunucu73-sifirdan.bat` -> `resources/open-shen-7.3-sifirdan.toml`, kayıt `data73-sifirdan/` (kendisi
+  oluşur), log `sunucu73-sifirdan.log`. Eski dünya `sunucu73.bat` ve `data73/`; kod ortak, ayarlar yalnız yeni config'te.
+  İkisi aynı portları kullanır, aynı anda açılmaz. Bir test iki config'in ortak veritabanı olmadığını denetler.
+  `default_permissions = ["command.*"]` (yoksa yeni hesap sohbetten komut çalıştıramaz), `free_recharge = false`.
+- **Ödüller (`[game.boost]`, player-core `item/boost.rs`, ACC-908):** sandık 500/1000/2000/4000 primogem, sandıktaki mora,
+  kitap ve malzeme 3 kat, artifact 2 kat, tecrübe aynı; ley line'da mora ve tecrübe kitabı 100 kat;
+  ışınlanma noktası ve zindan girişi 500, heykel 1000, heykelin her seviyesi 2000; canavar ve boss malzemesi 3 kat
+  (şans, mora, tecrübe, artifact aynı);
+  görev başı 5000 + Katheryne 5000 (günde 25.000); Abyss oda ve yıldız
+  ödülleri 10 kat, 11. ve 12. katta 3/6/9 yıldızda 1/1/2 iksir (üreticisi olmayana üretici de); resin sınırı 1000,
+  dakikada 1; CR/CD ağırlığı 3 kat (ana özellik, yeni alt özellik, yükseltme); üreticide set sınırı yok (istemciye
+  tanımlama sayısı hiç söylenmez, yoksa düğmeyi kendisi kapatır). Anahtar yazılmazsa resmî değer.
+  - Artırılan miktarlar pack'in üretim sınırlarını (`ItemLimit`) atlar. Sandığın nadirliği gadget'ın adından
+    (`FallbackKind`), yani pack'te hiç primogem'i olmayan düşük seviye Mondstadt sandıkları da 500 verir.
+  - Ekranda eski sayılar kalabilir (`/200`, görev sayfasının önizlemesi): istemcinin kendi verisi.
+- **`banner character|weapon @s <isim>` (`[game.gacha] pick_banner`, feature-gacha `pick.rs`, ACC-909):** seçilen 5 yıldızın
+  etkinlik bannerı, o türün öncekinin yerine. Kaybedince başka **sınırlı** 5 yıldız (standart havuzdakiler 0 ağırlıkta),
+  sonraki kesin seçilen; pity, garanti ve Capturing Radiance seçim değişince sürer (bütün seçimler tek kayıt takvimi
+  numarasında). Silahta kader yolu kendiliğinden seçilene ayarlı. Seçim oyuncunun kaydında. Satırı olmayan (Mitya, bazı
+  silahlar) en yeni bannerın görseliyle açılır.
+- **7.3'te yeni hesap açma çalışıyor** (kullanıcı 2026-12-25'te açtı, oyunun başı sorunsuz). Hikâyenin devamı bilinmiyor.
+- Artırılan ödüller geçmişe işlemez (açılmış nokta, heykel, görev); eksik `give @s 201 <miktar>` ile verilir. `unlockmap`
+  her noktayı "yeni açıldı" saydığı için nokta ödüllerinin hepsini birden verir.
+- **Sonraya kalan (kullanıcıya önerildi, B yolu):** tek bannerda bütün karakterler, resmî Chronicled Wish ekranı (tür 500).
+  Panelinin adı bilinmiyor, 7.3'ün `GachaInfo`'sunda `CLNFFFPCMJA` (829) ve `KNLNGGGFJDI` (1936) eşlenmemiş.
+
+### 27. Upstream v0.1.12 merge, sıfırdan dünyanın üstüne (ÇALIŞIYOR, YÜKLENDİ, 2026-12-26)
+
+**Kullanıcının PC'si (2026-12-26):** önce kopyada (`sunucu73-deneme.bat`), sonra asıl hesapta (`sunucu73-sifirdan.bat`) açıldı;
+"her şey iyi gibi görünüyor". Madde madde sonuç bildirilmedi. Deneme logunda oyun sırasında `error` ya da `panicked` yok;
+açılıştaki `quest share config ... skipped` satırları (DEBUG) eskiden beri var. Yeni pack artık `pack\7.3`, eskisi
+`pack\7.3-eski`; yedekler `data73-sifirdan-yedek` ve `data73-yedek3` (geçişten önceki hâller).
+
+**Taban `test/sifirdan-dunya` (`e201e222`), `work/current-state` değil:** kullanıcı aktif olarak `data73-sifirdan`'daki
+hesapla oynuyor, ödüller ve `banner` o dalda. Üstüne `upstream/main` (`6c0d88f51`, v0.1.11 ve v0.1.12, 165 commit). Dal
+`test/upstream-0.1.12`, bundle ile verildi. Protokol `412cbe2` -> `8703549`; istemci submodule'ü aynı.
+
+- **Kayıt:** upstream yalnız yeni alan ve yeni parça ekliyor, hiçbir parçanın sürümü yükselmiyor. Yine de aktif hesap önce
+  kopyada denenir: `sunucu73-deneme.bat` ilk açılışta `data73-sifirdan`'ı `data73-deneme`'ye kopyalar, ortam değişkenleriyle
+  yalnız onu ve `pack\7.3-yeni`'yi açar. GM komutları (`quest finish`, `give`) da orada denenir.
+- **v0.1.11'e geçilmez:** kurucusuyla gitmesi gereken buz yaratıklarını yanlış kaydediyor, v0.1.12 girişte iade ediyor.
+- **`proto73.ps1` hâlâ gerekli:** `TowerLevelStarCondData` upstream'de aynı (`cond_value` 2, `star_cond_index` 7).
+- **Pack yeniden derlendi; `abyss73.ps1` artık gereksiz, çalıştırılmaz.** Yeni pack'te sezon 126'nın 12. kat bossları hazır
+  (aynı kadro; Winged Lion `26310503`, Glacial Wolf `26300504`, duruşlarıyla), betik bu yüzden altı `ATLANDI` verir ve hiçbir
+  şey yazmaz.
+- PC'de dalın son commit'i eksikti (bundle "lacks these prerequisite commits" dedi): bundle'dan önce
+  `git fetch origin <dal>` çalıştırt. Logda `Select-String` harf ayırmaz, hata ararken `-CaseSensitive` kullan.
+- **Çakışmalar (3):** player-core `avatar/mod.rs`, `avatar/skill/depot.rs` (iki taraf da eklemiş), CATALOGUE.
+- **Git'in görmediği çift iş:** `SGV_MoonPhaseLevel`'ı artık upstream de yazıyor (game `seam/avatar/moon_phase.rs`, co-op'ta
+  sahadakileri sayar, Damselette'in kutsaması 2 verir). Bizim world-ability kodumuz (madde 9) silindi, yoksa kutsamayı
+  ezerdi; `set_team_counter_values` -> `set_hexenzirkel_level`. ACC-907'nin iki kontrolü yeniden işaretsiz.
+
+**Upstream'den gelenler:** Kasvetli Taarruz'un artifact ödülü (Zor+, arenada çiçek; sezonun ilk 10 günü, 5269014 için 2 Ocak
+10:00'a kadar; oyunda doğrulanmamış), rastgele arena, eski oturumun geç kaydının reddi, KCP kopma tespiti, Snezhnaya treni,
+Nod-Krai hatları, buz yaratıkları, dünya bossları, Theater ödülleri, görev düzeltmeleri, hızlı açılış. Düzeldiğine dair kayıt
+yok: Taarruz'un takım kutuları ve kalan süresi, Abyss "Ödülleri Al" (madde 10).
+
+**Kontrol (sandbox, kararlı derleyici, bu kez protokolün tamamıyla):** bütün sunucu (v72 ve v73) `cargo check` ile geçti.
+Testler: game 1921 (plugin hariç), player-core 1251, world-ability 548, world-gadget 985, player-quest 1102, exploration 470,
+gacha 161, tower 165, resources 1350, transport 516, data 455, kcp 96, open-shen 43, kırmızı yok. player-core, world-ability,
+gacha ve game clippy'si temiz; `command_reference` geçti. Çalışmayan: plugin (WASM) testlerinin tamamı, tam workspace, gerçek
+pack testleri. Bellek yetmediği için `-j1` ve `CARGO_PROFILE_DEV_DEBUG=0`.
+
+**PC'de deneme:** `TESTLER.md` A11. Geri dönüş: `git switch test/sifirdan-dunya`, submodule güncelle, `proto73.ps1`.
+
+### 28. Evre değişince canavarlar siliniyordu: Dragonspine dövüşleri (ÇALIŞIYOR, YÜKLENDİ, 2026-12-26)
+
+- **Şikâyet:** Entombed City Outskirts'te (sahne 3, x 1172, z -549) sütun bulmacası çözülüp sandık açılınca iki Ruin
+  Guard, sonra Ruin Grader uyanmalı, o ölünce buz kırılmalı; hiçbiri olmuyordu.
+- **Sebep:** dövüş grubu `133008048`. Sandık `count`'u 4 yapar, grup `GoToGroupSuite` ile evre 1'den 3'e geçer ve aynı
+  eylem iki uyuyan muhafızı (48013, 48015) uyandırır. Upstream'in `go_to_suite`'i yeni evrede yazmayan bütün üyeleri
+  siliyordu, muhafızlar o anda yok oluyordu. Logda grup evre 3'teydi, yalnız uyuyan Grader (48014) duruyordu.
+- **Kanıt (Dragonspine'ın 640 grup script'i):** evre değiştikten sonra eski canavarı bekleyen dört yer var: `133008048`
+  1->3 ve 3->5, `133008382` 2->1 (buzun altındaki iki Grader), `133008507` 1->2. Canavarın gitmesini bekleyen yer bulunmadı.
+  Yükleme de aynı yönde: evre 3'ün `ANY_MONSTER_LIVE` tetikleyicileri kayıttan dönen 48013/48015'i uyanık olanla değiştirir.
+- **Düzeltme:** world-group `suite.rs` `go_to_suite` yaşayan canavarları bırakır (`LivingMonsters::Keep`); gadget, bölge ve
+  NPC'ler eskisi gibi gider. `RefreshGroup` ve GM `group suite` değişmedi. Resmî kod görülmedi, çıkarım; başka bölgelerin
+  script'leri taranmadı. Belirti "evre değişince eski canavarlar ortada kaldı" ise ilk bakılacak yer burası.
+- **Buz:** grup `133008312`, görev 7014121 bitince 4 sn sonra kırılır; görev açık değilse Grader ölse de kırılmaz.
+- **Kullanıcının PC'si (2026-12-26):** derlendi, `cargo test -p open-shen-world-group suite` 62 geçti; oyunda iki
+  muhafız, Grader, buzun kırılması ve alttaki iki Grader (`133008382`) çalışıyor. `133008507` denenmedi. Çalışmayan:
+  `a_monster_kept_by_a_go_to_comes_back_at_load` (`suite` filtresine takılmıyor), clippy, tam kapı.
+- **Takılı kalan kaydı geri almak:** `group setvar @s 133008048 count 0`, `group suite @s 133008048 1`, muhafızlar görününce
+  `group setvar @s 133008048 count 4`.
+
+### 29. Battle pass premium ve 10 kat ödül, 1 Mora'lık Welkin (ÇALIŞIYOR, 2026-12-26)
+
+- **İstek:** battle pass premium'u açık gelsin, ödülleri silah hariç 10 kat olsun; Welkin Paimon'un dükkânından 1 Mora'ya
+  alınsın, her gün 50.000 primogem versin, genesis (300) normal kalsın. Yalnız sıfırdan dünyanın config'inde açık.
+- **`[game.boost.battle_pass]`** `premium`, `times` (ACC-910): sezon tazelenirken (giriş, günlük sıfırlama, yeni sezon) `Track::Paid`;
+  Gnostic Hymn katı, Chorus'un +10 seviyesi ve hediyesi yok. Ödül çarpanı `BattlePassBoost::apply`: para, artifact ve
+  malzeme; silah, silah sunan sandık ve çantanın almayacağı kadar olan (isim kartı gibi tekli) eşya 1 kalır.
+- **Tuzak:** seçmeli sandık (`AddSelectItem`, `GrantSelectReward`) kaç tane kullanılırsa kullanılsın bir kez verir. Seçimle alınınca
+  bir sandık açılır, seçilen ödül çarpılır (`raise_pick`); seçimsiz alınınca çantaya 10 sandık gelir.
+- **`[game.boost.welkin]`** `price`, `primogems`: `on_recharge` kart siparişini `free_recharge` kapalıyken de Mora ile tamamlar;
+  kristal paketleri ve battle pass ürünleri reddedilmeye (661) devam eder. Günlük miktar sayfaya da bizden gider.
+- **Bilinen:** battle pass sayfası eski miktarları, Welkin sayfası gerçek para fiyatını yazar (istemci/sdk fiyat listesi). Satın alma
+  akışı 7.3'te de çalışıyor. Komutla vermek: `recharge @s card 101` ya da `give @s 1202 1`. Welkin 180 günü aşınca yeni alım reddedilir. Alınmış battle pass ödülleri geçmişe dönük artmaz.
+- **Kullanıcının PC'si (2026-12-26):** `cargo test -p open-shen-feature-shop` 220 geçti, yalnız `schema.lock` kırmızı (Windows satır sonu).
+  Oyunda premium kat, 10 kat ödül, tek silah, 1 Mora'lık Welkin ve satılmayan kristal paketi görüldü. Açık: ertesi günkü 50.000.
+
 ### 30. Sınırsız stamina: `stamina <player> on|off` (ÇALIŞIYOR, YÜKLENDİ, 2026-12-27)
 
 - Kullanım: `stamina @s on`, `stamina @s off`. İzin `command.stamina` (`.others`). Kayda yazılır (`world-combat/gm-stamina`,
@@ -1934,12 +2047,25 @@ testleri, tam workspace testi, gerçek pack testleri.
   INDEX.md}` ve yeni `ley_line_{challenge,gallery,page}.rs`; `docs/CATALOGUE.md` FUT-12 (22. madde)
 - player-core `src/avatar/{info,mod}.rs`, `src/avatar/INDEX.md`; game `src/seam/dungeon/tower.rs`, `src/seam/INDEX.md`;
   `docs/CATALOGUE.md` DUN-66 (23. madde)
+- `sunucu73-sifirdan.bat`, `resources/open-shen-7.3-sifirdan.toml` (yeni); player-core `item/{boost.rs (yeni),mod.rs,
+  equipment.rs}`, `item/relic/{mod,upgrade,offer,dust}.rs`, `basic/{mod,resin}.rs`; player-quest `daily/mod.rs`;
+  feature-tower `settle/reward.rs`; feature-exploration `reward.rs`, `city/{mod,explore}.rs`; feature-gacha `{pick.rs (yeni),banner,handlers,lib,save,state,testing}.rs`,
+  `proto/{save.proto,schema.lock}`; game `config.rs`, `preset.rs`, `builder.rs`, `seam/{interact,gacha,monster_drop}.rs`,
+  `commands/{mod.rs,banner.rs (yeni)}`; types `command_grants.rs`; open-shen `all_in_one/mod.rs` (test); `.gitignore`;
+  `docs/CATALOGUE.md` ACC-908/909 (26. madde)
+- world-group `src/{suite,spawn,persist}.rs`, `INDEX.md`; `docs/CATALOGUE.md` WLD-163 (28. madde)
+- player-core `item/{boost.rs,use_item/mod.rs,INDEX.md}`; feature-shop `recharge.rs`, `battle_pass/{handlers,schedule}.rs`; game
+  `config.rs`, `preset.rs`; `resources/open-shen-7.3-sifirdan.toml`; `docs/CATALOGUE.md` ACC-910 (29. madde)
 - world-combat `src/vitals/{stamina,dive}.rs`, `src/{persist,lib}.rs`, `proto/{save.proto,schema.lock}`, `INDEX.md`; game
   `commands/{mod.rs,scene/combat.rs,INDEX.md}`, `seam/mod.rs`, `builder.rs` (test); `docs/CATALOGUE.md` ACC-911 (30. madde)
 
 ## Açık işler / sıradaki adımlar
 
-**Sıradaki iş (2026-12-24): `TESTLER.md` A9'un kalanı; istenirse Kasvetli Taarruz'un takım kutuları.**
+**Sıradaki iş (2026-12-26): `TESTLER.md` A10 ve A11'in kalanı, sonra onayla `work/current-state`'e birleştirme.**
+
+**Önceki (2026-12-25): madde 26'nın oyun içi denemesi (`TESTLER.md` A10), sonra onayla `work/current-state`'e
+birleştirme.**
+Önceki: `TESTLER.md` A9'un kalanı; istenirse Kasvetli Taarruz'un takım kutuları.
 
 **Önceki (2026-12-23): upstream'in 7.3 protokolünü beklemek (geldi, madde 24).** Kasvetli Taarruz (madde 22) oynanıyor ve yüklendi;
 kullanıcı kalan eksiklere (takım kutuları, sayfanın kapanması, üst can çubuğu, sol panel) upstream protokolü
@@ -2152,5 +2278,14 @@ Yeni satırı en alta ekle: `YYYY-MM-DD: ne yapıldı (commit)`.
 - 2026-12-24: Madde 24 yüklendi. Madde 25: upstream v0.1.10 `test/upstream-0.1.10` dalında birleştirildi; Kasvetli
   Taarruz upstream'in koduna geçti, iki `taarruz` betiği silindi, bizim ACC kayıtları 9xx'e taşındı. `abyss73.ps1` yeni
   pack'e uyarlandı. Kullanıcı ana kontrolleri oyunda doğruladı.
+- 2026-12-25: Madde 26: sıfırdan oynanacak ikinci 7.3 dünyası, `[game.boost]` ödülleri ve `banner` komutu
+  `test/sifirdan-dunya` dalında yazıldı; kullanıcının isteğiyle ayrı dal olarak yüklendi, birleştirme denemeden sonra.
+- 2026-12-26: Madde 27: upstream v0.1.12, aktif hesabın dalı `test/sifirdan-dunya` üstünde birleştirildi
+  (`test/upstream-0.1.12`); Moonsign yazımı upstream'e geçti, `sunucu73-deneme.bat` eklendi. Kopyada denendi, asıl hesap geçti ve yüklendi.
+- 2026-12-26: Madde 28: `GoToGroupSuite` yaşayan canavarları silmiyor; Dragonspine'ın Ruin Guard ve Ruin Grader dövüşleri
+  bu yüzden başlamıyordu. Kullanıcı derledi, oyunda düzeldiğini söyledi ve yükletti.
+  Commit'ler: `fix(world-group)`, `docs`.
+- 2026-12-26: Madde 28'in kalan iki kontrolü (buz, alttaki iki Ruin Grader) oyunda geçti. Madde 29: battle pass premium ve 10 kat
+  ödül, 1 Mora'lık Welkin günde 50.000 primogem. Kullanıcı derledi ve oyunda doğruladı. Commit'ler: `feat`, `docs`.
 - 2026-12-27: Madde 30: `stamina <player> on|off` (sınırsız stamina). Kullanıcı derledi, oyunda doğruladı (dalış açık) ve iki dala da yükletti. Commit'ler:
   `feat(game)`, `docs`.

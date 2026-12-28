@@ -11,6 +11,7 @@ use super::{ChosenRolls, add_rolls, affix_depot, pick};
 use crate::basic::open_state::OpenStateId;
 use crate::event::{PlayerEventKind, emit_player};
 use crate::item::Reliquary;
+use crate::item::boost::boost;
 use crate::item::equipment::{chosen_props, relic_summary};
 use crate::item::notify::queue_change;
 use crate::item::pay::{Cost, CostToken, check_cost, check_equipment_cost, owned_equipment, pay};
@@ -249,6 +250,7 @@ pub fn upgrade(world: &mut World, plan: UpgradePlan) -> Upgraded {
         return Upgraded::default();
     };
 
+    let crit = boost(world).relic.crit_weight;
     let mut rng = world.resource_mut::<WorldRng>();
     let mut below = |bound| rng.below(bound);
     let power_up_rate = roll_power_up(&data.item().reliquary_powerups, &mut below);
@@ -282,7 +284,7 @@ pub fn upgrade(world: &mut World, plan: UpgradePlan) -> Upgraded {
         main_prop,
         &mut append_props,
         applied.append_rolls,
-        ChosenRolls { chosen: &chosen, guaranteed, left },
+        ChosenRolls { chosen: &chosen, guaranteed, left, crit },
         &mut below,
     );
 

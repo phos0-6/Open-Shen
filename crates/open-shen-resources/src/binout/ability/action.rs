@@ -3,7 +3,7 @@
 use std::collections::BTreeMap;
 use std::sync::Arc;
 
-use open_shen_types::{FightProp, GadgetId, ItemId, MonsterId};
+use open_shen_types::{FightProp, GadgetId, ItemId, MonsterId, QuestId, SkillDepotId};
 use serde::Deserialize;
 use serde::de::Deserializer;
 use serde_json::Value;
@@ -40,8 +40,10 @@ pub enum ActionKind {
     AvatarSkillStart,
     CallPlayerSnezhnayaTrain,
     CaptureAnimalByAvatar,
+    ChangeAvatarByQuest,
     ChangeEnviroWeather,
     ChangeGadgetState,
+    ChangeMagnetPower,
     ChangePhlogiston,
     ChangeTag,
     ClearShareCd,
@@ -54,6 +56,10 @@ pub enum ActionKind {
     DropSubfield,
     EquipAffixStart,
     ExecuteGadgetLua,
+    ForceCancelAbsorbThrow,
+    ForceCancelAbsorbThrowGadget,
+    ForceCancelTeamAbsorbThrow,
+    GadgetReborn,
     GenerateElemBall,
     GetFightProperty,
     GetTeamTotalMaxEnergyToOverrideMap,
@@ -65,8 +71,10 @@ pub enum ActionKind {
     LevelBankClearZone,
     LevelBankRemoveStuff,
     LoseHp,
+    ManipulateDiveStamina,
     ModifyAvatarSkillCd,
     ReduceHpDebts,
+    RefreshCycleDropSubfield,
     RemoveServerBuff,
     RequestEscoffierFood,
     ResetAbilitySpecial,
@@ -83,17 +91,21 @@ pub enum ActionKind {
     SetGlobalValueByTargetDistance,
     SetGlobalValueToOverrideMap,
     SetGlobalValueV2,
+    SetLunarisLevel,
     SetOvergrowDamgeToGlobalValue,
     SetOverrideMapValue,
     SetRandomOverrideMapValue,
     SetRegionalPlayVarValue,
     SetSystemValueToOverrideMap,
     SetTeamFightPropertyToOverrideMapKey,
+    SpectacleBuildRecreateGadget,
     Summon,
+    SwitchTrialPlayerElement,
     TriggerAttackEvent,
     TriggerAttackTargetMapEvent,
     TriggerCreateGadgetToEquipPart,
     TriggerDropEquipParts,
+    TriggerSingleMagnet,
     TriggerThrowEquipPart,
     UseItem,
     Other,
@@ -102,7 +114,7 @@ pub enum ActionKind {
 impl ActionKind {
     pub const COUNT: usize = Self::Other as usize + 1;
 
-    pub const SERVER: [Self; 66] = [
+    pub const SERVER: [Self; 78] = [
         Self::AddClimateMeter,
         Self::AddHpDebts,
         Self::AddRegionalPlayVarValue,
@@ -113,8 +125,10 @@ impl ActionKind {
         Self::AvatarSkillStart,
         Self::CallPlayerSnezhnayaTrain,
         Self::CaptureAnimalByAvatar,
+        Self::ChangeAvatarByQuest,
         Self::ChangeEnviroWeather,
         Self::ChangeGadgetState,
+        Self::ChangeMagnetPower,
         Self::ChangePhlogiston,
         Self::ChangeTag,
         Self::ClearShareCd,
@@ -127,6 +141,10 @@ impl ActionKind {
         Self::DropSubfield,
         Self::EquipAffixStart,
         Self::ExecuteGadgetLua,
+        Self::ForceCancelAbsorbThrow,
+        Self::ForceCancelAbsorbThrowGadget,
+        Self::ForceCancelTeamAbsorbThrow,
+        Self::GadgetReborn,
         Self::GenerateElemBall,
         Self::GetFightProperty,
         Self::GetTeamTotalMaxEnergyToOverrideMap,
@@ -138,8 +156,10 @@ impl ActionKind {
         Self::LevelBankClearZone,
         Self::LevelBankRemoveStuff,
         Self::LoseHp,
+        Self::ManipulateDiveStamina,
         Self::ModifyAvatarSkillCd,
         Self::ReduceHpDebts,
+        Self::RefreshCycleDropSubfield,
         Self::RemoveServerBuff,
         Self::RequestEscoffierFood,
         Self::ResetAbilitySpecial,
@@ -156,17 +176,21 @@ impl ActionKind {
         Self::SetGlobalValueByTargetDistance,
         Self::SetGlobalValueToOverrideMap,
         Self::SetGlobalValueV2,
+        Self::SetLunarisLevel,
         Self::SetOvergrowDamgeToGlobalValue,
         Self::SetOverrideMapValue,
         Self::SetRandomOverrideMapValue,
         Self::SetRegionalPlayVarValue,
         Self::SetSystemValueToOverrideMap,
         Self::SetTeamFightPropertyToOverrideMapKey,
+        Self::SpectacleBuildRecreateGadget,
         Self::Summon,
+        Self::SwitchTrialPlayerElement,
         Self::TriggerAttackEvent,
         Self::TriggerAttackTargetMapEvent,
         Self::TriggerCreateGadgetToEquipPart,
         Self::TriggerDropEquipParts,
+        Self::TriggerSingleMagnet,
         Self::TriggerThrowEquipPart,
         Self::UseItem,
     ];
@@ -190,8 +214,10 @@ impl ActionKind {
             Self::AvatarSkillStart => "AvatarSkillStart",
             Self::CallPlayerSnezhnayaTrain => "CallPlayerSnezhnayaTrain",
             Self::CaptureAnimalByAvatar => "CaptureAnimalByAvatar",
+            Self::ChangeAvatarByQuest => "ChangeAvatarByQuest",
             Self::ChangeEnviroWeather => "ChangeEnviroWeather",
             Self::ChangeGadgetState => "ChangeGadgetState",
+            Self::ChangeMagnetPower => "ChangeMagnetPower",
             Self::ChangePhlogiston => "ChangePhlogiston",
             Self::ChangeTag => "ChangeTag",
             Self::ClearShareCd => "ClearShareCD",
@@ -204,6 +230,10 @@ impl ActionKind {
             Self::DropSubfield => "DropSubfield",
             Self::EquipAffixStart => "EquipAffixStart",
             Self::ExecuteGadgetLua => "ExecuteGadgetLua",
+            Self::ForceCancelAbsorbThrow => "ForceCancelAbsorbThrow",
+            Self::ForceCancelAbsorbThrowGadget => "ForceCancelAbsorbThrowGadget",
+            Self::ForceCancelTeamAbsorbThrow => "ForceCancelTeamAbsorbThrow",
+            Self::GadgetReborn => "GadgetReborn",
             Self::GenerateElemBall => "GenerateElemBall",
             Self::GetFightProperty => "GetFightProperty",
             Self::GetTeamTotalMaxEnergyToOverrideMap => "GetTeamTotalMaxEnergyToOverridemap",
@@ -215,8 +245,10 @@ impl ActionKind {
             Self::LevelBankClearZone => "LevelBankClearZone",
             Self::LevelBankRemoveStuff => "LevelBankRemoveStuff",
             Self::LoseHp => "LoseHP",
+            Self::ManipulateDiveStamina => "ManipulateDiveStamina",
             Self::ModifyAvatarSkillCd => "ModifyAvatarSkillCD",
             Self::ReduceHpDebts => "ReduceHPDebts",
+            Self::RefreshCycleDropSubfield => "RefreshCycleDropSubfield",
             Self::RemoveServerBuff => "RemoveServerBuff",
             Self::RequestEscoffierFood => "RequestEscoffierFood",
             Self::ResetAbilitySpecial => "ResetAbilitySpecial",
@@ -233,17 +265,21 @@ impl ActionKind {
             Self::SetGlobalValueByTargetDistance => "SetGlobalValueByTargetDistance",
             Self::SetGlobalValueToOverrideMap => "SetGlobalValueToOverrideMap",
             Self::SetGlobalValueV2 => "SetGlobalValueV2",
+            Self::SetLunarisLevel => "SetLunarisLevel",
             Self::SetOvergrowDamgeToGlobalValue => "SetOvergrowDamgeToGlobalValue",
             Self::SetOverrideMapValue => "SetOverrideMapValue",
             Self::SetRandomOverrideMapValue => "SetRandomOverrideMapValue",
             Self::SetRegionalPlayVarValue => "SetRegionalPlayVarValue",
             Self::SetSystemValueToOverrideMap => "SetSystemValueToOverrideMap",
             Self::SetTeamFightPropertyToOverrideMapKey => "SetTeamFightPropertyToOverrideMapKey",
+            Self::SpectacleBuildRecreateGadget => "SpectacleBuildRecreateGadget",
             Self::Summon => "Summon",
+            Self::SwitchTrialPlayerElement => "SwitchTrialPlayerElement",
             Self::TriggerAttackEvent => "TriggerAttackEvent",
             Self::TriggerAttackTargetMapEvent => "TriggerAttackTargetMapEvent",
             Self::TriggerCreateGadgetToEquipPart => "TriggerCreateGadgetToEquipPart",
             Self::TriggerDropEquipParts => "TriggerDropEquipParts",
+            Self::TriggerSingleMagnet => "TriggerSingleMagnet",
             Self::TriggerThrowEquipPart => "TriggerThrowEquipPart",
             Self::UseItem => "UseItem",
             Self::Other => "Other",
@@ -278,8 +314,10 @@ pub enum ActionParams {
     GadgetState(GadgetStateParams),
     GadgetLua(GadgetLuaParams),
     Subfield(SubfieldParams),
+    CycleSubfield(CycleSubfieldParams),
     HpDebts(HpDebtsParams),
     ElemBall(ElemBallParams),
+    GadgetReborn(GadgetRebornParams),
     KillSelf(KillSelfParams),
     GlobalValueToOverrideMap(Box<GlobalValueToOverrideMapParams>),
     RandomOverrideMapValue(Box<RandomOverrideMapValueParams>),
@@ -325,6 +363,13 @@ pub enum ActionParams {
     /// `AddRegionalPlayVarValue` and `SetRegionalPlayVarValue`.
     RegionalPlayVar(RegionalPlayVarParams),
     CaptureTags(CaptureTagsParams),
+    MagnetPower(MagnetPowerParams),
+    /// The three `ForceCancel..AbsorbThrow..` actions.
+    Carry(CarryParams),
+    LunarisLevel(LunarisLevelParams),
+    AvatarByQuest(AvatarByQuestParams),
+    DiveStamina(DiveStaminaParams),
+    TrialElement(TrialElementParams),
 }
 
 #[derive(Clone, Debug, PartialEq, Deserialize)]
@@ -473,6 +518,15 @@ pub struct GadgetLuaParams {
 #[derive(Clone, Debug, Default, PartialEq, Eq, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
 pub struct SubfieldParams {
+    pub subfield_name: String,
+}
+
+/// `RefreshCycleDropSubfield`: a use of the cycle, with a drop when it names a subfield.
+#[derive(Clone, Debug, Default, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "camelCase", default)]
+pub struct CycleSubfieldParams {
+    #[serde(rename = "BMCPBBHFGIO", alias = "JDBHPGGNOJO")]
+    pub cycle_id: u32,
     pub subfield_name: String,
 }
 
@@ -902,6 +956,9 @@ pub struct CreateGadgetParams {
     pub life_by_owner_v2: bool,
     pub sight_group_with_owner: bool,
     pub enable_rotation_offset: bool,
+    /// The `SGV_` values the gadget starts with, over its config's.
+    #[serde(rename = "PFNAPOHLIJJ")]
+    pub start_values: BTreeMap<String, DynamicFloat>,
 }
 
 /// The camp a created gadget takes against its owner.
@@ -920,7 +977,7 @@ pub enum CampTargetType {
 }
 
 /// 7.2 hides `hasDrop` and `isElite`: both read false.
-#[derive(Clone, Debug, Default, PartialEq, Eq, Deserialize)]
+#[derive(Clone, Debug, Default, PartialEq, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
 pub struct SummonParams {
     #[serde(rename = "monsterID")]
@@ -937,6 +994,9 @@ pub struct SummonParams {
     pub level_delta: i32,
     #[serde(alias = "DBHGLFOFDIE", deserialize_with = "affix_ids")]
     pub affix_list: Vec<u32>,
+    /// The `SGV_` values the summon starts with, over its config's.
+    #[serde(rename = "PFNAPOHLIJJ")]
+    pub start_values: BTreeMap<String, DynamicFloat>,
 }
 
 /// A `%key` or any non-number reads 0, as no ability value resolves it here.
@@ -972,6 +1032,15 @@ impl Default for KillTrueIceGadgetParams {
     fn default() -> Self {
         Self { is_refund_material: true }
     }
+}
+
+/// Unread: `HIJIGMFBEEJ`, a bool Nod-Krai's magnet objects set (7.3 client).
+#[derive(Clone, Debug, Default, PartialEq, Deserialize)]
+#[serde(default)]
+pub struct GadgetRebornParams {
+    /// Seconds until the object is back.
+    #[serde(rename = "EGLJJILAGAC")]
+    pub delay: DynamicFloat,
 }
 
 /// `gadgetInfo.configID`, the gadget id of the target's sub creatures to kill.
@@ -1086,6 +1155,36 @@ impl Default for StateResistanceParams {
     }
 }
 
+/// `ChangeAvatarByQuest`: puts the team's avatar at `position` in front while a quest runs.
+#[derive(Clone, Debug, Default, PartialEq, Deserialize)]
+#[serde(default)]
+pub struct AvatarByQuestParams {
+    /// Counted from 1, as the quest lent the team.
+    #[serde(rename = "COEMMGHLPOJ", alias = "ALINAKKJIKE")]
+    pub position: u32,
+    /// One of them running is enough, a main quest's id here matches none.
+    #[serde(rename = "PMDKEOOMOMM", alias = "FCDPLPHIHAA")]
+    pub quest_ids: Vec<QuestId>,
+}
+
+/// `SwitchTrialPlayerElement`: the depot a lent Traveler changes to.
+#[derive(Clone, Debug, Default, PartialEq, Deserialize)]
+#[serde(default)]
+pub struct TrialElementParams {
+    #[serde(rename = "GPJHPMLGPGC")]
+    pub depot: SkillDepotId,
+}
+
+/// `ManipulateDiveStamina`, in points of the dive meter.
+#[derive(Clone, Debug, Default, PartialEq, Deserialize)]
+#[serde(default)]
+pub struct DiveStaminaParams {
+    pub value: DynamicFloat,
+    /// Does the avatar get the points? Otherwise, we take them.
+    #[serde(rename = "FPIAPKAHNLB", alias = "JOOFJCEHFFC")]
+    pub gives: bool,
+}
+
 #[derive(Default, Deserialize)]
 #[serde(default)]
 struct ValueParams {
@@ -1117,7 +1216,9 @@ impl ActionParams {
             ActionKind::ChangeGadgetState => typed(object).map(Self::GadgetState),
             ActionKind::ExecuteGadgetLua => typed(object).map(Self::GadgetLua),
             ActionKind::DropSubfield => typed(object).map(Self::Subfield),
+            ActionKind::RefreshCycleDropSubfield => typed(object).map(Self::CycleSubfield),
             ActionKind::AddHpDebts | ActionKind::ReduceHpDebts => typed(object).map(Self::HpDebts),
+            ActionKind::GadgetReborn => typed(object).map(Self::GadgetReborn),
             ActionKind::GenerateElemBall => typed(object).map(Self::ElemBall),
             ActionKind::KillSelf => typed(object).map(Self::KillSelf),
             ActionKind::SetGlobalValueToOverrideMap => {
@@ -1187,18 +1288,28 @@ impl ActionParams {
             ActionKind::ChangePhlogiston => typed(object).map(Self::ChangePhlogiston),
             ActionKind::LevelBankAddStuff
             | ActionKind::LevelBankClearZone
-            | ActionKind::LevelBankRemoveStuff => typed(object).map(Self::LevelBank),
+            | ActionKind::LevelBankRemoveStuff
+            | ActionKind::SpectacleBuildRecreateGadget => typed(object).map(Self::LevelBank),
             ActionKind::ChangeEnviroWeather => typed(object).map(Self::EnviroWeather),
             ActionKind::AttachAbilityStateResistance => typed(object).map(Self::StateResistance),
             ActionKind::AddRegionalPlayVarValue | ActionKind::SetRegionalPlayVarValue => {
                 typed(object).map(Self::RegionalPlayVar)
             }
             ActionKind::CaptureAnimalByAvatar => typed(object).map(Self::CaptureTags),
+            ActionKind::ChangeMagnetPower => typed(object).map(Self::MagnetPower),
+            ActionKind::ForceCancelAbsorbThrow
+            | ActionKind::ForceCancelAbsorbThrowGadget
+            | ActionKind::ForceCancelTeamAbsorbThrow => typed(object).map(Self::Carry),
+            ActionKind::SetLunarisLevel => typed(object).map(Self::LunarisLevel),
+            ActionKind::ChangeAvatarByQuest => typed(object).map(Self::AvatarByQuest),
+            ActionKind::ManipulateDiveStamina => typed(object).map(Self::DiveStamina),
+            ActionKind::SwitchTrialPlayerElement => typed(object).map(Self::TrialElement),
             ActionKind::DebugLog
             | ActionKind::ServerMonsterLog
             | ActionKind::RequestEscoffierFood
             | ActionKind::CallPlayerSnezhnayaTrain
             | ActionKind::ResetClimateMeter
+            | ActionKind::TriggerSingleMagnet
             | ActionKind::Other => {
                 return Self::None;
             }
@@ -1221,6 +1332,8 @@ fn typed<T: serde::de::DeserializeOwned>(object: &Value) -> Option<T> {
 /// One variant per mixin kind the server runs.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum MixinKind {
+    AbsorbThrow,
+    AbsorbThrowGadget,
     AreaLevelOverride,
     AvatarCombat,
     AvatarSteerByCamera,
@@ -1228,6 +1341,7 @@ pub enum MixinKind {
     ChangeSnezhnayaFrigidVar,
     ClampDamageReceived,
     CostStamina,
+    DamseletteMoonPhaseArea,
     Debug,
     ElementShield,
     EliteShield,
@@ -1236,6 +1350,8 @@ pub enum MixinKind {
     GlobalSubShield,
     HumanDragonCollabPickPhlogistonBall,
     LimitHpDebtsByTag,
+    LunarisLinkManager,
+    MixedMagnet,
     ModifyBeHitDamage,
     ModifyDamage,
     ModifyDamageCount,
@@ -1243,6 +1359,7 @@ pub enum MixinKind {
     MonsterDefend,
     MoveState,
     OperateEntity,
+    PluginMoveAbsorberGadget,
     ResistClimate,
     ResistSnezhnayaFrigid,
     ReviveElemEnergy,
@@ -1250,8 +1367,10 @@ pub enum MixinKind {
     ServerCreateGadgetOnKill,
     ServerFinishWatcher,
     ShieldBar,
+    SingleMagnet,
     SnezhnayaFrigid,
     SwitchHealToHpDebts,
+    VoxelRockIceExcavation,
     WindSeedSpawner,
     Other,
 }
@@ -1259,7 +1378,9 @@ pub enum MixinKind {
 impl MixinKind {
     pub const COUNT: usize = Self::Other as usize + 1;
 
-    pub const SERVER: [Self; 32] = [
+    pub const SERVER: [Self; 40] = [
+        Self::AbsorbThrow,
+        Self::AbsorbThrowGadget,
         Self::AreaLevelOverride,
         Self::AvatarCombat,
         Self::AvatarSteerByCamera,
@@ -1267,6 +1388,7 @@ impl MixinKind {
         Self::ChangeSnezhnayaFrigidVar,
         Self::ClampDamageReceived,
         Self::CostStamina,
+        Self::DamseletteMoonPhaseArea,
         Self::Debug,
         Self::ElementShield,
         Self::EliteShield,
@@ -1275,6 +1397,8 @@ impl MixinKind {
         Self::GlobalSubShield,
         Self::HumanDragonCollabPickPhlogistonBall,
         Self::LimitHpDebtsByTag,
+        Self::LunarisLinkManager,
+        Self::MixedMagnet,
         Self::ModifyBeHitDamage,
         Self::ModifyDamage,
         Self::ModifyDamageCount,
@@ -1282,6 +1406,7 @@ impl MixinKind {
         Self::MonsterDefend,
         Self::MoveState,
         Self::OperateEntity,
+        Self::PluginMoveAbsorberGadget,
         Self::ResistClimate,
         Self::ResistSnezhnayaFrigid,
         Self::ReviveElemEnergy,
@@ -1289,8 +1414,10 @@ impl MixinKind {
         Self::ServerCreateGadgetOnKill,
         Self::ServerFinishWatcher,
         Self::ShieldBar,
+        Self::SingleMagnet,
         Self::SnezhnayaFrigid,
         Self::SwitchHealToHpDebts,
+        Self::VoxelRockIceExcavation,
         Self::WindSeedSpawner,
     ];
 
@@ -1303,6 +1430,8 @@ impl MixinKind {
 
     pub const fn type_name(self) -> &'static str {
         match self {
+            Self::AbsorbThrow => "AbsorbThrowMixin",
+            Self::AbsorbThrowGadget => "AbsorbThrowGadgetMixin",
             Self::AreaLevelOverride => "AreaLevelOverrideMixin",
             Self::AvatarCombat => "AvatarCombatMixin",
             Self::AvatarSteerByCamera => "AvatarSteerByCameraMixin",
@@ -1310,6 +1439,7 @@ impl MixinKind {
             Self::ChangeSnezhnayaFrigidVar => "ChangeSnezhnayaFrigidVarMixin",
             Self::ClampDamageReceived => "ClampDamageReceivedMixin",
             Self::CostStamina => "CostStaminaMixin",
+            Self::DamseletteMoonPhaseArea => "DamseletteMoonPhaseAreaMixin",
             Self::Debug => "DebugMixin",
             Self::ElementShield => "ElementShieldMixin",
             Self::EliteShield => "EliteShieldMixin",
@@ -1318,6 +1448,8 @@ impl MixinKind {
             Self::GlobalSubShield => "GlobalSubShieldMixin",
             Self::HumanDragonCollabPickPhlogistonBall => "HumanDragonCollabPickPhlogistonBallMixin",
             Self::LimitHpDebtsByTag => "LimitHpDebtsByTagMixin",
+            Self::LunarisLinkManager => "LunarisLinkManagerMixin",
+            Self::MixedMagnet => "MixedMagnetMixin",
             Self::ModifyBeHitDamage => "ModifyBeHitDamageMixin",
             Self::ModifyDamage => "ModifyDamageMixin",
             Self::ModifyDamageCount => "ModifyDamageCountMixin",
@@ -1325,6 +1457,7 @@ impl MixinKind {
             Self::MonsterDefend => "MonsterDefendMixin",
             Self::MoveState => "MoveStateMixin",
             Self::OperateEntity => "OperateEntityMixin",
+            Self::PluginMoveAbsorberGadget => "PluginMoveAbsorberGadgetMixin",
             Self::ResistClimate => "ResistClimateMixin",
             Self::ResistSnezhnayaFrigid => "ResistSnezhnayaFrigidMixin",
             Self::ReviveElemEnergy => "ReviveElemEnergyMixin",
@@ -1332,8 +1465,10 @@ impl MixinKind {
             Self::ServerCreateGadgetOnKill => "ServerCreateGadgetOnKillMixin",
             Self::ServerFinishWatcher => "ServerFinishWatcherMixin",
             Self::ShieldBar => "ShieldBarMixin",
+            Self::SingleMagnet => "SingleMagnetMixin",
             Self::SnezhnayaFrigid => "SnezhnayaFrigidMixin",
             Self::SwitchHealToHpDebts => "SwitchHealToHPDebtsMixin",
+            Self::VoxelRockIceExcavation => "VoxelRockIceExcavationMixin",
             Self::WindSeedSpawner => "WindSeedSpawnerMixin",
             Self::Other => "Other",
         }
@@ -1373,6 +1508,9 @@ pub enum MixinParams {
     ResistFrigid(ResistFrigidParams),
     AreaLevelOverride(AreaLevelOverrideParams),
     PickPhlogistonBall(PickPhlogistonBallParams),
+    Carry(CarryParams),
+    /// `SingleMagnetMixin` and `PluginMoveAbsorberGadgetMixin`.
+    HoldSlot(HoldSlotParams),
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Deserialize)]
@@ -1572,11 +1710,13 @@ pub struct PickPhlogistonBallParams {
     pub ball_gadget: GadgetId,
 }
 
-/// `LevelBankAddStuff`, `LevelBankRemoveStuff` and `LevelBankClearZone`, which names no stuff.
+/// The three `LevelBank` actions and `SpectacleBuildRecreateGadget`.
+///
+/// `LevelBankClearZone` names no stuff.
 #[derive(Clone, Debug, Default, PartialEq, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
 pub struct LevelBankParams {
-    #[serde(rename = "PIFPKDPGOFG")]
+    #[serde(rename = "PIFPKDPGOFG", alias = "BGIFLPDKEDC")]
     pub bank_id: u32,
     #[serde(rename = "OFKHPDDFDBC")]
     pub stuff: String,
@@ -1593,6 +1733,39 @@ pub struct ChangePhlogistonActionParams {
     #[serde(alias = "MEMACNMBBDG")]
     pub cost_type: FrigidCostType,
     pub target_type: PhlogistonTarget,
+}
+
+/// `ChangeMagnetPower`: one `value` off or onto the charge of Nod-Krai's magnet skill.
+#[derive(Clone, Debug, Default, PartialEq, Deserialize)]
+#[serde(default)]
+pub struct MagnetPowerParams {
+    pub value: DynamicFloat,
+    #[serde(rename = "MEMACNMBBDG")]
+    pub cost_type: FrigidCostType,
+}
+
+/// What a team carries: `"LunarisThrow"` for a moon plant, empty for a magnet object.
+#[derive(Clone, Debug, Default, PartialEq, Eq, Deserialize)]
+#[serde(default)]
+pub struct CarryParams {
+    #[serde(rename = "IMMAELEKFMN", alias = "KOOJPMMLGNF")]
+    pub tag: String,
+}
+
+/// Which hold of its gadget a magnet or a moon plant's stand is, from 1.
+///
+/// No default, so a renamed key fails the parse.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
+pub struct HoldSlotParams {
+    pub id: u32,
+}
+
+/// -1 drained, 0 plain, 1 lit.
+#[derive(Clone, Debug, Default, PartialEq, Deserialize)]
+#[serde(default)]
+pub struct LunarisLevelParams {
+    #[serde(rename = "IINIHLBKECH", alias = "EFJJHAAPEPH")]
+    pub level: DynamicFloat,
 }
 
 /// The 7.2 client's `Auto`, `Self`, `Team` and `Vehicle`.
@@ -1686,10 +1859,18 @@ impl MixinParams {
             MixinKind::ModifySkillCdByModifierCount => {
                 typed(object).map(Self::ModifySkillCdByModifierCount)
             }
-            MixinKind::AvatarCombat
+            MixinKind::AbsorbThrow => typed(object).map(Self::Carry),
+            MixinKind::PluginMoveAbsorberGadget | MixinKind::SingleMagnet => {
+                typed(object).map(Self::HoldSlot)
+            }
+            MixinKind::AbsorbThrowGadget
+            | MixinKind::AvatarCombat
+            | MixinKind::DamseletteMoonPhaseArea
             | MixinKind::Debug
             | MixinKind::FieldEntityCountChange
             | MixinKind::GlobalSubShield
+            | MixinKind::LunarisLinkManager
+            | MixinKind::MixedMagnet
             | MixinKind::ModifyDamageCount
             | MixinKind::MonsterDefend
             | MixinKind::MoveState
@@ -1697,6 +1878,7 @@ impl MixinParams {
             | MixinKind::ScenePropSync
             | MixinKind::ShieldBar
             | MixinKind::SnezhnayaFrigid
+            | MixinKind::VoxelRockIceExcavation
             | MixinKind::WindSeedSpawner
             | MixinKind::Other => return Self::None,
         };
@@ -1712,6 +1894,61 @@ mod tests {
 
     fn object(json: &str) -> Value {
         serde_json::from_str(json).unwrap()
+    }
+
+    #[test]
+    fn a_quest_avatar_change_reads_its_position_and_quests_in_both_clients_names() {
+        let expected = ActionParams::AvatarByQuest(AvatarByQuestParams {
+            position: 4,
+            quest_ids: vec![QuestId(601618)],
+        });
+
+        for json in [
+            r#"{ "$type": "ChangeAvatarByQuest", "COEMMGHLPOJ": 4, "PMDKEOOMOMM": [601618] }"#,
+            r#"{ "$type": "ChangeAvatarByQuest", "ALINAKKJIKE": 4, "FCDPLPHIHAA": [601618] }"#,
+        ] {
+            let params = ActionParams::parse(ActionKind::ChangeAvatarByQuest, &object(json));
+            assert_eq!(params, expected);
+        }
+    }
+
+    #[test]
+    fn a_lent_travelers_element_switch_reads_its_depot() {
+        let json = r#"{ "$type": "SwitchTrialPlayerElement", "GPJHPMLGPGC": 502 }"#;
+        let params = ActionParams::parse(ActionKind::SwitchTrialPlayerElement, &object(json));
+
+        let expected = TrialElementParams { depot: SkillDepotId(502) };
+        assert_eq!(params, ActionParams::TrialElement(expected));
+    }
+
+    #[test]
+    fn a_refresh_cycle_drop_reads_its_cycle_in_both_clients_names() {
+        let expected = ActionParams::CycleSubfield(CycleSubfieldParams {
+            cycle_id: 1002,
+            subfield_name: "WolverineDrop_01".into(),
+        });
+
+        for key in ["BMCPBBHFGIO", "JDBHPGGNOJO"] {
+            let json = format!(r#"{{ "{key}": 1002, "subfieldName": "WolverineDrop_01" }}"#);
+            let params = ActionParams::parse(ActionKind::RefreshCycleDropSubfield, &object(&json));
+            assert_eq!(params, expected);
+        }
+    }
+
+    #[test]
+    fn a_dive_stamina_change_reads_its_points_and_direction_in_both_clients_names() {
+        let expected = ActionParams::DiveStamina(DiveStaminaParams {
+            value: DynamicFloat::Const(75.0),
+            gives: true,
+        });
+
+        for json in [
+            r#"{ "$type": "ManipulateDiveStamina", "FPIAPKAHNLB": true, "value": 75.0 }"#,
+            r#"{ "$type": "ManipulateDiveStamina", "JOOFJCEHFFC": true, "value": 75.0 }"#,
+        ] {
+            let params = ActionParams::parse(ActionKind::ManipulateDiveStamina, &object(json));
+            assert_eq!(params, expected);
+        }
     }
 
     #[test]
@@ -1843,6 +2080,20 @@ mod tests {
 
         let spared = ActionParams::parse(ActionKind::LoseHp, &object(r#"{ "lethal": false }"#));
         assert!(matches!(spared, ActionParams::LoseHp(params) if !params.lethal));
+    }
+
+    #[test]
+    fn a_rebirth_reads_its_delay_as_a_number_or_a_value_s_name() {
+        let named = r#"{ "EGLJJILAGAC": "SGV_GadgetRebornCtrl_Delay" }"#;
+        let number = r#"{ "EGLJJILAGAC": 1.5, "HIJIGMFBEEJ": true }"#;
+
+        let delay = |json| match ActionParams::parse(ActionKind::GadgetReborn, &object(json)) {
+            ActionParams::GadgetReborn(params) => params.delay,
+            other => panic!("not a rebirth: {other:?}"),
+        };
+
+        assert!(matches!(delay(named), DynamicFloat::Key(_)));
+        assert_eq!(delay(number), DynamicFloat::Const(1.5));
     }
 
     #[test]
@@ -2775,7 +3026,8 @@ mod tests {
 
         let gadget = parse(
             "CreateGadget",
-            r#"{ "gadgetID": 42115003, "campID": 1001, "campTargetType": "Enemy",
+            r#"{ "PFNAPOHLIJJ": { "SGV_Door": 31.0, "SGV_Size": "SGV_Own" },
+                 "gadgetID": 42115003, "campID": 1001, "campTargetType": "Enemy",
                  "byServer": true, "ownerIsTarget": true, "lifeByOwnerIsAlive": true,
                  "lifeByOwnerV2": true, "sightGroupWithOwner": true,
                  "born": { "$type": "ConfigBornBySelf" }, "ADADIMJGCNE": true }"#,
@@ -2787,7 +3039,8 @@ mod tests {
         let summon = parse(
             "Summon",
             r#"{ "monsterID": 24811102, "summonTag": 24811102, "bornSlotIndex": 2,
-                 "sightGroupWithOwner": true, "PJEGBFJJDOB": true, "faceToTarget": "Self" }"#,
+                 "sightGroupWithOwner": true, "PJEGBFJJDOB": true, "faceToTarget": "Self",
+                 "PFNAPOHLIJJ": { "SGV_Shadow": 1.0 } }"#,
         );
         let kill = parse(
             "KillServerGadget",
@@ -2816,6 +3069,14 @@ mod tests {
             life_by_owner_v2: true,
             sight_group_with_owner: true,
             enable_rotation_offset: false,
+            start_values: [
+                ("SGV_Door".to_owned(), DynamicFloat::Const(31.0)),
+                (
+                    "SGV_Size".to_owned(),
+                    DynamicFloat::Key(key_hash("SGV_Own")),
+                ),
+            ]
+            .into(),
         };
 
         assert_eq!(gadget, ActionParams::CreateGadget(Box::new(expected)));
@@ -2835,6 +3096,7 @@ mod tests {
             born_slot_index: 2,
             sight_group_with_owner: true,
             alive_by_owner: true,
+            start_values: [("SGV_Shadow".to_owned(), DynamicFloat::Const(1.0))].into(),
             ..SummonParams::default()
         };
 
@@ -2991,6 +3253,70 @@ mod tests {
             )
         );
         assert_eq!(frigid, (MixinKind::SnezhnayaFrigid, MixinParams::None));
+    }
+
+    #[test]
+    fn nod_krais_holds_read_their_id_and_their_tag() {
+        let parse = |json: &str| {
+            let object = object(json);
+
+            MixinParams::parse(
+                MixinKind::from_type(object["$type"].as_str().unwrap()),
+                &object,
+            )
+        };
+
+        let magnet = parse(
+            r#"{ "$type": "SingleMagnetMixin", "GDHGCIALKJE": "SGV_NK_SingleMag_OccupyTarget_",
+                 "id": 2 }"#,
+        );
+        let stand = parse(
+            r#"{ "$type": "PluginMoveAbsorberGadgetMixin", "GDHGCIALKJE": "SGV_Occupy_Target",
+                 "id": 1 }"#,
+        );
+        let nameless = parse(r#"{ "$type": "SingleMagnetMixin" }"#);
+        assert_eq!(magnet, MixinParams::HoldSlot(HoldSlotParams { id: 2 }));
+        assert_eq!(stand, MixinParams::HoldSlot(HoldSlotParams { id: 1 }));
+        assert_eq!(nameless, MixinParams::Invalid);
+
+        let skill = parse(r#"{ "$type": "AbsorbThrowMixin", "CNJFGJPKOOI": 0.0 }"#);
+        let moon = parse(r#"{ "$type": "AbsorbThrowMixin", "IMMAELEKFMN": "LunarisThrow" }"#);
+        assert_eq!(skill, MixinParams::Carry(CarryParams::default()));
+        let tag = "LunarisThrow".to_owned();
+        assert_eq!(moon, MixinParams::Carry(CarryParams { tag }));
+    }
+
+    #[test]
+    fn nod_krais_actions_read_their_amounts_and_their_tag() {
+        let parse = |json: &str| {
+            let object = object(json);
+
+            ActionParams::parse(
+                ActionKind::from_type(object["$type"].as_str().unwrap()),
+                &object,
+            )
+        };
+
+        let spent = parse(
+            r#"{ "$type": "ChangeMagnetPower", "FKALNNBHEHM": true, "MEMACNMBBDG": "Set",
+                 "value": 0.0 }"#,
+        );
+        let drained = parse(r#"{ "$type": "SetLunarisLevel", "IINIHLBKECH": -1.0 }"#);
+        let dropped =
+            parse(r#"{ "$type": "ForceCancelTeamAbsorbThrow", "IMMAELEKFMN": "LunarisThrow" }"#);
+
+        let power = MagnetPowerParams {
+            value: DynamicFloat::Const(0.0),
+            cost_type: FrigidCostType::Set,
+        };
+        assert_eq!(spent, ActionParams::MagnetPower(power));
+        let level = DynamicFloat::Const(-1.0);
+        assert_eq!(
+            drained,
+            ActionParams::LunarisLevel(LunarisLevelParams { level })
+        );
+        let tag = "LunarisThrow".to_owned();
+        assert_eq!(dropped, ActionParams::Carry(CarryParams { tag }));
     }
 
     #[test]

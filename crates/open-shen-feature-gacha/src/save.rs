@@ -8,6 +8,7 @@ use open_shen_protobuf::Message;
 use open_shen_types::{ItemId, UnixMillis};
 use tracing::warn;
 
+use crate::pick::Picks;
 use crate::proto::{GachaCompBin, GachaRecordBin};
 use crate::state::{DailyCount, GachaRecord, GachaState};
 use crate::types::{GachaItemType, GachaType, PityKey, Rarity};
@@ -80,6 +81,8 @@ fn to_bin(state: &GachaState) -> GachaCompBin {
         records: records.collect(),
         daily_day_start_ms: state.daily.day_start.0,
         daily_times: state.daily.times,
+        picked_character: state.picks.character.map_or(0, |item| item.0),
+        picked_weapon: state.picks.weapon.map_or(0, |item| item.0),
         ..GachaCompBin::default()
     }
 }
@@ -110,6 +113,10 @@ fn record_from_bin(bin: GachaRecordBin) -> GachaRecord {
     }
 }
 
+fn picked(item: u32) -> Option<ItemId> {
+    (item != 0).then_some(ItemId(item))
+}
+
 fn from_bin(bin: GachaCompBin) -> GachaState {
     let mut records = BTreeMap::new();
     for record in bin.records {
@@ -126,6 +133,10 @@ fn from_bin(bin: GachaCompBin) -> GachaState {
         daily: DailyCount {
             day_start: UnixMillis(bin.daily_day_start_ms),
             times: bin.daily_times,
+        },
+        picks: Picks {
+            character: picked(bin.picked_character),
+            weapon: picked(bin.picked_weapon),
         },
     }
 }
@@ -158,6 +169,7 @@ mod tests {
             random: 7,
             records: BTreeMap::from([(PityKey(GachaType::ActivityAvatar), record)]),
             daily: DailyCount { day_start: UnixMillis(1000), times: 3 },
+            picks: Picks::default(),
         }
     }
 
@@ -186,6 +198,10 @@ mod tests {
         state
             .records
             .insert(PityKey(GachaType::ActivityWeapon), weapon);
+        state.picks = Picks {
+            character: Some(ItemId(1089)),
+            weapon: Some(ItemId(11501)),
+        };
 
         state
     }

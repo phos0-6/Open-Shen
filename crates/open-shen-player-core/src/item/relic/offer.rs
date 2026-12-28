@@ -14,6 +14,7 @@ use open_shen_types::{EquipType, FightProp, Guid, ItemCount, ItemId, UnixMillis}
 
 use super::{affix_depot, main_depot, pick, roll_append};
 use crate::basic::daily::{DailyRules, begin_secs_by_open_day, boundaries_crossed};
+use crate::item::boost::boost;
 use crate::item::equipment::{ChosenProps, EquipInit};
 use crate::item::grant::{grant, grant_defined};
 use crate::item::pay::{Cost, CostToken, check_cost, check_equipment_cost, owned_equipment, pay};
@@ -253,11 +254,15 @@ fn define(world: &mut World, player: Entity, req: &ReliquaryPurchaseReq) -> Resu
     let row = data.item().reliquary_offers.get(req.purchase_id);
     let row = row.ok_or(Retcode::NOT_FOUND_CONFIG)?;
 
-    let defined = offers.defined.entry(row.set_id).or_default();
-    if *defined >= rules.set_limit {
-        return Err(Retcode::RELIQUARY_PURCHASE_SUITE_TIMES_OVER_LIMIT);
+    let boost = boost(world).relic;
+    // The client counts a set's definitions itself, so without a limit it is told of none.
+    if !boost.unlimited_defines {
+        let defined = offers.defined.entry(row.set_id).or_default();
+        if *defined >= rules.set_limit {
+            return Err(Retcode::RELIQUARY_PURCHASE_SUITE_TIMES_OVER_LIMIT);
+        }
+        *defined += 1;
     }
-    *defined += 1;
 
     let slot = EquipType::from_code(req.equip_type).unwrap_or(EquipType::None);
     let wanted = Wanted::check(&data, rules, row, slot, req)?;
@@ -267,7 +272,7 @@ fn define(world: &mut World, player: Entity, req: &ReliquaryPurchaseReq) -> Resu
     let paid = check_cost(world, player, &elixirs, reason)?;
 
     let mut rng = world.resource_mut::<WorldRng>();
-    let relic = wanted.roll(&data, row, &mut |bound| rng.below(bound));
+    let relic = wanted.roll(&data, row, boost.crit_weight, &mut |bound| rng.below(bound));
     let relic = relic.ok_or(Retcode::FAIL)?;
     let one = [ItemCount { item: relic.item_id, count: 1 }];
     check_grant(world, player, &one, ActionReason::new(reason))?;
@@ -336,6 +341,7 @@ impl Wanted {
         &self,
         data: &ResourcePack,
         row: &ReliquaryOfferPurchaseRow,
+        crit: u32,
         below: &mut dyn FnMut(u32) -> u32,
     ) -> Option<Reliquary> {
         let weighted: Vec<(ItemId, u32)> = row
@@ -350,7 +356,7 @@ impl Wanted {
             below,
         )?;
         let piece = data.item().reliquaries.get(item_id)?;
-        let append_props = self.roll_appends(data, piece, below)?;
+        let append_props = self.roll_appends(data, piece, crit, below)?;
 
         Some(Reliquary {
             item_id,
@@ -365,6 +371,7 @@ impl Wanted {
         &self,
         data: &ResourcePack,
         piece: &ReliquaryRow,
+        crit: u32,
         below: &mut dyn FnMut(u32) -> u32,
     ) -> Option<Vec<u32>> {
         let depot = affix_depot(data, piece.append_prop_depot_id);
@@ -379,7 +386,7 @@ impl Wanted {
         }
 
         while appends.len() < piece.append_prop_num as usize {
-            appends.push(roll_append(&depot, self.main_type, &appends, below)?);
+            appends.push(roll_append(&depot, self.main_type, &appends, crit, below)?);
         }
 
         Some(appends)
@@ -570,6 +577,24 @@ mod tests {
 
         assert_eq!(third, Retcode::RELIQUARY_PURCHASE_SUITE_TIMES_OVER_LIMIT.0);
         assert_eq!(held(&harness, ELIXIR), 1);
+    }
+
+    #[test]
+    fn an_unlimited_set_is_defined_past_its_limit_and_the_client_hears_of_no_count() {
+        use crate::item::boost::{RelicBoost, RewardBoost};
+
+        let mut harness = holding(&[(TRANSMUTER, 1), (ELIXIR, 3)]);
+        let relic = RelicBoost { unlimited_defines: true, ..RelicBoost::default() };
+        let boost = RewardBoost { relic, ..RewardBoost::default() };
+        harness.world.insert_resource(boost);
+
+        for _ in 0..3 {
+            assert_eq!(define_flower(&mut harness, ATTACK_PERCENT, &CHOSEN), 0);
+        }
+
+        assert_eq!(held(&harness, ELIXIR), 0);
+        let offers = harness.world.get::<ReliquaryOffers>(harness.player);
+        assert!(offers.unwrap().defined.is_empty());
     }
 
     #[test]

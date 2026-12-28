@@ -1,3 +1,5 @@
+use std::time::Duration;
+
 use open_shen_ecs::prelude::*;
 use open_shen_proto::game::{
     RoleCombatCoinChangeReason, RoleCombatEventDetailReq, RoleCombatEventDetailRsp,
@@ -8,12 +10,17 @@ use open_shen_proto::game::{
 };
 use open_shen_resources::RoleCombatTables;
 use open_shen_types::Retcode;
-use tracing::debug;
+use tracing::{debug, warn};
 
+use crate::event::Card;
+use crate::event::popup::{CacheResult, notify_effects, notify_rebate, notify_results};
 use crate::handlers::{change_coin, notify_data, run};
 use crate::run::cast::CastSource;
-use crate::run::{RoleCombat, Run};
+use crate::run::{RoleCombat, Run, RunState};
 use crate::wire::{card_entry, guid_of};
+
+/// What External Audience Support gives back of a companion event's cost.
+const SUPPORT_COIN: u32 = 25;
 
 /// The act end page's pick: an offered alternate joins the Principal Cast.
 pub(crate) fn on_select_reward_avatar(
@@ -85,18 +92,54 @@ pub(crate) fn on_event_detail(
     ctx: &HandlerCtx,
     req: RoleCombatEventDetailReq,
 ) -> RoleCombatEventDetailRsp {
-    let opened = change_run(world, ctx, |run, tables, rng| {
-        run.open_event(tables, req.index, rng)
-    });
-    let paid = opened.and_then(|cost| {
-        let reason = RoleCombatCoinChangeReason::CARD_COST;
+    let opened = step_run(world, ctx, |run, tables, rng| {
+        let cost = run.open_event(tables, req.index, rng)?;
 
-        change_coin(world, ctx.player, -i64::from(cost), reason)
+        Ok((cost, run.roll_support(rng)))
+    });
+    if opened.is_ok() {
+        show_opened(world, ctx.player);
+    }
+
+    let paid = opened.and_then(|(cost, supporter)| {
+        let reason = RoleCombatCoinChangeReason::CARD_COST;
+        change_coin(world, ctx.player, -i64::from(cost), reason)?;
+
+        supporter.map_or(Ok(()), |supporter| give_support(world, ctx, supporter))
     });
 
     RoleCombatEventDetailRsp {
         retcode: retcode(paid),
         ..RoleCombatEventDetailRsp::default()
+    }
+}
+
+fn give_support(world: &mut World, ctx: &HandlerCtx, supporter: CastSource) -> Result<(), Retcode> {
+    let reason = RoleCombatCoinChangeReason::BONUS_REBATE;
+    change_coin(world, ctx.player, i64::from(SUPPORT_COIN), reason)?;
+    notify_rebate(world, ctx.player, supporter, SUPPORT_COIN);
+
+    Ok(())
+}
+
+/// The page goes back to its list only if the reply still finds the run without a battle.
+fn show_opened(world: &mut World, player: Entity) {
+    if run(world, player).is_none_or(|run| run.state != RunState::ReadyEnterFight) {
+        notify_data(world, player);
+        return;
+    }
+
+    let after_reply = TimerSpec {
+        clock: Clock::Wall,
+        delay: Duration::ZERO,
+        repeat: Repeat::Once,
+        owner: player,
+        callback: |world, fired| notify_data(world, fired.owner),
+        payload: 0,
+    };
+    if let Err(error) = schedule(world, after_reply) {
+        warn!("the picked Theater battle is shown before its reply: {error}");
+        notify_data(world, player);
     }
 }
 
@@ -109,8 +152,12 @@ pub(crate) fn on_select_card(
         run.take_card(tables, req.index, rng)
     });
     let card = match taken {
-        Ok((card, coin)) => {
-            pay_card(world, ctx, coin);
+        Ok((card, results)) => {
+            if matches!(card, Card::Chance(_)) {
+                notify_effects(world, ctx.player);
+                pay_card(world, ctx, &results);
+                notify_results(world, ctx.player, &results);
+            }
             card
         }
         Err(retcode) => {
@@ -128,28 +175,23 @@ pub(crate) fn on_select_card(
     }
 }
 
-fn pay_card(world: &mut World, ctx: &HandlerCtx, coin: i64) {
+fn pay_card(world: &mut World, ctx: &HandlerCtx, results: &[CacheResult]) {
+    let coin = results.iter().map(|result| result.change.coin()).sum();
     let reason = RoleCombatCoinChangeReason::CHANCE_EFFECT;
     if let Err(retcode) = change_coin(world, ctx.player, coin, reason) {
         debug!("{}'s cache coin {coin} is refused: {retcode:?}", ctx.uid);
     }
 }
 
-/// No event we draw brings a refresh of its cards.
 pub(crate) fn on_redraw_card(
     world: &mut World,
     ctx: &HandlerCtx,
     _req: RoleCombatRedrawCardReq,
 ) -> RoleCombatRedrawCardRsp {
-    let is_open = run(world, ctx.player).is_some_and(|run| run.opened().is_some());
-    let refused = if is_open {
-        Retcode::ROLE_COMBAT_REFRESH_COUNT_NOT_ENOUGH
-    } else {
-        Retcode::FAIL
-    };
+    let redrawn = change_run(world, ctx, Run::redraw_cards);
 
     RoleCombatRedrawCardRsp {
-        retcode: refused.0,
+        retcode: retcode(redrawn),
         ..RoleCombatRedrawCardRsp::default()
     }
 }
@@ -177,8 +219,22 @@ fn retcode<T>(result: Result<T, Retcode>) -> i32 {
     result.map_or_else(|retcode| retcode.0, |_| Retcode::SUCC.0)
 }
 
-/// Runs one step of the run and sends the run ahead of the reply, a refused step changing nothing.
+/// Runs one step of the run and sends the run ahead of the reply.
 fn change_run<T>(
+    world: &mut World,
+    ctx: &HandlerCtx,
+    step: impl FnOnce(&mut Run, &RoleCombatTables, &mut WorldRng) -> Result<T, Retcode>,
+) -> Result<T, Retcode> {
+    let done = step_run(world, ctx, step);
+    if done.is_ok() {
+        notify_data(world, ctx.player);
+    }
+
+    done
+}
+
+/// A refused step changes nothing.
+fn step_run<T>(
     world: &mut World,
     ctx: &HandlerCtx,
     step: impl FnOnce(&mut Run, &RoleCombatTables, &mut WorldRng) -> Result<T, Retcode>,
@@ -195,9 +251,8 @@ fn change_run<T>(
         Ok(done)
     });
 
-    match &done {
-        Ok(_) => notify_data(world, ctx.player),
-        Err(retcode) => debug!("{}'s Theater step is refused: {retcode:?}", ctx.uid),
+    if let Err(retcode) = &done {
+        debug!("{}'s Theater step is refused: {retcode:?}", ctx.uid);
     }
 
     done
@@ -206,11 +261,15 @@ fn change_run<T>(
 #[cfg(test)]
 mod tests {
     use open_shen_proto::Command;
-    use open_shen_proto::game::RoleCombatDataNotify;
+    use open_shen_proto::game::role_combat_chance_result::Detail;
+    use open_shen_proto::game::{
+        RoleCombatChanceEffectNotify, RoleCombatChanceResultNotify, RoleCombatCoinChangeNotify,
+        RoleCombatDataNotify, RoleCombatState,
+    };
 
     use super::*;
+    use crate::event::CardKind;
     use crate::fight::settle::{ActOutcome, ActReport, on_act_settled};
-    use crate::run::RunState;
     use crate::testing::*;
 
     fn ask_events(harness: &mut Harness, flag: bool) -> i32 {
@@ -242,6 +301,14 @@ mod tests {
         assert_eq!(run_of(&harness).event_refreshes, EVENT_REFRESHES - 1);
     }
 
+    /// The coin External Audience Support gave back of a companion's 80, by the world's own dice.
+    fn supported(harness: &Harness) -> u32 {
+        let back = run_of(harness).coin - (OPENING_COIN - 80);
+        assert!([0, SUPPORT_COIN].contains(&back), "{back} coin back");
+
+        back
+    }
+
     #[test]
     fn a_companion_is_paid_then_picked() {
         let mut harness = picked();
@@ -252,15 +319,123 @@ mod tests {
 
         let req = RoleCombatEventDetailReq { index: 1, ..RoleCombatEventDetailReq::default() };
         let opened: RoleCombatEventDetailRsp = harness.request(req);
-        let paid = run_of(&harness).coin;
+        supported(&harness);
         let card: RoleCombatSelectCardRsp = harness.request(RoleCombatSelectCardReq::default());
 
-        assert_eq!((opened.retcode, paid), (Retcode::SUCC.0, OPENING_COIN - 80));
+        assert_eq!(opened.retcode, Retcode::SUCC.0);
         assert_eq!(
             card.card.map(|card| card.avatar_guid),
             Some(harness.guid(ALTERNATE).0)
         );
         assert!(run_of(&harness).alternates.is_empty());
+    }
+
+    /// The harness with a cache event open on `chance`.
+    fn offering(chance: u32) -> Harness {
+        let mut harness = picked();
+        ask_events(&mut harness, false);
+        let mut role_combat = harness.world.get_mut::<RoleCombat>(harness.player).unwrap();
+        let run = role_combat.run.as_mut().unwrap();
+        run.events[1] = crate::event::Event {
+            kind: CardKind::Chance,
+            cards: vec![Card::Chance(chance)],
+            ..crate::event::Event::companion()
+        };
+        run.picked = Some(1);
+        harness.sent();
+
+        harness
+    }
+
+    #[test]
+    fn a_cache_names_its_effects_before_the_popup_of_the_coin_it_paid() {
+        let mut harness = offering(COIN_CHANCE);
+
+        let _: RoleCombatSelectCardRsp = harness.request(RoleCombatSelectCardReq::default());
+        let sent = harness.sent();
+
+        let kinds: Vec<_> = sent.iter().map(|packet| packet.kind()).collect();
+        let place = |kind| kinds.iter().position(|other| *other == kind).unwrap();
+        assert!(
+            place(RoleCombatChanceEffectNotify::KIND) < place(RoleCombatChanceResultNotify::KIND)
+        );
+        let results = sent
+            .into_iter()
+            .find_map(|packet| RoleCombatChanceResultNotify::try_from(packet).ok())
+            .unwrap()
+            .result_list;
+        let gained = run_of(&harness).coin - OPENING_COIN;
+        assert_eq!(results.len(), 1);
+        assert_eq!(
+            (results[0].chance_id, results[0].is_add),
+            (COIN_CHANCE, true)
+        );
+        assert!(
+            matches!(&results[0].detail, Some(Detail::CoinResult(coin)) if coin.coin == gained)
+        );
+    }
+
+    #[test]
+    fn a_reserve_follows_the_cost_that_leaves_no_coin_as_its_own_change() {
+        let mut harness = picked();
+        let player = harness.player;
+        let mut role_combat = harness.world.get_mut::<RoleCombat>(player).unwrap();
+        role_combat.run.as_mut().unwrap().effects.coin_reserve = 80;
+        harness.sent();
+
+        let cost = RoleCombatCoinChangeReason::CARD_COST;
+        change_coin(&mut harness.world, player, -i64::from(OPENING_COIN), cost).unwrap();
+        harness.settle();
+
+        let changes: Vec<_> = harness
+            .sent_of::<RoleCombatCoinChangeNotify>()
+            .iter()
+            .map(|notify| (notify.reason, notify.coin))
+            .collect();
+        let effect = RoleCombatCoinChangeReason::CHANCE_EFFECT;
+        assert_eq!(changes, [(cost, 0), (effect, 80)]);
+    }
+
+    #[test]
+    fn support_gives_a_part_of_the_cost_back() {
+        let mut harness = picked();
+        let ctx = harness.ctx();
+        harness.sent();
+
+        give_support(&mut harness.world, &ctx, CastSource::Own(ALTERNATE)).unwrap();
+        harness.settle();
+
+        let sent = harness.sent_of::<open_shen_proto::game::RoleCombatBonusRebateNotify>();
+        let shown = sent.iter().map(|notify| (notify.avatar_guid, notify.coin));
+        assert!(shown.eq([(harness.guid(ALTERNATE).0, SUPPORT_COIN)]));
+        assert_eq!(run_of(&harness).coin, OPENING_COIN + SUPPORT_COIN);
+    }
+
+    #[test]
+    fn a_picked_battle_is_shown_after_the_reply_and_an_opened_companion_before_it() {
+        let mut harness = picked();
+        ask_events(&mut harness, false);
+        let mut role_combat = harness.world.get_mut::<RoleCombat>(harness.player).unwrap();
+        role_combat.run.as_mut().unwrap().events[1] = crate::event::Event::companion();
+        harness.sent();
+
+        let mut open = |index| {
+            let req = RoleCombatEventDetailReq { index, ..RoleCombatEventDetailReq::default() };
+            let _: RoleCombatEventDetailRsp = harness.request(req);
+            let before = harness.sent_of::<RoleCombatDataNotify>().len();
+            harness.fire_timers();
+
+            (before, harness.sent_of::<RoleCombatDataNotify>())
+        };
+        let battle = open(0);
+        let companion = open(1);
+
+        assert_eq!((battle.0, battle.1.len()), (0, 1));
+        let state = battle.1[0].data.as_ref().map(|data| data.state);
+        assert_eq!(state, Some(RoleCombatState::READY_ENTER_FIGHT));
+        // The data, once more with the coin paid, and once more if some of it came back.
+        let coin_back = usize::from(supported(&harness) > 0);
+        assert_eq!((companion.0, companion.1.len()), (2 + coin_back, 0));
     }
 
     #[test]

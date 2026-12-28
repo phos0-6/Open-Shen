@@ -116,6 +116,17 @@ Targets an online player.
 
 Permissions: `command.avatar`, `command.avatar.add`, `command.avatar.level`, `command.avatar.skill`, `command.avatar.others`.
 
+## banner
+
+Open a five-star's event wish for a player, in place of the last one picked.
+
+- `banner character <player> <avatar>`: A lost 50/50 gives another limited character, and pity runs on.
+- `banner weapon <player> <item>`: A lost 75/25 gives another limited weapon, and pity runs on.
+
+Targets an online player.
+
+Permissions: `command.banner`, `command.banner.character`, `command.banner.weapon`, `command.banner.others`.
+
 ## build
 
 List an avatar's artifact builds, or give and equip one of them.

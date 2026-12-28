@@ -491,6 +491,7 @@ mod tests {
     };
     use open_shen_world_ability::grant::group::teams_of;
     use open_shen_world_ability::{AbilityGroups, GroupTarget, ServerGlobalValues};
+    use open_shen_world_combat::{FightProps, set_hp_ratio, zero_energy};
     use open_shen_world_dungeon::{FailReason, ReturnPoint, SettleResult};
     use open_shen_world_group::challenge::{
         self, ChallengeFinished, ChallengeId, ChallengeIndex, ChallengeResult,
@@ -503,6 +504,7 @@ mod tests {
     use open_shen_world_scene::kind::SceneKind;
     use open_shen_world_scene::movement::location::PlayerLocation;
     use open_shen_world_scene::scene::{SceneLayouts, get_or_spawn_scene_of_kind, scene_entity};
+    use open_shen_world_scene::team::on_field;
 
     use super::stage::ACT_CHALLENGE;
     use super::*;
@@ -579,6 +581,7 @@ suites = { { monsters = {}, gadgets = {}, rand_weight = 100 } }
             difficulty_ids: vec![DIFFICULTY],
             avatar_config_id: 1,
             reward_group: 0,
+            medal_group: 0,
         };
 
         let config = RoleCombatAvatarConfigRow {
@@ -897,13 +900,13 @@ suites = { { monsters = {}, gadgets = {}, rand_weight = 100 } }
     }
 
     #[test]
-    fn a_lost_or_cancelled_act_attaches_nothing() {
+    fn a_lost_act_attaches_the_settle_info_and_a_cancelled_one_nothing() {
         let mut fixture = fighting();
 
         let lost = settle(&mut fixture, ACT, DungeonOutcome::Fail(FailReason::AllDead));
         let quit = settle(&mut fixture, ACT, DungeonOutcome::Cancel);
 
-        assert_eq!(lost, None);
+        assert!(matches!(lost, Some(Detail::RoleCombatSettleInfo(_))));
         assert_eq!(quit, None);
     }
 
@@ -1827,6 +1830,33 @@ suites = { { monsters = {}, gadgets = {}, rand_weight = 100 } }
     }
 
     #[test]
+    fn checking_the_end_after_the_last_win_answers_20120_and_heads_into_the_lounge() {
+        let mut fixture = started_with(&[ACT]);
+        let player = fixture.player;
+        set_team(&mut fixture, &[HERO]);
+        let plan = EnterPlan {
+            dungeon_id: REST,
+            entry_point: None,
+            arrival: None,
+            players: vec![player],
+        };
+
+        enter(&mut fixture.world, plan).unwrap();
+        transfer(&mut fixture);
+        start_fight_in(&mut fixture);
+        transfer(&mut fixture);
+        win_act_by_gm(&mut fixture.world, player).unwrap();
+        settle_signals(&mut fixture);
+        surrender_retcodes(&mut fixture);
+
+        notify(&mut fixture, RoleCombatCheckEndReq::default());
+
+        assert_eq!(surrender_retcodes(&mut fixture), [Retcode::SUCC.0]);
+        assert_eq!(destination(&fixture), Some((LOUNGE_SCENE, Some(REST))));
+        assert!(!has_run(&fixture.world, player));
+    }
+
+    #[test]
     fn checking_the_end_without_a_run_answers_20120_with_fail_and_moves_nothing() {
         let mut fixture = fixture();
 
@@ -2047,6 +2077,40 @@ suites = { { monsters = {}, gadgets = {}, rand_weight = 100 } }
         assert_eq!(phase, DungeonPhase::Running);
         assert_ne!(outcome(&fixture, scene), DungeonPhase::Running);
         assert_eq!(act_dungeon(&fixture.world, fixture.player), Ok(SECOND_ACT));
+    }
+
+    /// Each fielded avatar's HP ratio, and whether its energy is full.
+    fn vitals(fixture: &Fixture) -> Vec<(f32, bool)> {
+        on_field(&fixture.world, fixture.player)
+            .into_iter()
+            .filter_map(|avatar| fixture.world.get::<FightProps>(avatar))
+            .map(|props| {
+                let full = props.energy().is_none_or(|(_, cur, max)| cur >= max);
+
+                (props.cur_hp() / props.max_hp(), full)
+            })
+            .collect()
+    }
+
+    #[test]
+    fn an_act_starts_with_full_hp_and_energy_and_so_does_its_restart() {
+        let mut fixture = in_the_lounge();
+        add_act_group(&mut fixture.world);
+        start_fight_in(&mut fixture);
+        transfer(&mut fixture);
+        let entered = vitals(&fixture);
+
+        for avatar in on_field(&fixture.world, fixture.player) {
+            set_hp_ratio(&mut fixture.world, avatar, 0.35);
+            zero_energy(&mut fixture.world, avatar);
+        }
+        let spent = vitals(&fixture);
+        notify(&mut fixture, RoleCombatContinueFightReq::default());
+        transfer(&mut fixture);
+
+        assert_eq!(entered, [(1.0, true)]);
+        assert_ne!(spent, entered);
+        assert_eq!(vitals(&fixture), entered);
     }
 
     #[test]

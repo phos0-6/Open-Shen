@@ -3,6 +3,7 @@
 use std::slice;
 
 use open_shen_ecs::prelude::*;
+use open_shen_player_core::item::boost::{boost, raise_materials};
 use open_shen_player_core::item::{
     ActionReason, flush_item_notifies, grant_with_stack_limit, roll_drop,
 };
@@ -155,9 +156,31 @@ pub(super) fn drop_for(
         }
     };
 
+    // Only a kill's: a gadget's, a tree's or an activity's drop stays official.
+    let times = match origin.reason {
+        ActionReasonType::MONSTER_DIE => boost(world).monster.materials,
+        _ => 1,
+    };
+    if times <= 1 {
+        land_drop(world, player, origin, &items);
+        return items;
+    }
+
+    let data = world.resource::<GameData>().0.clone();
+    let (materials, rest) = raise_materials(&data, &items, times);
+    // The materials' output caps are set for the official amounts.
+    let uncapped = DropOrigin { item_limit: ItemLimitType::NONE, ..*origin };
+    land_drop(world, player, &uncapped, &materials);
+    land_drop(world, player, origin, &rest);
+
+    [materials, rest].concat()
+}
+
+/// Bag lines go in, the rest lands at the origin.
+fn land_drop(world: &mut World, player: Entity, origin: &DropOrigin, items: &[ItemCount]) {
     let data = world.resource::<GameData>().0.clone();
     let max_split_count = world.resource::<DropConfig>().max_split_count;
-    let drops = split_drops(&data, &items, max_split_count);
+    let drops = split_drops(&data, items, max_split_count);
     let reason = ActionReason::limited(origin.reason, origin.item_limit);
     let bag = bag_items(&drops);
     if !bag.is_empty() {
@@ -168,8 +191,6 @@ pub(super) fn drop_for(
     }
 
     spawn_world_drops(world, origin, &drops);
-
-    items
 }
 
 #[cfg(test)]
@@ -354,6 +375,37 @@ mod tests {
         };
 
         assert_eq!((held(owner), held(guest)), ((1, 1), (1, 0)));
+    }
+
+    #[test]
+    fn a_monster_boost_triples_a_kills_materials_past_their_caps_and_no_gadgets() {
+        use open_shen_player_core::item::boost::{MonsterBoost, RewardBoost};
+
+        let (mut world, owner, _, died) = killed();
+        let monster = MonsterBoost { materials: 3, ..MonsterBoost::default() };
+        world.insert_resource(RewardBoost { monster, ..RewardBoost::default() });
+
+        on_monster_died(&mut world, &died);
+
+        assert_eq!(count(&world, owner, SCRIPT_ITEM), 3);
+        assert_eq!(count(&world, owner, KILL_ITEM), 3);
+        let records = world.get::<ItemLimitRecords>(owner).cloned();
+        let counted = records.unwrap_or_default().0.into_values();
+        assert!(counted.flat_map(|record| record.counts).next().is_none());
+
+        let origin = DropOrigin {
+            scene: died.scene,
+            pos: died.pos,
+            rot: died.rot,
+            source: died.entity_id,
+            born: GadgetBornType::GADGET,
+            owner: OWNER,
+            reason: ActionReasonType::GADGET_DIE,
+            item_limit: ItemLimitType::NONE,
+            room: 0,
+        };
+        drop_for(&mut world, &origin, SCRIPT_DROP, 1, 1);
+        assert_eq!(count(&world, owner, SCRIPT_ITEM), 4);
     }
 
     #[test]

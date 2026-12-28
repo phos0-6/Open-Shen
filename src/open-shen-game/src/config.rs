@@ -80,6 +80,8 @@ pub struct GameSections {
     #[serde(default)]
     pub gacha: GachaSection,
     #[serde(default)]
+    pub boost: BoostSection,
+    #[serde(default)]
     pub activity: ActivitySection,
     #[serde(default)]
     pub gcg: GcgSection,
@@ -203,7 +205,7 @@ pub struct BossSection {
 
 impl Default for BossSection {
     fn default() -> Self {
-        Self { respawn_after_ms: 5_000, reload_after_ms: 10_000 }
+        Self { respawn_after_ms: 8_000, reload_after_ms: 10_000 }
     }
 }
 
@@ -486,6 +488,157 @@ pub struct CraftSection {
 pub struct GachaSection {
     /// Refuses a wish past its type's `GachaRestrictConfigData` daily limit with 1410.
     pub general_restrict: bool,
+    /// `banner` opens a player any five-star's event wish, a lost 50/50 giving another limited one.
+    pub pick_banner: bool,
+}
+
+/// Rewards past the official amounts (ours, ACC-908 and ACC-910), and an unset key keeps the official one.
+#[derive(Clone, Debug, Default, Deserialize)]
+#[serde(default, deny_unknown_fields)]
+pub struct BoostSection {
+    pub chest: BoostChestSection,
+    pub ley_line: BoostLeyLineSection,
+    pub explore: BoostExploreSection,
+    pub monster: BoostMonsterSection,
+    pub daily: BoostDailySection,
+    pub abyss: BoostAbyssSection,
+    pub resin: BoostResinSection,
+    pub relic: BoostRelicSection,
+    pub battle_pass: BoostBattlePassSection,
+    pub welkin: BoostWelkinSection,
+}
+
+/// Primogems by chest rarity, then what the rest of the chest is multiplied by.
+#[derive(Clone, Copy, Debug, Deserialize)]
+#[serde(default, deny_unknown_fields)]
+pub struct BoostChestSection {
+    pub common: Option<u32>,
+    pub exquisite: Option<u32>,
+    pub precious: Option<u32>,
+    pub luxurious: Option<u32>,
+    pub items: u32,
+    pub relics: u32,
+}
+
+impl Default for BoostChestSection {
+    fn default() -> Self {
+        Self {
+            common: None,
+            exquisite: None,
+            precious: None,
+            luxurious: None,
+            items: 1,
+            relics: 1,
+        }
+    }
+}
+
+/// What a blossom's mora and character exp books are multiplied by.
+#[derive(Clone, Copy, Debug, Deserialize)]
+#[serde(default, deny_unknown_fields)]
+pub struct BoostLeyLineSection {
+    pub times: u32,
+}
+
+impl Default for BoostLeyLineSection {
+    fn default() -> Self {
+        Self { times: 1 }
+    }
+}
+
+/// Primogems of a waypoint, domain or statue opened, and of each level a statue gains.
+#[derive(Clone, Copy, Debug, Default, Deserialize)]
+#[serde(default, deny_unknown_fields)]
+pub struct BoostExploreSection {
+    pub waypoint: Option<u32>,
+    pub domain: Option<u32>,
+    pub statue: Option<u32>,
+    pub statue_level: Option<u32>,
+}
+
+/// What the materials of a kill and of a boss's resin chest are multiplied by.
+#[derive(Clone, Copy, Debug, Deserialize)]
+#[serde(default, deny_unknown_fields)]
+pub struct BoostMonsterSection {
+    pub materials: u32,
+    pub boss_materials: u32,
+}
+
+impl Default for BoostMonsterSection {
+    fn default() -> Self {
+        Self { materials: 1, boss_materials: 1 }
+    }
+}
+
+/// Primogems of each commission, and of the bonus Katheryne pays for four.
+#[derive(Clone, Copy, Debug, Default, Deserialize)]
+#[serde(default, deny_unknown_fields)]
+pub struct BoostDailySection {
+    pub commission: Option<u32>,
+    pub bonus: Option<u32>,
+}
+
+/// `elixirs` are the Sanctifying Elixirs of the 3, 6 and 9 star chests on `elixir_floors`.
+#[derive(Clone, Debug, Deserialize)]
+#[serde(default, deny_unknown_fields)]
+pub struct BoostAbyssSection {
+    pub items: u32,
+    pub elixir_floors: Vec<u32>,
+    pub elixirs: [u32; 3],
+}
+
+impl Default for BoostAbyssSection {
+    fn default() -> Self {
+        Self {
+            items: 1,
+            elixir_floors: Vec::new(),
+            elixirs: [0; 3],
+        }
+    }
+}
+
+/// How far Original Resin refills, and the minutes one point takes.
+#[derive(Clone, Copy, Debug, Default, Deserialize)]
+#[serde(default, deny_unknown_fields)]
+pub struct BoostResinSection {
+    pub cap: Option<u32>,
+    pub minutes: Option<u32>,
+}
+
+/// The CRIT stats' weight in every artifact roll, and the transmuter's limit per set.
+#[derive(Clone, Copy, Debug, Deserialize)]
+#[serde(default, deny_unknown_fields)]
+pub struct BoostRelicSection {
+    pub crit_weight: u32,
+    pub unlimited_defines: bool,
+}
+
+impl Default for BoostRelicSection {
+    fn default() -> Self {
+        Self { crit_weight: 1, unlimited_defines: false }
+    }
+}
+
+/// The paid track of every season, and what level rewards other than weapons are multiplied by.
+#[derive(Clone, Copy, Debug, Deserialize)]
+#[serde(default, deny_unknown_fields)]
+pub struct BoostBattlePassSection {
+    pub premium: bool,
+    pub times: u32,
+}
+
+impl Default for BoostBattlePassSection {
+    fn default() -> Self {
+        Self { premium: false, times: 1 }
+    }
+}
+
+/// The Welkin Moon's price in Mora, sold with `free_recharge` off too, and its daily Primogems.
+#[derive(Clone, Copy, Debug, Default, Deserialize)]
+#[serde(default, deny_unknown_fields)]
+pub struct BoostWelkinSection {
+    pub price: Option<u32>,
+    pub primogems: Option<u32>,
 }
 
 /// Feature-activity's switches.

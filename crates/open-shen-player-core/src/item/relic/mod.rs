@@ -14,14 +14,20 @@ use std::collections::BTreeSet;
 use open_shen_resources::{ReliquaryAffixRow, ReliquaryMainPropRow, ReliquaryRow, ResourcePack};
 use open_shen_types::FightProp;
 
+use super::boost::crit_times;
 use guarantee::MainPropGuarantees;
 
 /// One row of the depot by `weight`, `None` when none has any.
+///
+/// `crit` multiplies the CRIT rows' weight, 1 as official.
 pub(super) fn roll_main(
     depot: &[&ReliquaryMainPropRow],
+    crit: u32,
     below: &mut dyn FnMut(u32) -> u32,
 ) -> Option<u32> {
-    pick(depot, |row| row.weight, below).map(|row| row.id)
+    let weight = |row: &ReliquaryMainPropRow| times_crit(row.weight, row.prop_type, crit);
+
+    pick(depot, weight, below).map(|row| row.id)
 }
 
 /// A new group by `weight`, `upgradeWeight` past three held.
@@ -29,11 +35,17 @@ pub(super) fn roll_append(
     depot: &[&ReliquaryAffixRow],
     main_prop: FightProp,
     held: &[u32],
+    crit: u32,
     below: &mut dyn FnMut(u32) -> u32,
 ) -> Option<u32> {
     let next = next_append(depot, main_prop, held)?;
+    let weight = |row: &ReliquaryAffixRow| times_crit((next.weight)(row), row.prop_type, crit);
 
-    pick(&next.rows, next.weight, below).map(|row| row.id)
+    pick(&next.rows, weight, below).map(|row| row.id)
+}
+
+fn times_crit(weight: u32, prop: FightProp, crit: u32) -> u32 {
+    weight.saturating_mul(crit_times(prop, crit))
 }
 
 /// Could `id` be the roll after `held`?
@@ -95,6 +107,8 @@ pub(super) struct ChosenRolls<'a> {
     pub guaranteed: u32,
     /// Rolls the piece still has, the ones about to be made included.
     pub left: u32,
+    /// `RelicBoost::crit_weight`.
+    pub crit: u32,
 }
 
 /// Adds `count` rolls to `held`.
@@ -121,9 +135,11 @@ pub(super) fn add_rolls(
             .saturating_sub(chosen_enhancements(&chosen, held));
         let must_hit = held.len() > MAX_NEW_STATS && !chosen.is_empty() && left < short;
         let rolled = if must_hit {
-            pick(&chosen, |row| row.upgrade_weight, below).map(|row| row.id)
+            let weight =
+                |row: &ReliquaryAffixRow| times_crit(row.upgrade_weight, row.prop_type, rolls.crit);
+            pick(&chosen, weight, below).map(|row| row.id)
         } else {
-            roll_append(depot, main_prop, held, below)
+            roll_append(depot, main_prop, held, rolls.crit, below)
         };
 
         held.extend(rolled);
@@ -151,11 +167,12 @@ pub(super) fn initial_appends(
     depot: &[&ReliquaryAffixRow],
     main_prop: FightProp,
     count: u32,
+    crit: u32,
     below: &mut dyn FnMut(u32) -> u32,
 ) -> Option<Vec<u32>> {
     let mut appends = Vec::new();
     for _ in 0..count {
-        let rolled = roll_append(depot, main_prop, &appends, below)?;
+        let rolled = roll_append(depot, main_prop, &appends, crit, below)?;
         appends.push(rolled);
     }
 
@@ -227,13 +244,14 @@ pub(super) fn roll_new(
     pack: &ResourcePack,
     row: &ReliquaryRow,
     guarantees: &mut MainPropGuarantees,
+    crit: u32,
     below: &mut dyn FnMut(u32) -> u32,
 ) -> Option<(u32, Vec<u32>)> {
-    let rolled = roll_main(&main_depot(pack, row.main_prop_depot_id), below)?;
+    let rolled = roll_main(&main_depot(pack, row.main_prop_depot_id), crit, below)?;
     let main_prop = guarantee::main_prop(pack.item(), row, guarantees, rolled, below);
     let main_type = pack.item().reliquary_main_props.get(main_prop)?.prop_type;
     let depot = affix_depot(pack, row.append_prop_depot_id);
-    let appends = initial_appends(&depot, main_type, row.append_prop_num, below)?;
+    let appends = initial_appends(&depot, main_type, row.append_prop_num, crit, below)?;
 
     Some((main_prop, appends))
 }
@@ -317,7 +335,11 @@ mod tests {
         let depot: Vec<_> = rows.iter().collect();
         for (draw, rolled) in [(0, 10002), (1333, 10002), (1334, 10004), (3999, 10006)] {
             let (mut below, bounds) = scripted([draw]);
-            assert_eq!(roll_main(&depot, &mut below), Some(rolled), "draw {draw}");
+            assert_eq!(
+                roll_main(&depot, 1, &mut below),
+                Some(rolled),
+                "draw {draw}"
+            );
             assert_eq!(*bounds.borrow(), [4000]);
         }
     }
@@ -327,10 +349,10 @@ mod tests {
         let rows = [main_prop(10001, FightProp::Hp, 0)];
         let (mut below, bounds) = scripted([]);
         assert_eq!(
-            roll_main(&rows.iter().collect::<Vec<_>>(), &mut below),
+            roll_main(&rows.iter().collect::<Vec<_>>(), 1, &mut below),
             None
         );
-        assert_eq!(roll_main(&[], &mut below), None);
+        assert_eq!(roll_main(&[], 1, &mut below), None);
         assert!(bounds.borrow().is_empty());
     }
 
@@ -351,9 +373,18 @@ mod tests {
         let (mut below, bounds) = scripted([0, 150, 224]);
         let held = [501022];
         let main = FightProp::HpPercent;
-        assert_eq!(roll_append(&depot, main, &held, &mut below), Some(501051));
-        assert_eq!(roll_append(&depot, main, &held, &mut below), Some(501071));
-        assert_eq!(roll_append(&depot, main, &held, &mut below), Some(501071));
+        assert_eq!(
+            roll_append(&depot, main, &held, 1, &mut below),
+            Some(501051)
+        );
+        assert_eq!(
+            roll_append(&depot, main, &held, 1, &mut below),
+            Some(501071)
+        );
+        assert_eq!(
+            roll_append(&depot, main, &held, 1, &mut below),
+            Some(501071)
+        );
         assert_eq!(*bounds.borrow(), [225; 3]);
     }
 
@@ -364,9 +395,43 @@ mod tests {
         let (mut below, bounds) = scripted([1999, 2000]);
         let held = [501021, 501031, 501051, 501071];
         let main = FightProp::Attack;
-        assert_eq!(roll_append(&depot, main, &held, &mut below), Some(501022));
-        assert_eq!(roll_append(&depot, main, &held, &mut below), Some(501031));
+        assert_eq!(
+            roll_append(&depot, main, &held, 1, &mut below),
+            Some(501022)
+        );
+        assert_eq!(
+            roll_append(&depot, main, &held, 1, &mut below),
+            Some(501031)
+        );
         assert_eq!(*bounds.borrow(), [3900; 2]);
+    }
+
+    #[test]
+    fn a_crit_weight_raises_the_crit_rows_of_a_main_a_new_and_an_upgraded_stat() {
+        let mains = [
+            main_prop(10002, FightProp::HpPercent, 1000),
+            main_prop(10007, FightProp::Critical, 1000),
+        ];
+        let rows = sub_stats();
+        let depot: Vec<_> = rows.iter().collect();
+        let (mut below, bounds) = scripted([1000, 150, 5699]);
+
+        let main = roll_main(&mains.iter().collect::<Vec<_>>(), 3, &mut below);
+        assert_eq!(main, Some(10007));
+
+        let main = FightProp::HpPercent;
+        assert_eq!(
+            roll_append(&depot, main, &[501022], 3, &mut below),
+            Some(501071)
+        );
+
+        let held = [501021, 501031, 501051, 501071];
+        let main = FightProp::Attack;
+        assert_eq!(
+            roll_append(&depot, main, &held, 3, &mut below),
+            Some(501071)
+        );
+        assert_eq!(*bounds.borrow(), [4000, 375, 5700]);
     }
 
     #[test]
@@ -378,6 +443,7 @@ mod tests {
             chosen: &[FightProp::Critical],
             guaranteed: 2,
             left,
+            crit: 1,
         };
         // Always the first row of the depot, a flat HP one, unless a chosen stat is forced.
         let mut first = |_: u32| 0;
@@ -414,6 +480,7 @@ mod tests {
             chosen: &[FightProp::Critical],
             guaranteed: 2,
             left: 1,
+            crit: 1,
         };
 
         add_rolls(&depot, FightProp::Attack, &mut held, 1, rolls, &mut |_| 0);
@@ -430,6 +497,7 @@ mod tests {
             chosen: &[FightProp::Critical],
             guaranteed: 1,
             left: 1,
+            crit: 1,
         };
 
         add_rolls(&depot, FightProp::Attack, &mut held, 1, rolls, &mut |_| 0);
@@ -447,7 +515,7 @@ mod tests {
         let depot: Vec<_> = rows.iter().collect();
         let (mut below, bounds) = scripted([]);
         let held = [501021, 501051, 501071];
-        let rolled = roll_append(&depot, FightProp::HpPercent, &held, &mut below);
+        let rolled = roll_append(&depot, FightProp::HpPercent, &held, 1, &mut below);
         assert_eq!(rolled, None);
         assert!(bounds.borrow().is_empty());
     }
@@ -518,12 +586,12 @@ mod tests {
         let rows = sub_stats();
         let depot: Vec<_> = rows.iter().collect();
         let (mut below, bounds) = scripted([0, 0]);
-        let rolled = initial_appends(&depot, FightProp::HpPercent, 2, &mut below);
+        let rolled = initial_appends(&depot, FightProp::HpPercent, 2, 1, &mut below);
         assert_eq!(rolled, Some(vec![501021, 501051]));
         assert_eq!(*bounds.borrow(), [525, 225]);
 
         let (mut below, _) = scripted([0, 0, 0]);
-        let short = initial_appends(&depot, FightProp::HpPercent, 4, &mut below);
+        let short = initial_appends(&depot, FightProp::HpPercent, 4, 1, &mut below);
         assert_eq!(short, None);
     }
 }

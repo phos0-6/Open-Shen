@@ -562,7 +562,7 @@ fn loadout(world: &World, player: Entity, trial_id: TrialId) -> Option<Loadout> 
     let depot = match row.trial_skill_depot_id {
         0 => avatar_row.skill_depot_id,
         id if id == avatar_id.0 => traveler_depot(world, player)?,
-        id => SkillDepotId(id),
+        id => numbered_depot(&avatar_row.cand_skill_depot_ids, id).unwrap_or(SkillDepotId(id)),
     };
 
     let depots = open_depot(tables, depot, promote_level, &spec)?;
@@ -693,6 +693,13 @@ fn dynamic_level(data: &ResourcePack, row: &TrialAvatarRow, world_level: u32, ba
     }
 }
 
+/// A small number is the n-th of the avatar's own depots, which only travelers' rows use.
+fn numbered_depot(own: &[SkillDepotId], number: u32) -> Option<SkillDepotId> {
+    let index = usize::try_from(number).ok()?.checked_sub(1)?;
+
+    own.get(index).copied()
+}
+
 /// A depot id equal to the avatar id means the traveler's current depot.
 fn traveler_depot(world: &World, player: Entity) -> Option<SkillDepotId> {
     let guid = super::choose_avatar(world, player)?;
@@ -774,14 +781,14 @@ mod tests {
     use crate::basic::testing::{
         AETHER, AETHER_TRIAL, AETHER_WIND_DEPOT, DULL_BLADE, DYNAMIC_SEEDED_TRIAL, FAVONIUS_SWORD,
         Harness, LUMINE, LUMINE_REPLACE_COSTUME, LUMINE_TRIAL, NOW, OTHER_AVATAR, OTHER_COSTUME,
-        RELIC, ROWLESS_TRIAL, SEEDED_TRIAL, TALENTS, TEMPLATED_TRIAL, TRAVELER_DEPOT_TRIAL, TRIAL,
-        UID,
+        RELIC, ROWLESS_TRIAL, SEEDED_TRIAL, TALENTS, TEMPLATED_TRIAL, TRAVELER_DEPOT_TRIAL,
+        TRAVELER_ELEMENT_TRIAL, TRIAL, UID,
     };
     use crate::equip::check_wear;
     use crate::proto::AvatarCompBin;
     use crate::team::specified::set_entry_team;
     use crate::team::tests::born;
-    use crate::team::{Teams, change_avatar};
+    use crate::team::{Teams, change_avatar, lock};
     use open_shen_protobuf::Message;
     use open_shen_resources::{Area, ResourcesConfig};
 
@@ -1146,6 +1153,37 @@ mod tests {
     }
 
     #[test]
+    fn a_stronger_traveler_comes_back_unchanged_with_its_gear_after_a_forced_loan() {
+        let mut harness = Harness::spawned();
+        let traveler = born(&mut harness);
+        level_up(&mut harness, traveler, 20);
+        harness.settle();
+        let player = harness.player;
+        let formal = crate::avatar::by_guid(&harness.world, player, traveler).unwrap();
+        let before = avatar_info(&harness.world, formal).unwrap();
+        let gear = *harness.world.get::<Equipment>(formal).unwrap();
+        assert!(gear.weapon.is_some());
+
+        let world = &mut harness.world;
+        let lent = grant(world, player, AETHER_TRIAL, GRANT, GrantMode::Force);
+        let lent = lent.unwrap().unwrap();
+        lock::lock_guids(world, player, &[lent]).unwrap();
+        harness.settle();
+        remove(&mut harness.world, player, AETHER_TRIAL, DelNotify::Send);
+        lock::unlock(&mut harness.world, player);
+        harness.settle();
+
+        let world = &harness.world;
+        let team = world.get::<ActiveTeam>(player).unwrap();
+        assert_eq!(
+            (team.avatars.as_slice(), team.current),
+            ([formal].as_slice(), formal)
+        );
+        assert_eq!(avatar_info(world, formal).unwrap(), before);
+        assert_eq!(world.get::<Equipment>(formal), Some(&gear));
+    }
+
+    #[test]
     fn a_formal_avatar_off_the_field_is_not_weighed() {
         let mut harness = Harness::spawned();
         born(&mut harness);
@@ -1383,6 +1421,28 @@ mod tests {
             player,
             TRAVELER_DEPOT_TRIAL,
             quest,
+            GrantMode::Compare,
+        )
+        .unwrap()
+        .unwrap();
+
+        let avatar = by_guid(&harness.world, player, guid).unwrap();
+        let depots = harness.world.get::<AvatarDepots>(avatar).unwrap();
+        assert_eq!(depots.current, AETHER_WIND_DEPOT);
+    }
+
+    /// 7.3's `10040` lends the Traveler with depot 3, which is no depot id.
+    #[test]
+    fn a_small_trial_depot_is_the_nth_of_the_traveler_s_own() {
+        let mut harness = Harness::spawned();
+        born(&mut harness);
+        let player = harness.player;
+
+        let guid = grant(
+            &mut harness.world,
+            player,
+            TRAVELER_ELEMENT_TRIAL,
+            GRANT,
             GrantMode::Compare,
         )
         .unwrap()

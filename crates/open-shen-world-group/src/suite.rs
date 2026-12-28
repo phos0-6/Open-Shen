@@ -17,7 +17,9 @@ use crate::group::variable::{Variables, reset_variables};
 use crate::group::{Group, GroupMembers, Handling, MemberKind};
 use crate::load::{GroupLoadHooks, notify_suite};
 use crate::records::GroupRecords;
-use crate::spawn::{MemberBuilders, RemoveMode, SpawnSource, remove_member, spawn_member};
+use crate::spawn::{
+    MemberBuilders, RemoveMode, SpawnSource, is_alive, remove_member, spawn_member,
+};
 use crate::tide::MonsterTides;
 use crate::tide::pool::PoolMonsterTides;
 
@@ -51,6 +53,13 @@ pub struct RefreshRequest {
 pub enum ChestRecords {
     Keep,
     Clear,
+}
+
+/// What a suite change does with the monsters still alive that the new suite does not list.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum LivingMonsters {
+    Keep,
+    Remove,
 }
 
 /// Picks the next suite index.
@@ -190,7 +199,7 @@ pub fn set_suite(
     }
 
     handle_now(world, will_refresh(group));
-    finish_refresh(world, group, suite, chest);
+    finish_refresh(world, group, suite, chest, LivingMonsters::Remove);
 
     Ok(())
 }
@@ -204,13 +213,19 @@ fn will_refresh(group: Entity) -> GroupEvent {
 }
 
 /// Steps 2 to 6 of `set_suite`: clean muted, reset variables, create, raise `GROUP_REFRESH`.
-fn finish_refresh(world: &mut World, group: Entity, suite: u32, chest: ChestRecords) {
+fn finish_refresh(
+    world: &mut World,
+    group: Entity,
+    suite: u32,
+    chest: ChestRecords,
+    living: LivingMonsters,
+) {
     let Some(script) = world.get::<Group>(group).map(|held| held.script.clone()) else {
         return;
     };
 
     set_handling(world, group, Handling::Muted);
-    clean(world, group, &script, suite, chest);
+    clean(world, group, &script, suite, chest, living);
     reset_variables(world, group);
     set_handling(world, group, Handling::Running);
     if let Some(mut state) = world.get_mut::<SuiteState>(group) {
@@ -237,9 +252,18 @@ fn set_handling(world: &mut World, group: Entity, handling: Handling) {
 }
 
 /// Gadgets of the new suite revert in place, the rest leaves on `REFRESH`.
-fn clean(world: &mut World, group: Entity, script: &GroupScript, suite: u32, chest: ChestRecords) {
+///
+/// `LivingMonsters::Keep` leaves the living monsters out of it.
+fn clean(
+    world: &mut World,
+    group: Entity,
+    script: &GroupScript,
+    suite: u32,
+    chest: ChestRecords,
+    living: LivingMonsters,
+) {
     let kept = kept_gadgets(script, suite);
-    let members: Vec<((MemberKind, ConfigId), Entity)> = world
+    let mut members: Vec<((MemberKind, ConfigId), Entity)> = world
         .get::<GroupMembers>(group)
         .map(|members| {
             members
@@ -249,6 +273,12 @@ fn clean(world: &mut World, group: Entity, script: &GroupScript, suite: u32, che
                 .collect()
         })
         .unwrap_or_default();
+
+    if living == LivingMonsters::Keep {
+        members.retain(|((kind, _), entity)| {
+            *kind != MemberKind::Monster || !is_alive(world, *entity)
+        });
+    }
 
     // Before the reverts: a kept chest reads `opened_chests` to decide its state.
     if let Some(mut records) = world.get_mut::<GroupRecords>(group) {
@@ -572,6 +602,9 @@ fn drop_extra_suite(
 }
 
 /// The current suite is re-armed, another one set without will-refresh.
+///
+/// Living monsters stay whether the new suite lists them or not: scripts wake a dormant monster and
+/// wait for its death across the change, as group 133008048 does with its two Ruin Guards.
 pub fn go_to_suite(world: &mut World, group: Entity, suite: u32) -> Result<(), GroupError> {
     let (script, state) = script_and_state(world, group)?;
     check_suite(&script, suite)?;
@@ -584,7 +617,13 @@ pub fn go_to_suite(world: &mut World, group: Entity, suite: u32) -> Result<(), G
         return Ok(());
     }
 
-    finish_refresh(world, group, suite, ChestRecords::Keep);
+    finish_refresh(
+        world,
+        group,
+        suite,
+        ChestRecords::Keep,
+        LivingMonsters::Keep,
+    );
 
     Ok(())
 }
@@ -1170,6 +1209,20 @@ function action_refreshed(context, evt) Record(context, "refreshed") end
         assert!(harness.member(group, MemberKind::Monster, 5).is_none());
         assert!(harness.member(group, MemberKind::Gadget, 4).is_some());
         assert!(harness.log().contains(&format!("revert 3 {shared}")));
+    }
+
+    #[test]
+    fn go_to_suite_keeps_the_living_monsters_and_drops_the_old_gadgets() {
+        let (mut harness, group) = loaded();
+        let monster = harness.member(group, MemberKind::Monster, 5).unwrap();
+
+        go_to_suite(&mut harness.world, group, 2).unwrap();
+        harness.settle();
+
+        assert_eq!(harness.world.get::<SuiteState>(group).unwrap().main, 2);
+        assert_eq!(harness.member(group, MemberKind::Monster, 5), Some(monster));
+        assert!(harness.member(group, MemberKind::Gadget, 2).is_none());
+        assert!(harness.member(group, MemberKind::Gadget, 4).is_some());
     }
 
     #[test]

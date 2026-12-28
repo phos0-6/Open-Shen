@@ -10,12 +10,13 @@ use open_shen_lua::mlua::{self, Lua, Table, Value};
 use open_shen_player_quest::{QuestTrigger, trigger};
 use open_shen_script::{ScriptCx, ScriptError, bind};
 use open_shen_types::{ConfigId, EntityId, GroupId, SceneId, Vec3};
+use open_shen_world_ability::level_bank;
 use open_shen_world_gadget::gadget::consts::GadgetState;
 use open_shen_world_gadget::gather::Gather;
 use open_shen_world_gadget::interact::worktop::Worktop;
 use open_shen_world_gadget::spawn::wave::wave_layout;
 use open_shen_world_gadget::{
-    Gadget, GadgetError, Gear, Interactable, del_option, gadget_state, reset_state,
+    Gadget, GadgetError, Gear, Interactable, PlayerBuilt, del_option, gadget_state, reset_state,
     set_interactable, set_options, set_state, set_talk_state,
 };
 use open_shen_world_group::group::{FromGroup, Group, GroupMembers, MemberKind};
@@ -23,11 +24,15 @@ use open_shen_world_group::records::GroupRecords;
 use open_shen_world_group::spawn::{RemoveMode, SpawnSource, spawn_member_with_values};
 use open_shen_world_group::suite::suite_script;
 use open_shen_world_group::{GroupError, member, remove_by_config, spawn_by_config};
-use open_shen_world_scene::entity::Transform;
+use open_shen_world_scene::entity::{ConfigRef, Transform};
+use open_shen_world_scene::ids::InScene;
 use open_shen_world_scene::scene::SceneRoot;
 use tracing::debug;
 
 use crate::monster::required;
+
+/// The points of one puzzle stand 4 m apart, and what's built on one can stand off its middle.
+const BUILT_ON_RADIUS: f32 = 1.5;
 
 pub(crate) fn install(lua: &Lua, lib: &Table) -> mlua::Result<()> {
     bind(
@@ -48,6 +53,9 @@ pub(crate) fn install(lua: &Lua, lib: &Table) -> mlua::Result<()> {
         "GetGadgetStateByConfigId",
         get_gadget_state_by_config_id,
     )?;
+    bind(lua, lib, "CarryGadget", carry_gadget)?;
+    bind(lua, lib, "PutBackGadget", put_back_gadget)?;
+    bind(lua, lib, "GetBuiltGadgetId", get_built_gadget_id)?;
     bind(lua, lib, "ChangeGroupGadget", change_group_gadget)?;
     bind(
         lua,
@@ -390,6 +398,68 @@ fn del_worktop_option_by_group_id(
     Ok(0)
 }
 
+/// `(config_id, bank_id, stuff)`: the context player carries the own group's gadget.
+///
+/// The gadget itself stays, its own ability takes it off the ground.
+fn carry_gadget(
+    cx: &mut ScriptCx,
+    (config_id, bank_id, stuff): (u32, u32, String),
+) -> Result<i64, ScriptError> {
+    let Some(uid) = cx.frame.uid else {
+        return Err(ScriptError::BadArgument { name: "context", message: "no uid".into() });
+    };
+
+    let player = cx
+        .world
+        .resource::<PlayerIndex>()
+        .get(uid)
+        .ok_or(ScriptError::NoPlayer(uid))?;
+    let group = cx.frame.group_id;
+    find_gadget(cx, group.0, config_id)?;
+
+    let gadget = ConfigRef { group, config: ConfigId(config_id) };
+    if !level_bank::carry(cx.world, player, (bank_id, &stuff), gadget) {
+        let message = format!("level bank {bank_id} takes no {stuff} now");
+        return Err(ScriptError::BadArgument { name: "stuff", message });
+    }
+
+    Ok(0)
+}
+
+/// `(config_id)`: whoever carries the own group's gadget has their hands free again.
+///
+/// Needs no player, as a timer or an unload puts a gadget back too.
+fn put_back_gadget(cx: &mut ScriptCx, config_id: u32) -> Result<i64, ScriptError> {
+    let gadget = ConfigRef {
+        group: cx.frame.group_id,
+        config: ConfigId(config_id),
+    };
+    level_bank::put_back(cx.world, gadget);
+
+    Ok(0)
+}
+
+/// Fetches the gadget id of what a player built on the own group's gadget, 0 for nothing.
+fn get_built_gadget_id(cx: &mut ScriptCx, config_id: u32) -> Result<i64, ScriptError> {
+    let point = find_gadget(cx, cx.frame.group_id.0, config_id)?;
+    let Some(at) = cx.world.get::<Transform>(point).map(|at| at.pos) else {
+        return Ok(0);
+    };
+
+    let scene = cx.frame.scene;
+    let mut built = cx
+        .world
+        .query_filtered::<(&Gadget, &Transform, &InScene), With<PlayerBuilt>>();
+    let nearest = built
+        .iter(cx.world)
+        .filter(|(_, _, held)| held.scene == scene)
+        .map(|(gadget, stands, _)| (stands.pos.distance(at), gadget.gadget_id.0))
+        .filter(|(distance, _)| *distance <= BUILT_ON_RADIUS)
+        .min_by(|one, other| one.0.total_cmp(&other.0));
+
+    Ok(nearest.map_or(0, |(_, gadget)| gadget.into()))
+}
+
 /// Checks the context player and a worktop gadget, then tells that player's quests.
 fn notify_quest_worktop_selection(
     cx: &mut ScriptCx,
@@ -716,6 +786,7 @@ fn refused(cx: &ScriptCx, group_id: u32, config_id: u32, error: GadgetError) -> 
         | GadgetError::NotAPlatform(_)
         | GadgetError::NotAGear(_)
         | GadgetError::NotAMonster(_)
+        | GadgetError::NotACurveGadget(_)
         | GadgetError::UnknownRoute(_)
         | GadgetError::FixedRoute(_)
         | GadgetError::Started(_) => {
@@ -748,13 +819,13 @@ mod tests {
     use open_shen_lua::ScriptEvent;
     use open_shen_proto::game::ServerGlobalValueChangeNotify;
     use open_shen_resources::key_hash;
-    use open_shen_types::{ConfigId, EntityId, GroupId, Vec3};
+    use open_shen_types::{ConfigId, EntityId, GroupId, Guid, Vec3};
     use open_shen_world_ability::dynamic_value;
     use open_shen_world_combat::{HpReason, Life, kill};
     use open_shen_world_gadget::gather::Gather;
     use open_shen_world_gadget::interact::worktop::Worktop;
     use open_shen_world_gadget::{
-        Gear, Interactable, TalkState, gadget_state, set_state, state_begin_time,
+        Gear, Interactable, PlayerBuilt, TalkState, gadget_state, set_state, state_begin_time,
     };
     use open_shen_world_group::challenge::{ChallengeIndex, is_running};
     use open_shen_world_group::consts::EventType;
@@ -1045,6 +1116,37 @@ mod tests {
             .world
             .get::<InScene>(entity)
             .map(|in_scene| in_scene.id)
+    }
+
+    #[test]
+    fn a_point_names_only_what_a_player_built_on_it() {
+        let mut harness = harness(
+            "ScriptLib.CreateGadget(context, { config_id = 5 })\n\
+             Record(context, ScriptLib.GetBuiltGadgetId(context, 1))\n\
+             Record(context, ScriptLib.GetBuiltGadgetId(context, 5))\n\
+             Record(context, ScriptLib.GetBuiltGadgetId(context, 99))",
+        );
+        let own = harness.load(7);
+        let other = harness.load(8);
+        harness.notify(own);
+        assert_eq!(harness.log(), ["0", "0", "-1"]);
+
+        let on_the_point = harness.gadget(other, 1).unwrap();
+        let built = PlayerBuilt { owner: OWNER, guid: Guid(1) };
+        harness.world.entity_mut(on_the_point).insert(built);
+        harness.notify(own);
+
+        assert_eq!(harness.log(), [PLAIN.to_string().as_str(), "0", "-1"]);
+    }
+
+    #[test]
+    fn put_back_gadget_needs_no_player_and_answers_0_for_one_nobody_carries() {
+        let mut harness = harness("Record(context, ScriptLib.PutBackGadget(context, 1))");
+        let own = harness.load(7);
+
+        harness.notify(own);
+
+        assert_eq!(harness.log(), ["0"]);
     }
 
     #[test]

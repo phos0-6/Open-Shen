@@ -13,6 +13,7 @@ use open_shen_types::{FightProp, Guid, ItemCount};
 use super::upgrade::store_relic;
 use super::{ChosenRolls, MAX_NEW_STATS, add_rolls, affix_depot};
 use crate::item::Reliquary;
+use crate::item::boost::boost;
 use crate::item::equipment::{PendingReshape, chosen_props};
 use crate::item::pay::{Cost, check_cost, owned_equipment, pay};
 
@@ -105,6 +106,7 @@ fn reshape(world: &mut World, player: Entity, req: &ReliquaryDustReq) -> Result<
         chosen: &chosen,
         guaranteed: outcome.guaranteed,
         left: 0,
+        crit: boost(world).relic.crit_weight,
     };
     let append_props = reroll(world, &data, &relic, &depot, rolls);
 

@@ -14,6 +14,7 @@ pub mod gather;
 pub mod gear;
 pub mod interact;
 pub mod loot;
+mod maglev;
 pub mod monster;
 pub mod npc;
 pub mod persist;
@@ -65,7 +66,7 @@ pub use gadget::{
     leave_dead_as, spawn_gadget,
 };
 pub use gear::{Gear, GearSet, GearTicked, GearValue, gear_value, set_gear_value};
-pub use interact::true_ice::{TrueIceRefunded, TrueIceSkill};
+pub use interact::true_ice::{BuiltIceMelted, PlayerBuilt, TrueIceRefunded, TrueIceSkill};
 pub use interact::view::{SceneryViewed, View};
 pub use interact::worktop::{del_option, set_options};
 pub use loot::reward::{GeneralReward, RewardDrop};
@@ -87,6 +88,7 @@ pub use platform::{
     platform_point_array, point_array_point, set_point_array, set_route, set_route_index_to_next,
     start as start_platform, stop as stop_platform,
 };
+pub use snezhnaya_train::curve::send_along_curve;
 pub use vehicle::{Vehicle, VehicleSpawn, create_player_vehicle};
 pub use weapon::WeaponGadget;
 
@@ -104,6 +106,7 @@ fn build(r: &mut Registrar) {
                 .before(CombatSet::Recalc),
         );
         schedule.add_systems(gadget::death::finish_stranded.in_set(Phase::World));
+        schedule.add_systems(snezhnaya_train::station::follow_rides.in_set(Phase::World));
     });
 
     r.on_request(interact::projector::on_projector_option);
@@ -114,7 +117,7 @@ fn build(r: &mut Registrar) {
     r.on_notify(platform::on_ability_platform);
     r.on_notify(monster::alert::on_alert_change);
     r.on_notify(vehicle::on_interact);
-    r.on_notify(snezhnaya_train::on_call);
+    r.on_request(snezhnaya_train::on_call);
     r.on_request(snezhnaya_train::travel::on_set_destination);
     r.on_notify(interact::true_ice::on_destroy);
     r.on_player(PlayerPhase::Leaving, interact::flush_logs);
@@ -127,6 +130,7 @@ fn build(r: &mut Registrar) {
     r.on_event(monster::alert::on_ai_sync_alerts);
     r.on_event(monster::alert::on_left_scene);
     r.on_event(monster::alert::on_scene_init_finished);
+    r.on_event(maglev::on_scene_enter_done);
     r.on_event(ability::on_creature_died);
     r.on_event(vehicle::on_creature_died);
     r.on_event(monster::death::on_creature_died);
@@ -141,6 +145,7 @@ fn build(r: &mut Registrar) {
     r.on_event(monster::hp_drop::on_hp_ratio_changed);
     r.on_event(monster::hp_drop::on_hp_percent_changed);
     r.on_event(ability::kill_self::on_leave);
+    r.on_event(ability::reborn::on_asked);
     r.on_event(vehicle::on_left_scene);
     r.on_event(vehicle::on_phlogiston_changed);
     r.on_event(cannon::on_unscripted_call);
@@ -149,11 +154,14 @@ fn build(r: &mut Registrar) {
     r.on_event(fish_pool::on_creature_hurt);
     r.on_event(env_animal::on_weather_changed);
     r.on_event(interact::deshret_obelisk::on_scene_init_finished);
+    r.on_event(loot::cycle::on_scene_init_finished);
+    r.on_event(snezhnaya_train::station::on_scene_init_finished);
     r.persist(persist::GADGET_PARTS);
     r.persist(persist::MONSTER_PARTS);
     r.persist(env_animal::zones::ENV_ANIMAL_ZONES);
     r.persist(vehicle::save::OWNER_VEHICLES);
     r.persist(interact::deshret_obelisk::MARKED_OBELISK);
+    r.persist(loot::cycle::REFRESH_CYCLES);
     commands::register(r);
 }
 
@@ -265,6 +273,7 @@ fn init(world: &mut World, _: &WorldInit) {
     world.init_resource::<gather::GatherConfig>();
     world.init_resource::<interact::projector::ProjectorRules>();
     world.init_resource::<snezhnaya_train::SnezhnayaTrainRules>();
+    world.init_resource::<snezhnaya_train::figures::TrainFigures>();
     world.init_resource::<loot::trifle::DropConfig>();
     world.init_resource::<gadget::death::GadgetDieHooks>();
     world.init_resource::<monster::death::MonsterDieHooks>();
@@ -291,6 +300,12 @@ fn init(world: &mut World, _: &WorldInit) {
         .action(ActionKind::KillServerGadget, ability::kill_server_gadget)
         .expect("one executor per ability action kind");
     executors
+        .action(
+            ActionKind::SpectacleBuildRecreateGadget,
+            ability::set_down::set_down,
+        )
+        .expect("one executor per ability action kind");
+    executors
         .action(ActionKind::Summon, monster::summon::summon)
         .expect("one executor per ability action kind");
     executors
@@ -298,6 +313,9 @@ fn init(world: &mut World, _: &WorldInit) {
             ActionKind::GenerateElemBall,
             ability::elem_ball::generate_elem_ball,
         )
+        .expect("one executor per ability action kind");
+    executors
+        .action(ActionKind::GadgetReborn, ability::reborn::gadget_reborn)
         .expect("one executor per ability action kind");
     executors
         .action(ActionKind::KillSelf, ability::kill_self::kill_self)
@@ -330,6 +348,12 @@ fn init(world: &mut World, _: &WorldInit) {
         .action(
             ActionKind::DropSubfield,
             loot::subfield::drop_subfield_action,
+        )
+        .expect("one executor per ability action kind");
+    executors
+        .action(
+            ActionKind::RefreshCycleDropSubfield,
+            loot::cycle::refresh_cycle_drop_action,
         )
         .expect("one executor per ability action kind");
     executors

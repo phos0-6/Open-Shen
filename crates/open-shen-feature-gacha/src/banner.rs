@@ -12,6 +12,7 @@ use open_shen_types::{ItemId, QuestId, UnixMillis};
 use tracing::{debug, error, warn};
 
 use crate::handlers::notify_simple_info;
+use crate::pick::{Pick, PickTables, Picks};
 use crate::proto::BannerOverridesBin;
 use crate::types::{GachaItemType, GachaType, Rarity};
 use crate::wish::card::avatar_card;
@@ -25,7 +26,7 @@ const COND_QUEST_FINISH: u32 = 4;
 /// 3.4 `NEW_ACTIVITY_COND_PLAYER_LEVEL_GREAT_EQUAL`.
 const COND_PLAYER_LEVEL_GREAT_EQUAL: u32 = 14;
 /// Permanent banners end 2031-01-01 UTC.
-const PERMANENT_END: UnixMillis = UnixMillis(1_924_992_000_000);
+pub(crate) const PERMANENT_END: UnixMillis = UnixMillis(1_924_992_000_000);
 /// `GachaShowPanel_A316` is the first prefab seen failing to load in the 7.2 client.
 const FIRST_PREFAB_NOT_IN_7_2: u32 = 316;
 
@@ -50,12 +51,21 @@ pub struct Banner<'a> {
     /// The five-star up items go here, replaced by an override.
     pub display_up5: Vec<ItemId>,
     pub sort_id: u32,
+    /// Set on a wish the player picked for itself.
+    pub(crate) pick: Option<Pick>,
     dynamic_up_base: f32,
 }
 
 impl Banner<'_> {
     pub fn gacha_type(&self) -> GachaType {
         self.row.gacha_type
+    }
+
+    /// The schedule its pity record follows.
+    pub(crate) fn record_schedule(&self) -> u32 {
+        self.pick
+            .as_ref()
+            .map_or(self.schedule_id, |pick| pick.kind.record_schedule())
     }
 
     /// `rules` are the ones the record counts, not the row's.
@@ -97,6 +107,8 @@ pub struct BannerSet {
     /// By prob rule id, empty when the pack lacks the gacha constants.
     parents: BTreeMap<u32, Vec<ParentRow>>,
     dynamic_up_base: f32,
+    /// Only while players may pick their wishes.
+    pub(crate) picks: Option<Arc<PickTables>>,
 }
 
 impl BannerSet {
@@ -144,7 +156,54 @@ impl BannerSet {
             permanent,
             parents,
             dynamic_up_base: consts.map_or(0.0, |consts| consts.dynamic_up_base),
+            picks: None,
         }
+    }
+
+    /// Lets players pick their event wishes, `[game.gacha] pick_banner`.
+    pub(crate) fn allow_picks(&mut self) {
+        let picks = PickTables::build(&self.data, self.tables(), &self.valid);
+        self.picks = Some(Arc::new(picks));
+    }
+
+    /// The wishes of `picks` that `client` has art for.
+    pub(crate) fn picked<'a>(
+        &'a self,
+        picks: Picks,
+        client: Option<&ProtocolVersion>,
+    ) -> Vec<Banner<'a>> {
+        let missing_from = client.and_then(|client| first_missing_prefab(&client.0));
+
+        [picks.character, picks.weapon]
+            .into_iter()
+            .flatten()
+            .filter_map(|item| self.picked_banner(item))
+            .filter(|banner| check_prefabs(banner.row, missing_from).is_ok())
+            .collect()
+    }
+
+    fn picked_banner(&self, item: ItemId) -> Option<Banner<'_>> {
+        let (picked, pool) = self.picks.as_deref()?.banner(item)?;
+        let tables = self.tables();
+        let row = &picked.row;
+        let rule = tables.prob_rules.get(row.prob_rule_id)?;
+
+        Some(Banner {
+            schedule_id: picked.schedule_id,
+            entry: &picked.entry,
+            row,
+            rule,
+            parents: self.parents.get(&rule.id)?,
+            rules: self.rules_of(row.rules.iter().copied()),
+            pool,
+            up: row.up.clone(),
+            wish: tables.wishes.get(row.gacha_type.code()),
+            display_up4: &row.display_up4,
+            display_up5: picked.pick.shown.clone(),
+            sort_id: row.sort_id,
+            pick: Some(picked.pick.clone()),
+            dynamic_up_base: self.dynamic_up_base,
+        })
     }
 
     pub(crate) fn tables(&self) -> &GachaTables {
@@ -252,6 +311,7 @@ impl BannerSet {
             } else {
                 overrides.sort_id
             },
+            pick: None,
             dynamic_up_base: self.dynamic_up_base,
         })
     }
@@ -444,7 +504,11 @@ pub fn reload_banners(world: &mut World, tables: Arc<GachaTables>) -> bool {
         return false;
     }
 
-    let set = BannerSet::over(set.data.clone(), Some(tables));
+    let pickable = set.picks.is_some();
+    let mut set = BannerSet::over(set.data.clone(), Some(tables));
+    if pickable {
+        set.allow_picks();
+    }
     world.insert_resource(set);
 
     let windows = world.resource::<BannerWindows>();
@@ -585,7 +649,7 @@ fn with_overrides(
 }
 
 /// Every item type of `rule` can finish a pull, so a loaded banner never fails a wish at random.
-fn check_draws(
+pub(crate) fn check_draws(
     rule: &GachaProbRuleRow,
     pool: &[GachaPoolRow],
     up: &[UpConfig],

@@ -6,7 +6,7 @@ pub mod exec;
 pub mod grant;
 pub mod instance;
 pub mod invoke;
-mod level_bank;
+pub mod level_bank;
 pub mod modifier;
 pub mod sync;
 pub mod values;
@@ -19,7 +19,7 @@ use open_shen_proto::game::{
     AbilityInvocationFixedNotify, AbilityInvocationsNotify, ClientAbilitiesInitFinishCombineNotify,
     ClientAbilityChangeNotify, ClientAbilityInitFinishNotify,
 };
-use open_shen_resources::{FeatureTagGroups, HexenzirkelTopicRow, Table};
+use open_shen_resources::{HexenzirkelTopicRow, Table};
 use open_shen_types::AvatarId;
 use open_shen_world_combat::CombatSet;
 use open_shen_world_scene::info::{EntityInfoFn, InfoHooks, ResonanceResend};
@@ -27,13 +27,14 @@ use open_shen_world_scene::info::{EntityInfoFn, InfoHooks, ResonanceResend};
 pub use error::AbilityError;
 pub use exec::actions::{
     AbilityCookRequested, AvatarCaptureRequested, AvatarSkillStarted, HpDebtHooks,
-    PlayerTrainCalled, RegionalPlayVarHooks, UseItemFromAbility, equip_affix_list,
-    modifier_applier, notify_affix_cooldowns, set_server_override,
+    PlayerTrainCalled, RegionalPlayVarHooks, UseItemFromAbility, add_magnet_power,
+    equip_affix_list, modifier_applier, notify_affix_cooldowns, set_server_override,
 };
 pub use exec::mixins::{
-    HeldAreaLevel, MixinSlot, MixinSource, MixinState, MixinStates, PhlogistonChange,
-    PhlogistonChanged, PhlogistonOverflow, ShieldSourceNumUpdated, VehiclePhlogistonChanged,
-    add_energy as add_snezhnaya_energy, held_area_level,
+    BlessedGroundChanged, HeldAreaLevel, MixinSlot, MixinSource, MixinState, MixinStates,
+    PhlogistonChange, PhlogistonChanged, PhlogistonOverflow, ShieldSourceNumUpdated,
+    VehiclePhlogistonChanged, add_energy as add_snezhnaya_energy, held_area_level,
+    held_energy as held_snezhnaya_energy, on_blessed_ground,
 };
 pub use exec::predicates::{
     FeatureTags, GadgetEntityType, PredicateCtx, PredicateFn, run_predicates,
@@ -133,6 +134,7 @@ fn init_world(world: &mut World, _: &WorldInit) {
     hooks.mp_level_enter.push(sync::mp_level_enter);
     // Before the abilities, so the frigid ability's arrival finds the values already held.
     hooks.spawned.push(exec::mixins::seed_team_meter);
+    hooks.spawned.push(exec::actions::seed_team_power);
     hooks
         .spawned
         .push(grant::team::init_server_entity_abilities);
@@ -145,11 +147,11 @@ fn init_world(world: &mut World, _: &WorldInit) {
     hooks.joining.push(grant::zone::drop_on_scene_change);
     hooks.joining.push(level_bank::drop_on_scene_change);
     hooks.team_updated.push(grant::tell_field_grants);
-    hooks.team_updated.push(set_team_counter_values);
+    hooks.team_updated.push(set_hexenzirkel_level);
 }
 
-/// The party's Hexenzirkel and moonsign levels, on the team entity where the client reads them.
-fn set_team_counter_values(world: &mut World) {
+/// The party's Hexenzirkel level, on the team entity where the client reads it.
+fn set_hexenzirkel_level(world: &mut World) {
     let teams: Vec<_> = world
         .query::<(Entity, &open_shen_world_scene::team::entities::TeamEntity)>()
         .iter(world)
@@ -165,9 +167,7 @@ fn set_team_counter_values(world: &mut World) {
         };
 
         let hexenzirkel = hexenzirkel_level(world, &active.avatars);
-        let moon_phase = moon_phase_level(world, &active.avatars);
         values::set_server_global_value(world, team, "SGV_HexenzirkelLevel", hexenzirkel);
-        values::set_server_global_value(world, team, "SGV_MoonPhaseLevel", moon_phase);
     }
 }
 
@@ -201,80 +201,16 @@ fn hexenzirkel_members(
     count as f32
 }
 
-/// 0 for a test pack without the ability area.
-fn moon_phase_level(world: &World, avatars: &[Entity]) -> f32 {
-    let Some(data) = world.get_resource::<GameData>() else {
-        return 0.0;
-    };
-    let Some(ability) = data.0.try_ability() else {
-        return 0.0;
-    };
-
-    let avatar_ids = avatars
-        .iter()
-        .filter_map(|avatar| world.get::<Avatar>(*avatar))
-        .map(|avatar| avatar.avatar_id.0);
-
-    moonsign_level(&ability.feature_tags, avatar_ids)
-}
-
-/// The party's moonsign: 1 (Nascent Gleam) with one moonsign avatar, 2 (Ascendant Gleam) past it.
-///
-/// An avatar's feature tag group id is its avatar id; tag 2001 is
-/// `MOON_PHASE_CONST_VALUE_FEATURE_TAG_ID`.
-fn moonsign_level(
-    feature_tags: &FeatureTagGroups,
-    avatar_ids: impl IntoIterator<Item = u32>,
-) -> f32 {
-    const MOON_PHASE_FEATURE_TAG: u32 = 2001;
-    const ASCENDANT_GLEAM: usize = 2;
-
-    let count = avatar_ids
-        .into_iter()
-        .filter(|id| feature_tags.tags(*id).contains(&MOON_PHASE_FEATURE_TAG))
-        .count();
-
-    count.min(ASCENDANT_GLEAM) as f32
-}
-
 #[cfg(test)]
 mod tests {
-    use open_shen_resources::{FeatureTagGroupRow, FeatureTagGroups, HexenzirkelTopicRow, Table};
+    use open_shen_resources::{HexenzirkelTopicRow, Table};
     use open_shen_types::AvatarId;
 
-    use super::{hexenzirkel_members, moonsign_level};
+    use super::hexenzirkel_members;
 
-    const MOONSIGN: u32 = 10000130;
-    const OTHER_MOONSIGN: u32 = 10000133;
-    const THIRD_MOONSIGN: u32 = 10000134;
-    const NOT_MOONSIGN: u32 = 10000025;
     const VARKA: AvatarId = AvatarId(10000128);
     const NICOLE: AvatarId = AvatarId(10000131);
     const NOT_HEXENZIRKEL: AvatarId = AvatarId(10000002);
-
-    fn feature_tags() -> FeatureTagGroups {
-        let row = |group_id, tag_ids| FeatureTagGroupRow { group_id, tag_ids };
-        let rows = vec![
-            row(MOONSIGN, vec![2001]),
-            row(OTHER_MOONSIGN, vec![1051, 2001]),
-            row(THIRD_MOONSIGN, vec![2001]),
-            row(NOT_MOONSIGN, vec![1051]),
-        ];
-
-        FeatureTagGroups::from_rows("test", rows).unwrap()
-    }
-
-    #[test]
-    fn the_moonsign_level_counts_moonsign_avatars_up_to_ascendant_gleam() {
-        let tags = feature_tags();
-        let level = |team: &[u32]| moonsign_level(&tags, team.iter().copied());
-
-        assert_eq!(level(&[]), 0.0);
-        assert_eq!(level(&[NOT_MOONSIGN]), 0.0);
-        assert_eq!(level(&[MOONSIGN, NOT_MOONSIGN]), 1.0);
-        assert_eq!(level(&[MOONSIGN, OTHER_MOONSIGN]), 2.0);
-        assert_eq!(level(&[MOONSIGN, OTHER_MOONSIGN, THIRD_MOONSIGN]), 2.0);
-    }
 
     #[test]
     fn the_hexenzirkel_level_counts_the_party_members_with_a_topic_row() {

@@ -41,8 +41,8 @@ use crate::excel::avatar::{
     AddProp, AvatarCostumeRow, AvatarCurveRow, AvatarExtraLevelRow, AvatarExtraPropRow,
     AvatarFlycloakRow, AvatarLevelRow, AvatarPromoteRow, AvatarReplaceCostumeRow, AvatarRow,
     AvatarSkillDepotRow, AvatarSkillRow, AvatarTalentRow, AvatarTraceEffectRow,
-    AvatarWeaponSkinRow, ExpeditionRow, FetterCardRow, FetterLevelRow, FetterRow, ProudSkillRow,
-    QualityType, TrialAvatarRow, TrialAvatarTemplateRow, TrialReliquaryRow,
+    AvatarWeaponSkinRow, CurveInfo, ExpeditionRow, FetterCardRow, FetterLevelRow, FetterRow,
+    ProudSkillRow, QualityType, TrialAvatarRow, TrialAvatarTemplateRow, TrialReliquaryRow,
 };
 use crate::excel::char_master::{CharMasterKeyRow, CharMasterLevelRow, CharMasterOverallRow};
 use crate::excel::craft::{
@@ -89,10 +89,11 @@ use crate::excel::gacha::{
     GachaTokenDropRow, GachaWishRow,
 };
 use crate::excel::gadget::fish::{FishBaitRow, FishPoolRow, FishRow, FishStockRow};
+use crate::excel::gadget::ice_creature::IceCreatureTables;
 use crate::excel::gadget::snezhnaya_train::{SnezhnayaTrainTables, first_paths};
 use crate::excel::gadget::{
-    DeshretObeliskRow, GadgetChainRow, GadgetCurveRow, GadgetInteractRow, GadgetPropRow, GadgetRow,
-    GatherBundleRow, GatherRow, TreeDropRow, TrueIceRow, VehicleRow,
+    DeshretObeliskRow, GadgetChainRow, GadgetCurveInfo, GadgetCurveRow, GadgetInteractRow,
+    GadgetPropRow, GadgetRow, GatherBundleRow, GatherRow, TreeDropRow, TrueIceRow, VehicleRow,
 };
 use crate::excel::item::miracle_ring::{MiracleRingDropRow, MiracleRingRow};
 use crate::excel::item::reliquary_dust::ReliquaryDustRules;
@@ -120,14 +121,15 @@ use crate::excel::reward::RewardRow;
 use crate::excel::role_combat::{
     RoleCombatAvatarConfigRow, RoleCombatBuildRow, RoleCombatBuildTagRow,
     RoleCombatChanceEffectRow, RoleCombatChanceRow, RoleCombatDifficultyRow,
-    RoleCombatExtraLevelTargetRow, RoleCombatFightRuleRow, RoleCombatLevelRow, RoleCombatRewardRow,
-    RoleCombatScheduleRow,
+    RoleCombatExtraLevelTargetRow, RoleCombatFightRuleRow, RoleCombatLevelRow,
+    RoleCombatMedalRewardRow, RoleCombatOneOffRewardRow, RoleCombatOneOffTarotRewardRow,
+    RoleCombatRewardRow, RoleCombatScheduleRow,
 };
 use crate::excel::scene::{
     AreaTerrainType, CityRow, HexenzirkelTopicRow, LevelTagGroupsRow, LevelTagRow, MapAreaRow,
-    MapLayerFloorRow, MapLayerGroupRow, MapLayerRow, MapTagRow, RefreshPolicyRow, SceneRow,
-    SceneTagRow, TeamResonanceRow, TransPointRewardRow, TriggerRow, WeatherRow, WeatherTemplateRow,
-    WorldAreaRow, WorldAreaType, WorldLevelRow, WorldRow,
+    MapLayerFloorRow, MapLayerGroupRow, MapLayerRow, MapTagRow, RefreshCycleRow, RefreshPolicyRow,
+    SceneRow, SceneTagRow, TeamResonanceRow, TransPointRewardRow, TriggerRow, WeatherRow,
+    WeatherTemplateRow, WorldAreaRow, WorldAreaType, WorldLevelRow, WorldRow,
 };
 use crate::excel::server_message::{SERVER_MESSAGE_EXCEL, ServerMessageRow, ServerMessages};
 use crate::excel::tower::{
@@ -138,7 +140,7 @@ use crate::excel::watcher::{
     WorldWatcherRow,
 };
 use crate::excel::{UnknownField, warn_unknown};
-use crate::json::{Presence, read_dir, read_json, read_rows};
+use crate::json::{Presence, read_dir, read_each, read_rows};
 use crate::mode::mode_or_closed;
 use crate::pack::{Depth, PackDir};
 use crate::server::avatar::card_change::AvatarCardChangeRow;
@@ -165,6 +167,7 @@ use crate::server::item::material_delete::{MaterialDeleteRow, material_deletes};
 use crate::server::item::reliquary_weight::{weigh_affixes, weigh_main_props, weigh_powerups};
 use crate::server::world::death_zone::{DeathZoneConfig, check_death_zones};
 use crate::server::world::gadget_controller::GadgetControllerRow;
+use crate::server::world::maglev_line::MaglevLineRow;
 use crate::server::world::regional_play::{RegionalPlayConfigs, read_regional_plays};
 use crate::server::world::spawn::WorldSpawnRow;
 use crate::server::world::team_ability_zone::TeamAbilityZones;
@@ -343,9 +346,19 @@ const DESHRET_OBELISK_EXCEL: &str = "ExcelBinOutput/DeshretObeliskArgumentExcelC
 const TREE_DROP_EXCEL: &str = "ExcelBinOutput/TreeDropExcelConfigData.json";
 const TRUE_ICE_EXCEL: &str = "ExcelBinOutput/TrueIceResourceExcelConfigData.json";
 const VEHICLE_EXCEL: &str = "ExcelBinOutput/VehicleExcelConfigData.json";
+const ICE_CREATURE_EXCEL: &str = "ExcelBinOutput/IceCreatureExcelConfigData.json";
+const ICE_CREATURE_GADGET_EXCEL: &str = "ExcelBinOutput/IceCreatureGadgetExcelConfigData.json";
+const ICE_CREATURE_AREA_EXCEL: &str = "ExcelBinOutput/IceCreatureAreaExcelConfigData.json";
+const ICE_CREATURE_DUNGEON_EXCEL: &str = "ExcelBinOutput/IceCreatureDungeonExcelConfigData.json";
+const ICE_CREATURE_MISC_EXCEL: &str = "ExcelBinOutput/IceCreatureMiscExcelConfigData.json";
+const ICE_CREATURE_FREE_ENERGY_EXCEL: &str =
+    "ExcelBinOutput/IceCreatureOverrideEnergyExcelConfigData.json";
+const ICE_CREATURE_UNLOCK_OVERLAY: &str = "Server/IceCreatureUnlock.json";
+const ICE_CREATURE_PROTOTYPE_OVERLAY: &str = "Server/IceCreaturePrototype.json";
 const TRAIN_OVERALL_EXCEL: &str = "ExcelBinOutput/SnezhnayaTrainOverallExcelConfigData.json";
 const TRAIN_TRACK_EXCEL: &str = "ExcelBinOutput/SnezhnayaTrainTrackExcelConfigData.json";
 const TRAIN_CURVE_EXCEL: &str = "ExcelBinOutput/SnezhnayaTrackToCurveConfigData.json";
+const TRAIN_STATION_EXCEL: &str = "ExcelBinOutput/SnezhnayaTrainStationMapConfigData.json";
 const TRAIN_PATH_BINOUT: &str = "BinOutput/LevelDesign/SnezhnayaTrainCurves.json";
 const TRAIN_RIDE_OVERLAY: &str = "Server/SnezhnayaTrainRide.json";
 const BUFF_EXCEL: &str = "ExcelBinOutput/BuffExcelConfigData.json";
@@ -385,6 +398,7 @@ const CITY_EXCEL: &str = "ExcelBinOutput/CityConfigData.json";
 const WORLD_LEVEL_EXCEL: &str = "ExcelBinOutput/WorldLevelExcelConfigData.json";
 const TEAM_RESONANCE_EXCEL: &str = "ExcelBinOutput/TeamResonanceExcelConfigData.json";
 const HEXENZIRKEL_TOPIC_EXCEL: &str = "ExcelBinOutput/HexenzirkelTopicExcelConfigData.json";
+const REFRESH_CYCLE_EXCEL: &str = "ExcelBinOutput/RefreshCycleExcelConfigData.json";
 const REFRESH_POLICY_EXCEL: &str = "ExcelBinOutput/RefreshPolicyExcelConfigData.json";
 const TRIGGER_EXCEL: &str = "ExcelBinOutput/TriggerExcelConfigData.json";
 const MONSTER_EXCEL: &str = "ExcelBinOutput/MonsterExcelConfigData.json";
@@ -460,6 +474,12 @@ const ROLE_COMBAT_DIFFICULTY_EXCEL: &str =
     "ExcelBinOutput/RoleCombatDifficultyExcelConfigData.json";
 const ROLE_COMBAT_FIGHT_RULE_EXCEL: &str = "ExcelBinOutput/RoleCombatFightRuleExcelConfigData.json";
 const ROLE_COMBAT_REWARD_EXCEL: &str = "ExcelBinOutput/RoleCombatRewardExcelConfigData.json";
+const ROLE_COMBAT_MEDAL_REWARD_EXCEL: &str =
+    "ExcelBinOutput/RoleCombatMedalRewardExcelConfigData.json";
+const ROLE_COMBAT_ONE_OFF_REWARD_EXCEL: &str =
+    "ExcelBinOutput/RoleCombatOneoffRewardExcelConfigData.json";
+const ROLE_COMBAT_ONE_OFF_TAROT_REWARD_EXCEL: &str =
+    "ExcelBinOutput/RoleCombatOneoffTarotLevelRewardExcelConfigData.json";
 const ROLE_COMBAT_BUILD_EXCEL: &str = "ExcelBinOutput/RoleCombatBuildExcelConfigData.json";
 const ROLE_COMBAT_BUILD_TAG_EXCEL: &str = "ExcelBinOutput/RoleCombatBuildTagExcelConfigData.json";
 const ROLE_COMBAT_CHANCE_EXCEL: &str = "ExcelBinOutput/RoleCombatChanceExcelConfigData.json";
@@ -491,6 +511,7 @@ const ENVIRONMENT_SUFFIX: &str = "_environment.json";
 pub const VISION_OVERLAY: &str = "Server/VisionLevel.json";
 const VIEWPOINT_ONEOFF_OVERLAY: &str = "Server/ViewpointOneoff.json";
 const TEAM_ABILITY_ZONE_OVERLAY: &str = "Server/TeamAbilityZone.json";
+const MAGLEV_LINE_OVERLAY: &str = "Server/MaglevLine.json";
 const DROP_OVERLAY: &str = "Server/DropTable.json";
 const REWARD_EXCEL: &str = "ExcelBinOutput/RewardExcelConfigData.json";
 const REWARD_CONTROL_OVERLAY: &str = "Server/RewardOutputControl.json";
@@ -684,6 +705,7 @@ pub struct GadgetTables {
     /// Optional: without it no hit tree drops wood.
     pub tree_drops: Table<TreeDropRow>,
     pub true_ice: Table<TrueIceRow>,
+    pub ice_creatures: IceCreatureTables,
     /// Optional: the feature tag vehicle contents read it.
     pub vehicles: Table<VehicleRow>,
     pub snezhnaya_trains: SnezhnayaTrainTables,
@@ -844,6 +866,9 @@ pub struct RoleCombatTables {
     pub levels: Table<RoleCombatLevelRow>,
     pub targets: Table<RoleCombatExtraLevelTargetRow>,
     pub rewards: Table<RoleCombatRewardRow>,
+    pub medal_rewards: Table<RoleCombatMedalRewardRow>,
+    pub one_off_rewards: Table<RoleCombatOneOffRewardRow>,
+    pub one_off_tarot_rewards: Table<RoleCombatOneOffTarotRewardRow>,
     pub chances: Table<RoleCombatChanceRow>,
     pub chance_effects: Table<RoleCombatChanceEffectRow>,
     pub build_tags: Table<RoleCombatBuildTagRow>,
@@ -1010,10 +1035,14 @@ pub struct SceneTables {
     pub hexenzirkel_topics: Table<HexenzirkelTopicRow>,
     /// Keyed by a block entry's `refresh_id`.
     pub refresh_policies: Table<RefreshPolicyRow>,
+    /// Optional: 3.4 has no such animals.
+    pub refresh_cycles: Table<RefreshCycleRow>,
     /// Viewpoints one-off against their script. Empty when the pack has none.
     pub viewpoint_oneoffs: ViewpointOneoffs,
     /// Empty when the pack has no `Server/TeamAbilityZone.json`.
     pub team_ability_zones: TeamAbilityZones,
+    /// Empty when the pack has no `Server/MaglevLine.json`.
+    pub maglev_lines: Table<MaglevLineRow>,
     /// Empty when the pack has no `ServerMessageExcelConfigData`.
     pub server_messages: ServerMessages,
 }
@@ -1585,6 +1614,7 @@ impl GadgetTables {
             fish_baits: load.optional_table(FISH_BAIT_EXCEL),
             tree_drops: load.optional_table(TREE_DROP_EXCEL),
             true_ice: load.mode("True Ice", |load| load.optional_table(TRUE_ICE_EXCEL)),
+            ice_creatures: load.mode("the ice creatures", read_ice_creatures),
             vehicles: load.optional_table(VEHICLE_EXCEL),
             snezhnaya_trains: load.mode("the Snezhnaya train", read_trains),
             deshret_obelisks: load.mode("the Deshret obelisks' chests", |load| {
@@ -1613,14 +1643,36 @@ impl GadgetTables {
             self.fish_baits.len(),
             self.tree_drops.len(),
             self.true_ice.len(),
+            self.ice_creatures.creatures.len(),
+            self.ice_creatures.gadgets.len(),
+            self.ice_creatures.areas.len(),
+            self.ice_creatures.dungeons.len(),
+            self.ice_creatures.misc.len(),
+            self.ice_creatures.free_energy.len(),
+            self.ice_creatures.unlocks.len(),
+            self.ice_creatures.prototypes.len(),
             self.vehicles.len(),
             self.snezhnaya_trains.overall.len(),
             self.snezhnaya_trains.tracks.len(),
             self.snezhnaya_trains.curves.len(),
             self.snezhnaya_trains.paths.len(),
             self.snezhnaya_trains.rides.len(),
+            self.snezhnaya_trains.stations.len(),
             self.deshret_obelisks.len(),
         ]
+    }
+}
+
+fn read_ice_creatures(load: &mut AreaLoad) -> IceCreatureTables {
+    IceCreatureTables {
+        creatures: load.optional_table(ICE_CREATURE_EXCEL),
+        gadgets: load.optional_table(ICE_CREATURE_GADGET_EXCEL),
+        areas: load.optional_rows(ICE_CREATURE_AREA_EXCEL),
+        dungeons: load.optional_rows(ICE_CREATURE_DUNGEON_EXCEL),
+        misc: load.optional_rows(ICE_CREATURE_MISC_EXCEL),
+        free_energy: load.optional_rows(ICE_CREATURE_FREE_ENERGY_EXCEL),
+        unlocks: load.optional_table(ICE_CREATURE_UNLOCK_OVERLAY),
+        prototypes: load.optional_table(ICE_CREATURE_PROTOTYPE_OVERLAY),
     }
 }
 
@@ -1634,6 +1686,24 @@ fn read_trains(load: &mut AreaLoad) -> SnezhnayaTrainTables {
         curves: load.optional_table(TRAIN_CURVE_EXCEL),
         paths,
         rides: load.optional_table(TRAIN_RIDE_OVERLAY),
+        stations: load.optional_table(TRAIN_STATION_EXCEL),
+    }
+}
+
+/// Allies grow on `GROW_CURVE_DEFENDING`, which only the gadgets' table has.
+fn add_gadget_curves(curves: &mut [MonsterCurveRow], gadgets: Vec<GadgetCurveRow>) {
+    let mut by_level: HashMap<u32, Vec<GadgetCurveInfo>> = gadgets
+        .into_iter()
+        .map(|row| (row.level, row.curve_infos))
+        .collect();
+
+    for row in curves {
+        for info in by_level.remove(&row.level).unwrap_or_default() {
+            if row.value(&info.grow_curve).is_none() {
+                row.curve_infos
+                    .push(CurveInfo { grow_curve: info.grow_curve, value: info.value });
+            }
+        }
     }
 }
 
@@ -1672,9 +1742,12 @@ impl MonsterTables {
             load.errors.push(error);
         }
 
+        let mut curves: Vec<MonsterCurveRow> = load.rows(MONSTER_CURVE_EXCEL);
+        add_gadget_curves(&mut curves, load.optional_rows(GADGET_CURVE_EXCEL));
+
         let tables = Self {
             monsters: load.table(MONSTER_EXCEL, monsters),
-            curves: load.read_table(MONSTER_CURVE_EXCEL),
+            curves: load.table(MONSTER_CURVE_EXCEL, curves),
             describes: load.read_table(MONSTER_DESCRIBE_EXCEL),
             special_names: MultiTable::from_rows(
                 MONSTER_SPECIAL_NAME_EXCEL,
@@ -1985,6 +2058,9 @@ impl RoleCombatTables {
             levels: load.read_table(ROLE_COMBAT_LEVEL_EXCEL),
             targets: load.read_table(ROLE_COMBAT_TARGET_EXCEL),
             rewards: load.read_table(ROLE_COMBAT_REWARD_EXCEL),
+            medal_rewards: load.read_table(ROLE_COMBAT_MEDAL_REWARD_EXCEL),
+            one_off_rewards: load.read_table(ROLE_COMBAT_ONE_OFF_REWARD_EXCEL),
+            one_off_tarot_rewards: load.read_table(ROLE_COMBAT_ONE_OFF_TAROT_REWARD_EXCEL),
             chances: load.read_table(ROLE_COMBAT_CHANCE_EXCEL),
             chance_effects: load.read_table(ROLE_COMBAT_CHANCE_EFFECT_EXCEL),
             build_tags: load.read_table(ROLE_COMBAT_BUILD_TAG_EXCEL),
@@ -2004,6 +2080,9 @@ impl RoleCombatTables {
             self.levels.len(),
             self.targets.len(),
             self.rewards.len(),
+            self.medal_rewards.len(),
+            self.one_off_rewards.len(),
+            self.one_off_tarot_rewards.len(),
             self.chances.len(),
             self.chance_effects.len(),
             self.build_tags.len(),
@@ -2346,6 +2425,7 @@ impl SceneTables {
         let team_resonances = load.read_table(TEAM_RESONANCE_EXCEL);
         let hexenzirkel_topics = load.read_table(HEXENZIRKEL_TOPIC_EXCEL);
         let refresh_policies = load.read_table(REFRESH_POLICY_EXCEL);
+        let refresh_cycles = load.optional_table(REFRESH_CYCLE_EXCEL);
         let vision_rows = read_rows(pack, VISION_OVERLAY, Presence::Optional)
             .and_then(|rows| VisionRows::from_rows(VISION_OVERLAY, rows))
             .unwrap_or_else(|error| {
@@ -2365,6 +2445,12 @@ impl SceneTables {
             .unwrap_or_else(|error| {
                 load.errors.push(error);
                 TeamAbilityZones::default()
+            });
+        let maglev_lines = read_rows(pack, MAGLEV_LINE_OVERLAY, Presence::Optional)
+            .and_then(|rows| Table::from_rows(MAGLEV_LINE_OVERLAY, rows))
+            .unwrap_or_else(|error| {
+                load.errors.push(error);
+                Table::default()
             });
 
         let (points, fishpond_points) = scene_points(&mut load);
@@ -2434,8 +2520,10 @@ impl SceneTables {
             team_resonances,
             hexenzirkel_topics,
             refresh_policies,
+            refresh_cycles,
             viewpoint_oneoffs,
             team_ability_zones,
+            maglev_lines,
             server_messages,
         })
     }
@@ -2496,8 +2584,10 @@ impl SceneTables {
             self.team_resonances.len(),
             self.hexenzirkel_topics.len(),
             self.refresh_policies.len(),
+            self.refresh_cycles.len(),
             self.viewpoint_oneoffs.len(),
             self.team_ability_zones.len(),
+            self.maglev_lines.len(),
             self.server_messages.len(),
         ]
     }
@@ -2680,7 +2770,10 @@ fn scene_points(load: &mut AreaLoad) -> ScenePointFiles {
 }
 
 /// Every `Scripts/Scene/**/scene<N><suffix>` file by scene. None without `Scripts/Scene`.
-fn scene_files<T: DeserializeOwned>(load: &mut AreaLoad, suffix: &str) -> HashMap<SceneId, T> {
+fn scene_files<T: DeserializeOwned + Send>(
+    load: &mut AreaLoad,
+    suffix: &str,
+) -> HashMap<SceneId, T> {
     let mut files = HashMap::new();
     if !load.pack.exists(SCENE_SCRIPTS_DIR) {
         debug!("{SCENE_SCRIPTS_DIR}: not in the pack, no scene<N>{suffix} files");
@@ -2695,14 +2788,20 @@ fn scene_files<T: DeserializeOwned>(load: &mut AreaLoad, suffix: &str) -> HashMa
             Vec::new()
         });
 
-    for name in names {
-        let file = name.rsplit('/').next().unwrap_or(&name);
-        let Some(scene) = scene_of_file(file, suffix) else {
-            warn!("{SCENE_SCRIPTS_DIR}/{name}: not scene<N>{suffix}, skipped");
-            continue;
-        };
+    let (scenes, paths): (Vec<SceneId>, Vec<String>) = names
+        .iter()
+        .filter_map(|name| {
+            let file = name.rsplit('/').next().unwrap_or(name);
+            let scene = scene_of_file(file, suffix);
+            if scene.is_none() {
+                warn!("{SCENE_SCRIPTS_DIR}/{name}: not scene<N>{suffix}, skipped");
+            }
 
-        match read_json(load.pack, &format!("{SCENE_SCRIPTS_DIR}/{name}")) {
+            Some((scene?, format!("{SCENE_SCRIPTS_DIR}/{name}")))
+        })
+        .unzip();
+    for (scene, read) in scenes.into_iter().zip(read_each(load.pack, &paths)) {
+        match read {
             Ok(parsed) => {
                 files.insert(scene, parsed);
             }

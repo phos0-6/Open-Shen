@@ -255,7 +255,15 @@ fn show(world: &mut World, player: Entity, meter: FrigidMeter, consts: &Consts) 
     }
 }
 
-/// Adds to the player's Kresnik energy, up to its limit.
+/// The player's Kresnik energy, 0 when the pack has none.
+pub fn held_energy(world: &World, player: Entity) -> f32 {
+    let data = &world.resource::<GameData>().0;
+    consts(data).map_or(0.0, |consts| {
+        held_meter(world, player, consts.limits).energy
+    })
+}
+
+/// Adds to the player's Kresnik energy, up to its limit, or takes a negative amount.
 pub fn add_energy(world: &mut World, player: Entity, energy: f32) {
     let data = world.resource::<GameData>().0.clone();
     let Some(consts) = consts(&data) else {
@@ -930,6 +938,7 @@ mod tests {
         let mut seeded = vec![
             (key_hash(FRIGID_KEY).0.0, 0.0),
             (key_hash(ENERGY_KEY).0.0, 250.0),
+            (key_hash("SGV_PlayerTeam_MagnetPower").0.0, 0.0),
         ];
         seeded.sort_by_key(|(hash, _)| *hash);
         assert_eq!(listed, seeded);

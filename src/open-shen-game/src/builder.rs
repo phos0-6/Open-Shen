@@ -481,7 +481,7 @@ mod tests {
             &["areaexplore", "fishing", "grouplink"],
         );
         #[cfg(feature = "feature-gacha")]
-        takes(open_shen_feature_gacha::PLUGIN, &["gacha"]);
+        takes(open_shen_feature_gacha::PLUGIN, &["banner", "gacha"]);
         #[cfg(feature = "feature-gcg")]
         takes(open_shen_feature_gcg::PLUGIN, &["gcg"]);
         #[cfg(feature = "feature-home")]

@@ -148,6 +148,7 @@ pub const CATALOGUE: &[CatalogueEntry] = catalogue! {
     "BeginCameraSceneLook" Scene CORE Official M2 Zero;
     "BeginCameraSceneLookWithTemplate" Scene CORE Official M2 Zero;
     "CancelGroupTimerEvent" Group CORE Official M2 Zero;
+    "CarryGadget" Gadget GADGET Recovered M2 Zero;
     "CauseDungeonFail" Dungeon DUNGEON Official M7 Zero;
     "CauseDungeonSuccess" Dungeon DUNGEON Official M7 Zero;
     "ChangeDeathZone" Activity EXPLORATION Official M8 MinusOne;
@@ -251,6 +252,7 @@ pub const CATALOGUE: &[CatalogueEntry] = catalogue! {
     "GetBlossomRefreshTypeByGroupId" Activity EXPLORATION Official M8 Zero;
     "GetBlossomScheduleStateByGroupId" Activity EXPLORATION Official M8 Zero;
     "GetBonusTreasureMapSolution" Activity ACTIVITY Official M8 EmptyTable;
+    "GetBuiltGadgetId" Gadget GADGET Recovered M8 Zero;
     "GetChainLevel" Activity CORE Official M8 Zero;
     "GetChallengeTransaction" Challenge CORE Official M2 EmptyString;
     "GetChannellerSlabLoopDungeonLimitTime" Activity ACTIVITY Official M8 MinusOne;
@@ -428,6 +430,7 @@ pub const CATALOGUE: &[CatalogueEntry] = catalogue! {
     "ModifyFatherChallengeProperty" Challenge CORE Official M2 Zero;
     "MoveAvatarByPointArray" Player CORE Official M5 Zero;
     "MoveAvatarByPointArrayWithTemplate" Player CORE Official M5 Zero;
+    "MoveGadgetOnCurve" Gadget GADGET Recovered M2 Zero;
     "MovePlayerToPos" Player CORE Official M5 Zero;
     "NotifyAllPlayerPerformOperation" Player CORE Official M2 Zero;
     "NotifyQuestWorktopSelection" Quest GADGET Official M5 Zero;
@@ -441,6 +444,7 @@ pub const CATALOGUE: &[CatalogueEntry] = catalogue! {
     "PrintContextLog" Log CORE Official M2 Zero;
     "PrintGroupWarning" Log CORE Official M2 Zero;
     "PrintLog" Log CORE Official M2 Zero;
+    "PutBackGadget" Gadget GADGET Recovered M2 Zero;
     "RecieveAllAranaraCollectionByType" Activity EXPLORATION Official M8 Zero;
     "RecoverDeadGroup" Group CORE Official M2 Zero;
     "RefreshBlossomDropRewardByGroupId" Activity EXPLORATION Official M8 Zero;
@@ -592,14 +596,14 @@ mod tests {
     }
 
     #[test]
-    fn the_catalogue_holds_the_466_names_of_its_four_origins() {
+    fn the_catalogue_holds_the_470_names_of_its_four_origins() {
         let count = |origin| {
             CATALOGUE
                 .iter()
                 .filter(|entry| entry.origin == origin)
                 .count()
         };
-        assert_eq!(CATALOGUE.len(), 466);
+        assert_eq!(CATALOGUE.len(), 470);
         assert_eq!(
             [
                 count(Official),
@@ -607,7 +611,7 @@ mod tests {
                 count(Recovered),
                 count(Unrecovered)
             ],
-            [455, 6, 5, 0]
+            [455, 6, 9, 0]
         );
     }
 

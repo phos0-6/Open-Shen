@@ -212,6 +212,7 @@ async fn region_games(broker: &Broker) -> Vec<ServerId> {
 }
 
 pub(super) fn register(r: &mut Registrar) {
+    r.command(crate::commands::banner());
     r.on_intent(append_records);
     r.on_intent(issue_authkey);
     r.init_world(|world, _| swap_in_reloaded(world));

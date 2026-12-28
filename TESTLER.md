@@ -28,7 +28,8 @@ yazılır; log UTF-16 olur.
   `1 file changed` yazmalı. `git submodule update`'ten sonra yeniden çalıştır.
 - Abyss 12. katı yeni sezonun (126) bosslarıyla açmak için depo kökünden `.\abyss73.ps1` (`CLAUDE.md`
   madde 21): sonunda yeşil "tamam" yazmalı. Pack yeniden derlenince tekrar çalıştır; geri almak için
-  `.\abyss73.ps1 -Geri`. Sunucu kapalıyken çalıştır, sonra sunucuyu yeniden aç.
+  `.\abyss73.ps1 -Geri`. Sunucu kapalıyken çalıştır, sonra sunucuyu yeniden aç. **0.1.12'nin pack'inde gerekmez**, bosslar
+  hazır (madde 27).
 - Paket satırlı log için elle açarken sunucuyu açmadan önce aynı pencerede
   `$env:RUST_LOG = "info,open_shen_gate=debug,open_shen_game=debug"` (yalnız o pencerede geçerli);
   `sunucu73.bat` bunu kendisi yapar.
@@ -222,16 +223,65 @@ Henüz denenmeyenler:
 - [ ] `give @s weapons all 90 5` çalışıyor
 - [ ] Artifact'i menüden yükseltme normal; `relic`'ten sonra da
 
-### A14. Sınırsız stamina (madde 30)
+### A10. Sıfırdan dünya (madde 26, `test/sifirdan-dunya` dalı)
 
-A10-A13 `test/sifirdan-dunya` dalında. Aşağıdaki oyun kontrolleri de o dalda yapıldı.
+`sunucu73-sifirdan.bat` ile aç (log `sunucu73-sifirdan.log`). Eski dünya `sunucu73.bat`; ikisi aynı anda açılmaz.
+
+- [x] Eski hesapta artifact üretici: iksirle istenen kadeh geliyor (2026-12-25)
+- [x] Yeni kullanıcı adıyla giriş; doğuş ekranı ve oyunun başı açılıyor (2026-12-25)
+- [ ] Sıradan sandık 500 primogem veriyor, ekranda tek satırda
+- [ ] `banner character @s furina`: dilek menüsünde onun bannerı var; başka karakter yazınca o geliyor
+- [ ] 50/50 kaybında başka sınırlı karakter, sonraki 5 yıldız seçilen karakter
+- [ ] `banner weapon @s <silah>`: silah bannerı ve kader yolu seçilen silahta
+- [ ] Resin dakikada 1 doluyor, 200'ü geçiyor
+- [ ] Ley line: mora ve tecrübe kitabı 100 kat
+- [ ] Işınlanma noktası ve zindan girişi 500, heykel 1000, heykel seviyesi 2000 primogem
+- [ ] Canavar malzemesi üçer üçer düşüyor; boss malzemeleri 3 kat
+- [ ] Görev başı 5000, Katheryne'de 5000 primogem
+- [ ] Abyss ödülleri 10 kat; 11. ve 12. katta 4'er iksir
+- [ ] Üreticide aynı set üçüncü kez tanımlanıyor
+- [ ] `sunucu73.bat` ile eski dünya: eski hesap yerinde, ödüller eskisi gibi
+
+### A11. Upstream v0.1.12 (madde 27, `test/upstream-0.1.12` dalı)
+
+`sunucu73-deneme.bat` ile, hesabın kopyasında (`data73-deneme`, `pack\7.3-yeni`; log `sunucu73-deneme.log`).
+
+Kullanıcı kopyada ve asıl hesapta "iyi görünüyor" dedi (2026-12-26); işaretsizler tek tek bildirilmedi.
+
+- [x] Derleme geçiyor, giriş normal, hesap yerinde (2026-12-26)
+- [ ] Canavar hasar alıyor, enerji küresi düşüyor, bir sandık açılıyor (ödül hâlâ artırılmış)
+- [ ] Açık görev ilerliyor; relog'dan sonra yerinde
+- [ ] `banner character @s furina` bannerı açıyor, bir dilek çekiliyor
+- [ ] Moonsign: iki Moonsign karakteriyle Lunar tepkide Night of the Sky's Unveiling kritiği +%30, tekiyle +%15 (ACC-907)
+- [ ] Abyss: 12. katın bossları ve yıldız şartları doğru (hesap açtıysa)
+- [ ] Kasvetli Taarruz: Zor'da bir savaş alanı kazanınca anahtarın doğusunda çiçek, artifact ödülü alınıyor (2 Ocak'a kadar)
+- [x] Asıl hesap geçti (`sunucu73-sifirdan.bat`) (2026-12-26)
+
+### A12. Dragonspine dövüşleri (madde 28)
+
+- [x] `133008048`: evre 1'e alınıp `count` 4 yapılınca iki Ruin Guard uyanıyor ve savaşıyor (2026-12-26)
+- [x] İkisi ölünce Ruin Grader uyanıyor (2026-12-26)
+- [x] Ruin Grader ölünce birkaç saniye sonra ortadaki buz kırılıyor (2026-12-26)
+- [x] Altta: buz eritilince iki Ruin Grader uyanıyor (`133008382`) (2026-12-26)
+- [ ] Başka bir yerde evre değişince ortada fazladan canavar kalmıyor (genel gözlem)
+- [ ] `cargo test -p open-shen-world-group a_monster_kept` geçiyor
+
+### A13. Battle pass ve Welkin (madde 29)
+
+- [x] Battle pass açık, premium katın kilidi yok (2026-12-26)
+- [x] Ulaşılan bir seviyenin ödülü listedekinin 10 katı geliyor (iki kattan da) (2026-12-26)
+- [x] Silah sandığından bir silah geliyor (2026-12-26)
+- [x] Welkin dükkândan alınıyor: 1 Mora gidiyor, 300 genesis ve 50.000 primogem geliyor (2026-12-26)
+- [ ] Ertesi gün (04:00) 50.000 primogem daha
+- [x] Kristal paketleri hâlâ satılmıyor (2026-12-26)
+
+### A14. Sınırsız stamina (madde 30)
 
 - [x] `stamina @s on`: koşarken, tırmanırken, süzülürken ve yüzerken çubuk hiç azalmıyor, hareket yarıda kesilmiyor (2026-12-27)
 - [x] Relog'dan sonra da açık; `stamina @s off` deyince eskisi gibi azalıyor (2026-12-27)
 - [ ] Fontaine'de dalarken hızlanınca dalış çubuğu azalmıyor
 - [ ] `cargo test -p open-shen-world-combat` geçiyor (Windows'ta yalnız `schema.lock` kırmızı olabilir)
 - [ ] `cargo test -p open-shen-game stamina_on_and_off` ve `command_reference` geçiyor
-- [ ] Bu dalda (`work/current-state`) derleniyor ve komut çalışıyor
 
 ## B. Açık kalan eski testler (7.2'den; artık 7.3'te de yapılabilir)
 

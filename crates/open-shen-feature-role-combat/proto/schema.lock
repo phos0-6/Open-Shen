@@ -25,6 +25,17 @@ message EffectsBin
   field 4 events uint32 implicit
   field 5 avatar_offers uint32 implicit
   field 6 avatar_refreshes uint32 implicit
+  field 7 companion_cost int32 implicit
+  field 8 invitation_cost int32 implicit
+  field 9 blessing_cost int32 implicit
+  field 10 companion_cards uint32 implicit
+  field 11 cache_cards uint32 implicit
+  field 12 cache_redraws uint32 implicit
+  field 13 sure_companion uint32 implicit
+  field 14 coin_reserve uint32 implicit
+  field 15 blessing_levels uint32 implicit
+  field 16 marked uint32 implicit
+  field 17 marked_coin uint32 implicit
 message EventBin
   field 1 kind uint32 implicit
   field 2 cost uint32 implicit
@@ -35,6 +46,7 @@ message EventBin
   field 7 offers uint32 implicit
   field 8 tag uint32 implicit
   field 9 blessing_cards uint32 repeated
+  field 10 redraws uint32 implicit
 message KeySeasonBin
   field 1 schedule_id uint32 implicit
   field 2 best_act uint32 implicit
@@ -81,6 +93,11 @@ message SeasonRecordBin
   field 9 finished_runs uint32 implicit
   field 10 history_round uint32 implicit
   field 11 schedule_repeat uint32 implicit
+  field 12 star_tarots uint32 repeated
+  field 13 taken_medals uint32 repeated
+  field 14 history_tarots uint32 implicit
+  field 15 taken_one_offs uint32 repeated
+  field 16 taken_one_off_tarots uint32 repeated
 message TarotBin
   field 1 level uint32 implicit
   field 2 is_won bool implicit

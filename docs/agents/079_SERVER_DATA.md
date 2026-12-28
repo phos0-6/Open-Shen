@@ -1688,6 +1688,8 @@ another agent's entry except to add a dated line under it. Keep it to what such 
 - [12-05-2026] plan 074 (GCG-3): the live pack carries accept rows for 7066604, 7066704, 7066801
   and 7066901 (`QUEST_COND_GCG_EXP_OVERFLOW` on the lock's level), so the 11-23 and 11-26 lines
   above no longer hold for them and feature-gcg skips none of the four level locks.
+- [12-25-2026] plan 102: 7712301, the only step of main 77123, and 7724307 of main 77243 have no row, so 77123
+  never starts by itself and 7724307 is skipped. Both open topics of the glasses' chat (QST-330).
 
 ### Post-3.4 quest, talk and watcher server types
 
@@ -5573,6 +5575,9 @@ another agent's entry except to add a dated line under it. Keep it to what such 
   or region fills the map (racing group 420010001: worktop 1004 follows gadget 1001, region
   1005 gadget 1002), until a packet set confirms the key; a refuted pair or an unkeyed coinciding
   pair changes the loader's key.
+- [12-25-2026] The key is confirmed for gadgets: in the groups 420010002, 420020001 and 420020002 the
+  follower stands within 1 mm of the gadget `follow_entity` names, five times out of five, and no
+  other pair of members coincides. A region that follows stays unseen.
 
 ### Home blueprint cooldown slots
 
@@ -5777,6 +5782,9 @@ another agent's entry except to add a dated line under it. Keep it to what such 
   the true waves, places and countdowns of the inferred levels, the strength of the rounds without
   a known act, how often each kind of event and a round's elite act come up between acts,
   and the lounge's own block script (the pack loads the lounge's group through an inferred one).
+- [12-24-2026] FUT-11 on `feat/theater-results`: season 32 is settled, all 24 levels of its five
+  difficulties with their opponents, waves, strength and countdowns. Still missing: the 19 inferred
+  levels of season 33, which cards an event lays out, and how often each kind of event comes up.
 
 ### Stygian Onslaught bosses and rewards
 
@@ -5924,6 +5932,12 @@ another agent's entry except to add a dated line under it. Keep it to what such 
   gallery's start to the boss's death, in whole seconds.
 - `[12-24-2026]` 083 (`fix/stygian-unlock`): the unlock value is settled: every season's clears count,
   this one's at once.
+- `[12-24-2026]` 083 (`fix/ley-line-arena`): settled for seasons 5269013 and 5269014: the HP affixes of
+  Fearless and Dire, the popular characters, any of the three arenas for a run, and that the glacial
+  wolf enters alone, its ice half some seconds after it. For every season: the blossom's place, the
+  claim's rolls (the domain statue's, three for a stand-in) and the extra artifact per 120 resin.
+  Still missing: the HP affixes and popular characters of the older seasons, the stance of their
+  bosses and the Exalted Ones' boon.
 ### Hide and seek reply command ids
 
 - **Plans:** `051_WORLD_PLAY.md` ("Hide and seek roles and single avatar",
@@ -6914,6 +6928,22 @@ another agent's entry except to add a dated line under it. Keep it to what such 
   counts `start_time` on the scene time in ms (045 "Snezhnaya trains"), which calls now send.
   The rest stands.
 
+### Start values of placed gadgets
+
+- **Plans:** `046_WORLD_GROUP.md`, `100_EXPLORATION_SYSTEMS.md` (world-group `spawn.rs`), WLD-451.
+- **Missing:** `server_global_value_config` on the gadget lines of the regions newer than official 4.0. About
+  14,900 placed gadgets in 3,923 groups have abilities that read an `SGV_` value no line names. Fontaine's
+  water wheels don't know how far they turn or which door they drive, and the nodes a player carries to nine
+  of them are never handed out; the maglev points far from every known line don't know theirs; ice creatures,
+  Nod-Krai's robots and the paint puzzles run on their defaults.
+- **Why server-side:** the values are a group script's, set as the server spawns the member.
+- **Packets:** `SceneEntityAppearNotify` (down, 7.2 4469): each group member's ability sync state, its server
+  global value map.
+- **Derivation:** hash the `SGV_` names of the ability configs, match the keys, and write each value on the
+  line of its group and config id. A value that differs between players is no start value.
+- **Recoverable:** full, one sight of each member.
+- **Recorded:** `[12-24-2026]` plan 100, `feat/maglev-lines` (WLD-451).
+
 ### Launcher cannon paths
 
 - **Plans:** `100_EXPLORATION_SYSTEMS.md` (world-gadget `cannon.rs`), WLD-443.
@@ -7369,3 +7399,49 @@ another agent's entry except to add a dated line under it. Keep it to what such 
 - **Recoverable:** partial: the visible effect of each param; a variable only the script reads is not.
 - **Recorded:** `[12-23-2026]` plan 102, `feat/permanent-page-requests` (WLD-440).
 
+### Lower Difficulty ratios of affix 1061
+
+- **Plans:** `102_PERMANENT_PAGE_REQUESTS.md` ("Lower Difficulty", DUN-123); the pack's group scripts.
+- **Missing:** how much affix `1061` weakens a foe at `SGV_DungeonDifficulty` 1. Its ability takes the ratios
+  from two specials, `MainQuestDungeon_HP` and `MainQuestDungeon_Attack`, which are 0 in the client data. The
+  foes of 39 lowerable dungeons carry it, so today they stay as strong as before; the bosses' own affixes and
+  `1062` hold real values.
+- **Why server-side:** no client file overrides the two specials, so the values, if there are any, come
+  with the foe.
+- **Packets:** in a lowered dungeon, `SceneEntityAppearNotify` (the foe's ability overrides, max HP and
+  attack) and `EntityFightPropUpdateNotify` right after it.
+- **Derivation:** the override under the hash of either special (4142136478 for HP, 2075498742 for attack),
+  else the foe's max HP and attack against the same foe at normal difficulty and level.
+- **Recoverable:** unknown. One lowered entry settles whether the foe comes with an override; if it does,
+  full, from one lowered and one normal entry per dungeon.
+- **Recorded:** `[12-24-2026]` plan 102, `chore/lower-difficulty-retry` (DUN-123).
+
+### Openers of the glasses' chat topics
+
+- **Plans:** `102_PERMANENT_PAGE_REQUESTS.md` (`open-shen-player-quest` `pages/glasses_chat.rs`).
+- **Missing:** what opens 15 of the 29 topics of the chat in play: 6, 7, 9, 13, 19, 23, 24, 28, 43 and 45 to
+  50. Quest steps open the other 14; these stay out of the page.
+- **Why server-side:** no quest, talk or client table names them, so most likely a group script, an open
+  state or a rule of the page does.
+- **Packets:** `TpsGlassesChatDataNotify` (7.3 29564) at the login and on each new topic, with what the
+  player did in the second before it: `QuestListUpdateNotify`, `OpenStateChangeNotify`,
+  `GadgetStateNotify`, `ScenePointUnlockNotify`.
+- **Derivation:** a topic to what every player who got it had just finished; a topic a fresh login lists
+  without a cause gives its open state or quest by comparing players who have it with those who don't.
+- **Recoverable:** yes.
+- **Recorded:** `[12-25-2026]` plan 102 (QST-330).
+
+### Shadow Realm places of the Snezhnaya journal
+
+- **Plans:** `102_PERMANENT_PAGE_REQUESTS.md` (game seam `exploration/snezhnaya/journal.rs`).
+- **Missing:** what opens each of the eight places of the journal's Shadow Realm page, which Shadow Wingdrops
+  each one counts, and the wingdrops of 1002, 1003 and 1005, which no group of the pack places. We open a place
+  with the quest step or the point the page names, and count a wingdrop at the nearest place.
+- **Why server-side:** the client is told both the flag and the two counts.
+- **Packets:** `SnezhnayaBookGreyAreaNotify` (7.3 28637) at the login and on each change, with what the player
+  did in the second before it: `ScenePointUnlockNotify`, `QuestListUpdateNotify`, `GadgetInteractRsp` on gadget
+  73168009 or 73168017, entering an area. `SceneEntityAppearNotify` of those two gadgets gives the missing groups.
+- **Derivation:** `max_num` is each place's whole count; `cur_num` going up by one right after a pick ties that
+  wingdrop to its place; `is_unlocked` turning true right after an event names the event.
+- **Recoverable:** full.
+- **Recorded:** `[12-25-2026]` plan 102 (FEA-436).

@@ -88,6 +88,10 @@ and info hooks, and the moderation callout.
   `ReviveHooks::set_current` (the entry revive's swap, through `replace_current`), world-combat's `KillHooks::monster_is_boss` (a `MONSTER_BOSS` monster
   or one with no excel row neither drowns nor dies out of bounds), and the `TransferFinished` route starting the die invincibility after an
   all-dead entry.
+- `avatar/moon_phase.rs`: The party's moon phase and Hexenzirkel counters, told after a scene entry, a team change,
+  a step onto or off the Damselette's ground and player-quest's `RefreshMoonPhase`; the phase also goes on the
+  team entity as `SGV_MoonPhaseType` and `SGV_MoonPhaseLevel`. A blessing that ran out is told once, a
+  player away or loading hearing of it as their transfer finishes.
 - `avatar/team.rs`: The `SetUpAvatarTeamReq`, `ChooseCurAvatarTeamReq`, `ChangeAvatarReq`,
   `AddBackupAvatarTeamReq` and `DelBackupAvatarTeamReq` handlers: a team set up in a tower level
   refused with `IN_TOWER_LEVEL` first (official `onSetUpAvatarTeamReq`), official
@@ -105,8 +109,7 @@ and info hooks, and the moderation callout.
   safe state check. `ChangeAvatarReq` first needs the avatar
   on the field (official `isMyAvatarInSceneTeam`, so only the co-op share, trial avatars
   included), and none during a transfer; `change_on_field_avatar` holds those checks for the
-  quest exec too. `ChangeTeamNameReq` goes straight to player-core's `rename`. World-scene's
-  `SceneInitFinished` and `SceneTeamChanged` run player-core's `notify_counters` for that player.
+  quest exec too. `ChangeTeamNameReq` goes straight to player-core's `rename`.
 - `char_amusement.rs`: With world-play, 051's char amusement trial avatars (official
   `createAvatarsAndSetToScene`, `initEnterSceneAvatar`, `recallInDungeonAvatars`): each slot's
   trial ids lent through player-core's reason 13 `TrialGrant::Activity` (a held trial avatar of
@@ -274,13 +277,23 @@ and info hooks, and the moderation callout.
   not), the `RegisterGroupBundle` executor (sending its `BundleTold` notify only after a register
   that succeeded), the `ShowGroupBundleMark` and `ActivateGroupBundle` executors and
   `GroupBundleFinished` to the activity kinds and conds.
+- `exploration/magnet.rs`: With feature-exploration and world-gadget, an item with
+  `ITEM_USE_ADD_MAGNET_POWER` charges its player's magnet skill.
 - `exploration/pari.rs`: With feature-exploration, `OfferingPariSearchReq` and
   `OfferingPariTakeFinishRewardReq` over the hint gadgets of the pari row's group scripts (a
   group in no block in the scene of the row's listed ones; got when world-group's `dead_gadgets`
   holds them) and the avatar's main scene position, the same read installed as
   `PariPointsRead` for the offering data's count, and `Gathered` and `GadgetDied` passed to the
   world owner's `point_got` with their gadget id.
-- `exploration/snezhnaya.rs`: With feature-exploration and world-gadget, melted True Ice adds its
+- `exploration/snezhnaya/blueprint.rs`: A prototype's `SLC_IceCreature_UnlockTemp` lends the world's
+  owner its `Blueprint`, shown as two team values, until they are 100 m off or leave the scene.
+- `exploration/snezhnaya/build.rs`: `IceCreatureBuildReq`: the site, feature-exploration's
+  `check_build`, the gadget with `PlayerBuilt`, the cost and the info notifies; a creature's end by
+  melting, by its death or by leaving, its gadget back on return, and the refund of one 0.1.11 saved by
+  mistake.
+- `exploration/snezhnaya/journal.rs`: `SnezhnayaBookGreyAreaNotify`, the Shadow Realm page of the Snezhnaya
+  Adventure Journal: which places are open and the Shadow Wingdrops picked and placed around each.
+- `exploration/snezhnaya/mod.rs`: With feature-exploration and world-gadget, melted True Ice adds its
   material, shown on the owner's team entities under the key `CONST_VALUE_SNEZHNAYA_BUILD_MATERIAL_GV`
   names and seeded on a new one; an item with `ITEM_USE_ADD_SNEZHNAYA_ENERGY` adds Kresnik energy.
   Only a player who holds the glasses (`CONST_VALUE_SNEZHNAYA_GLASSES_ITEM_ID`) melts any.
@@ -518,6 +531,9 @@ and info hooks, and the moderation callout.
   schedule that activated the play, recorded on its `PlayRecord`), refuses a GM win or lose without a running battle and
   routes `ScenePlayOutofRegionNotify` to the open play's born point (an open mp play's is not
   built).
+- `quest/avatar_switch.rs`: The ability actions `ChangeAvatarByQuest` (a running quest fight puts the
+  team's avatar at a given position in front) and `SwitchTrialPlayerElement` (the lent Traveler's
+  element, on player-core's `check_change_trial_depot`).
 - `quest/entity.rs`: The `QuestCreateEntityReq`, `QuestDestroyEntityReq` and `QuestDestroyNpcReq`
   handlers, official `createEntityFromClient` and `destroyEntityFromClient`: an NPC becomes the
   player's quest NPC for its parent (`QuestNpc`); a monster, gadget or item must be listed under
@@ -597,7 +613,8 @@ and info hooks, and the moderation callout.
   `ClientTransmit` transfer, out of a dungeon too; a point that never resolved, in the other
   world kind, in a dungeon scene the player is not in, or any refusal answers `FAIL`, a refused
   transfer its own retcode.
-- `quest/vehicle.rs`: Executors of player-quest's assumed vehicle intents, with world-gadget, in
+- `quest/vehicle.rs`: `ShowTrainFigure` and world-gadget's `TrainFigures` read of `ExecState`, then the
+  executors of player-quest's assumed vehicle intents, with world-gadget, in
   the player's own world only: `SpawnVehicle` (world-gadget's `create_player_vehicle` on the
   loaded scene at the placed pose or the named dummy point's, marked `QuestVehicle` so never
   saved, then `enter` the `DRIVER_SEAT` for `Driver` when the player stands in that scene within
@@ -633,13 +650,13 @@ and info hooks, and the moderation callout.
   `win_act_by_gm` (the console's
   `rolecombat win`, refused with no act under way) and a `DUNGEON_ROLE_COMBAT` dungeon's settle
   detail: feature-role-combat's `on_act_settled` for the creator with the dungeon's outcome and
-  the act's challenge as an `ActReport`, as `RoleCombatSettleInfo` (a won act only), and world-combat's
+  the act's challenge as an `ActReport`, as `RoleCombatSettleInfo` (not for a quit act), and world-combat's
   `ElementReactionTriggered` by a player's avatar to `count_reaction` (`theater_kind` maps the
   reaction to a Theater target kind).
 - `role_combat/stage.rs`: With feature-role-combat, a Theater act staged from its `act_fight`: on
   arrival the first opponents (and a defence act's monolith) spawned in the act's group, a rejoin
   of the same fight keeping them; on `TransferFinished`, a restart's included, world-group's
-  challenge for the act's rule begun; on `MonsterDied` the kill counted and the next opponents brought in; on
+  challenge for the act's rule begun with the team at full HP and energy; on `MonsterDied` the kill counted and the next opponents brought in; on
   `ChallengeFinished` the time and the monolith's HP kept in `ActResult` and world-dungeon's
   `settle`, a timed act won by its countdown too.
 - `routes.rs`: Event routes: `SpeedKick` and `WorldFullKick` to a kick with no reconnect hold,
@@ -852,7 +869,7 @@ and info hooks, and the moderation callout.
   crystal toy's to `widget/toy_crystal.rs`, and
   the world gets feature-exploration's `LightStoneLimit` over feature-widget's
   `slotted_energy_limit`. Widget gadget lifetime, on timers owned by the gadget: a placed gadget
-  dies at its lasting time (a bonfire leaves with `MISS`), a fight starting closer than the
+  goes at its lasting time, every one with `MISS`, a fight starting closer than the
   bonfire row's `combatDestroyDistance` to the fighter's avatar takes this world's bonfires
   (`MISS`), a creator gadget goes when its owner's scene differs or the avatar is past
   `distanceDestroyDistance` (every 5 s) or starts fighting within `combatDestroyDistance`
@@ -868,6 +885,7 @@ and info hooks, and the moderation callout.
   current avatar.
 - `widget/seeker.rs`: With feature-exploration, the treasure compass's quick use: the player's area and
   offering level, the area's targets still to find, and feature-widget's `finish_use`.
+- `widget/tea_table.rs`: Sandrone's tea table, ended a second after a party's seating step finishes.
 - `widget/toy_crystal.rs`: With feature-exploration, the crystal toy's quick use (official
   `WidgetToyCrystal::onQuickUse`): feature-widget's `check_energy` on its meter's value, the
   energy left set through feature-exploration's `set_var` (a refusal is

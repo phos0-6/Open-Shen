@@ -29,11 +29,11 @@ use open_shen_resources::{
     ProfilePictureUnlockType, QuestCheckBonusCond, QuestCheckBonusRow, QuestCheckRow, QuestCond,
     QuestCondType, QuestContent, QuestContentType, QuestElemSample, QuestEventArchiveRow,
     QuestEventsGivingRow, QuestEventsRow, QuestExec, QuestExecType, QuestGlobalVarRow, QuestGuide,
-    QuestResCollectionRow, QuestTables, QuickLaunchRow, RandomElemRow, RandomEntranceRow,
-    RandomQuestCond, RandomQuestContent, RandomQuestElem, RandomQuestRow, RandomTemplateRow,
-    ResourcePack, RewardControlRow, RewardRow, ScenePoint, ScenePointKind, ScenePoints, SceneRow,
-    SceneTables, SceneTagRow, SubQuestRow, Table, TransPointType, TribalChapterRow, TypeName,
-    WeaponTables, WorldAreaRow, WorldAreaType,
+    QuestResCollectionRow, QuestShowType, QuestTables, QuickLaunchRow, RandomElemRow,
+    RandomEntranceRow, RandomQuestCond, RandomQuestContent, RandomQuestElem, RandomQuestRow,
+    RandomTemplateRow, ResourcePack, RewardControlRow, RewardRow, ScenePoint, ScenePointKind,
+    ScenePoints, SceneRow, SceneTables, SceneTagRow, SubQuestRow, Table, TransPointType,
+    TribalChapterRow, TypeName, WeaponTables, WorldAreaRow, WorldAreaType,
 };
 use open_shen_types::{
     AvatarId, ChapterId, ClientSeq, ConfigId, DungeonId, ElementType, ItemCount, ItemId, ItemType,
@@ -48,7 +48,7 @@ use crate::{
         GadgetGivingChanged, MainCoopSaved, MainCoopVarSet, ParentQuestStateChanged,
         PersonalLineUnlocked, QuestStateChanged,
     },
-    exec::{ExecCx, ExecError, ExecHandler},
+    exec::{ExecCx, ExecError, ExecHandler, set_glasses_chat_progress},
     focus::OPEN_STATE_QUEST_FOCUS,
     gate::Gate,
     gate::handler::ACTIVITY,
@@ -58,12 +58,12 @@ use crate::{
     intent::{
         ChangeAvatarElement, ChangeCurrentAvatar, ChangeLevelTag, ClearVehicle, CreatePatternGroup,
         ExitVehicle, FillCurAvatarEnergy, LockGameTime, LockWeather, NotifyGroupLua,
-        RefreshGroupMonster, RefreshGroupSuite, RefreshWorldQuestFlowSuite,
+        RefreshGroupMonster, RefreshGroupSuite, RefreshMoonPhase, RefreshWorldQuestFlowSuite,
         RegisterDailyTaskGroups, RegisterDynamicGroup, RegisterQuestSceneRange, ReloadTerrain,
         RemovePatternGroup, ResetPersistentDungeon, ReviveTeam, SetActivityCondState,
         SetAranaraCollection, SetClimateArea, SetDungeonExitPoint, SetDungeonWeatherArea,
-        SetGadgetTalkState, SetGameTime, SetSceneTag, SetWeatherArea, SpawnVehicle,
-        TransferToScenePoint, UnregisterDailyTaskGroups, UnregisterDynamicGroup,
+        SetGadgetTalkState, SetGameTime, SetSceneTag, SetWeatherArea, ShowTrainFigure,
+        SpawnVehicle, TransferToScenePoint, UnregisterDailyTaskGroups, UnregisterDynamicGroup,
         UnregisterQuestSceneRange,
     },
     ops::{AcceptSource, QuestOp, push},
@@ -72,13 +72,15 @@ use crate::{
     state::{ParentQuest, ParentQuestState, QuestBook, QuestState},
 };
 use open_shen_resources::{
-    AbilityTables, BargainRow, FeatureTagGroupRow, FeatureTagGroups, GivingMethod, GivingRow,
-    GivingTables, GivingType, HolySoilRegionRow, ItemLimitKey, ItemLimits, NpcRow, NpcTables,
-    OutputLimit, QuestPlaceRow, ScheduleBuffRow, ScheduleCond, ScheduleCondType, ScheduleDayKind,
-    ScheduleDayRow, ScheduleEffect, ScheduleEndingRow, ScheduleEventRow, ScheduleOperationRow,
-    ScheduleOption, ScheduleOverallRow, ScheduleStoryRow, ScheduleTables, SubSceneryRow, TalkExec,
-    TalkExecType, TalkRow, TalkTables, TeaPartyOverallRow, TeaPartyRow, TrialAvatarRow,
-    TrialAvatarTemplateRow, VehicleRow, WeaponRow,
+    AbilityTables, AssignmentRow, AssignmentRules, AssignmentStageRow, AssignmentTables,
+    BargainRow, FeatureTagGroupRow, FeatureTagGroups, GivingMethod, GivingRow, GivingTables,
+    GivingType, GlassesChatTables, GlassesMessageRow, GlassesOptionRow, HolySoilRegionRow,
+    ItemLimitKey, ItemLimits, NpcRow, NpcTables, OutputLimit, QuestPlaceRow, RefreshPolicyRow,
+    RefreshType, ScheduleBuffRow, ScheduleCond, ScheduleCondType, ScheduleDayKind, ScheduleDayRow,
+    ScheduleEffect, ScheduleEndingRow, ScheduleEventRow, ScheduleOperationRow, ScheduleOption,
+    ScheduleOverallRow, ScheduleStoryRow, ScheduleTables, SubSceneryRow, TalkExec, TalkExecType,
+    TalkRow, TalkTables, TeaPartyOverallRow, TeaPartyRow, TrialAvatarRow, TrialAvatarTemplateRow,
+    VehicleRow, WeaponRow,
 };
 use open_shen_types::{DropId, EntityId, GadgetId, GroupId, ItemLimitType, NpcId, TalkId, Vec3};
 
@@ -108,6 +110,20 @@ pub(crate) const PAGE_QUEST: QuestId = QuestId(199_101);
 pub(crate) const PAGE_NEXT: QuestId = QuestId(199_102);
 pub(crate) const PAGE_STORY_MAIN: MainQuestId = MainQuestId(1992);
 pub(crate) const PAGE_STORY: QuestId = QuestId(199_201);
+/// Made up, by 7.3's ids: two assignments of the first part, one of a second part that waits.
+pub(crate) const ASSIGNMENTS_IN_ORDER: [(u32, QuestId, MainQuestId); 3] = [
+    (101, QuestId(198_701), MainQuestId(1987)),
+    (102, QuestId(198_801), MainQuestId(1988)),
+    (107, QuestId(198_901), MainQuestId(1989)),
+];
+/// Made up: the vars that open the second part, send the envoy away and bring her back.
+pub(crate) const ASSIGNMENT_PART: u32 = 9101;
+pub(crate) const ASSIGNMENT_AWAY: u32 = 9102;
+pub(crate) const ASSIGNMENT_BACK: u32 = 9103;
+const ASSIGNMENT_REFRESH: u32 = 200_006;
+/// 7.3's topic about the figure by the sea, and the answer it asks for at step 2.
+pub(crate) const GLASSES_TOPIC: u32 = 5;
+pub(crate) const GLASSES_OPTION: u32 = 5002;
 /// Made up: `EVENT_ARCHIVE`'s story, its first step without an accept row as 4022201.
 pub(crate) const STORY_MAIN: MainQuestId = MainQuestId(1993);
 pub(crate) const STORY_QUEST: QuestId = QuestId(199_301);
@@ -158,6 +174,14 @@ pub(crate) const MAIN_COLLECTION: u32 = 1001;
 pub(crate) const PAIR_COLLECTION: u32 = 1002;
 pub(crate) const EMPTY_COLLECTION: u32 = 1003;
 pub(crate) const IN_ACTIVITY_LEVEL: u32 = 20;
+/// One hidden main, as 101203.
+pub(crate) const HIDDEN_CHAPTER: ChapterId = ChapterId(9006);
+/// Hidden at both ends with the story between them, as the prologue's 1001.
+pub(crate) const HIDDEN_ENDS_CHAPTER: ChapterId = ChapterId(9007);
+const HIDDEN_QUEST: QuestId = QuestId(98301);
+const HIDDEN_MAIN: MainQuestId = MainQuestId(983);
+const LAST_HIDDEN_QUEST: QuestId = QuestId(98401);
+const LAST_HIDDEN_MAIN: MainQuestId = MainQuestId(984);
 /// Made up: no chapter row, only the Tribal Chronicles row `TRIBAL_ROW`.
 pub(crate) const TRIBAL_CHAPTER: ChapterId = ChapterId(9005);
 pub(crate) const TRIBAL_ROW: u32 = 1;
@@ -457,6 +481,8 @@ pub(crate) const LOOP_LAST: QuestId = QuestId(99703);
 /// In `HIGH_CHAPTER`, so a GM walk leaves `GRANT_STEP` waiting on the level, as 5034's 503405.
 pub(crate) const GRANT_MAIN: MainQuestId = MainQuestId(981);
 /// Order 1: opens `GRANTED`, `REOPENED` and `TOGGLED`, closes `CLOSED`, sets `REFRESH_VAR` to 7.
+///
+/// Opens `GLASSES_TOPIC` too.
 pub(crate) const GRANT_STEP: QuestId = QuestId(98101);
 /// Order 2, ends the parent: closes `TOGGLED`.
 pub(crate) const GRANT_END: QuestId = QuestId(98102);
@@ -873,6 +899,7 @@ pub(crate) fn test_tables() -> QuestTables {
     subs.extend(fan_subs(&state));
     subs.extend(counter_subs(&state));
     subs.extend(occupancy_subs(&state));
+    subs.extend(assignment_subs());
     let mut city = sub(
         CITY_QUEST,
         CITY_MAIN,
@@ -1073,6 +1100,13 @@ pub(crate) fn test_tables() -> QuestTables {
         &[i64::from(CHECK), 1],
     )];
     subs.push(checked);
+    for (quest, main) in [
+        (HIDDEN_QUEST, HIDDEN_MAIN),
+        (LAST_HIDDEN_QUEST, LAST_HIDDEN_MAIN),
+    ] {
+        let never = state(QuestId(4242), QuestState::Finished);
+        subs.push(sub(quest, main, 1, never));
+    }
     subs.extend(glider_subs(&state));
     subs.extend(loop_subs(&state));
     subs.extend(grant_subs(&state));
@@ -1103,7 +1137,7 @@ pub(crate) fn test_tables() -> QuestTables {
         ..main_row(id, PlayMode::All)
     };
 
-    let mains = vec![
+    let mut mains = vec![
         MainQuestRow {
             video_key: VIDEO_KEY,
             aes_key: AES_KEY.into(),
@@ -1111,6 +1145,14 @@ pub(crate) fn test_tables() -> QuestTables {
         },
         main_row(SINGLE, PlayMode::Single),
         main_row(MainQuestId(904), PlayMode::All),
+        MainQuestRow {
+            show_type: QuestShowType::Hidden,
+            ..main_row(HIDDEN_MAIN, PlayMode::All)
+        },
+        MainQuestRow {
+            show_type: QuestShowType::Hidden,
+            ..main_row(LAST_HIDDEN_MAIN, PlayMode::All)
+        },
         main_row(REWIND_MAIN, PlayMode::All),
         main_row(HIGH_MAIN, PlayMode::All),
         repeat,
@@ -1224,6 +1266,18 @@ pub(crate) fn test_tables() -> QuestTables {
             in_activity_need_player_level: IN_ACTIVITY_LEVEL,
             ..ChapterRow::default()
         },
+        ChapterRow {
+            id: HIDDEN_CHAPTER,
+            begin_quest_id: HIDDEN_QUEST,
+            end_quest_id: HIDDEN_QUEST,
+            ..ChapterRow::default()
+        },
+        ChapterRow {
+            id: HIDDEN_ENDS_CHAPTER,
+            begin_quest_id: HIDDEN_QUEST,
+            end_quest_id: LAST_HIDDEN_QUEST,
+            ..ChapterRow::default()
+        },
     ];
     let global_vars = vec![
         QuestGlobalVarRow {
@@ -1246,7 +1300,20 @@ pub(crate) fn test_tables() -> QuestTables {
             default_value: 0,
             ..QuestGlobalVarRow::default()
         },
+        QuestGlobalVarRow {
+            id: ASSIGNMENT_PART,
+            ..QuestGlobalVarRow::default()
+        },
+        QuestGlobalVarRow {
+            id: ASSIGNMENT_AWAY,
+            ..QuestGlobalVarRow::default()
+        },
+        QuestGlobalVarRow {
+            id: ASSIGNMENT_BACK,
+            ..QuestGlobalVarRow::default()
+        },
     ];
+    mains.extend(ASSIGNMENTS_IN_ORDER.map(|(_, _, main)| main_row(main, PlayMode::All)));
     let mut tables = QuestTables::new(
         Table::from_rows("mains", mains).unwrap(),
         Table::from_rows("subs", subs).unwrap(),
@@ -1328,8 +1395,10 @@ pub(crate) fn test_tables() -> QuestTables {
         party(TEA_REPEAT, PAGE_STORY_MAIN, PAGE_STORY, TEA_PARTY),
     ];
     tables.schedule = schedule_tables();
+    tables.assignments = assignment_tables();
+    tables.glasses_chat = glasses_chat_tables();
     tables.tea_parties = Table::from_rows("tea parties", parties).unwrap();
-    tables.tea_party_rules = TeaPartyOverallRow { cd_time: 20 };
+    tables.tea_party_rules = TeaPartyOverallRow { cd_time: 20, ..TeaPartyOverallRow::default() };
     let events = vec![QuestEventsRow { id: 4001 }];
     tables.events = Table::from_rows("quest events", events).unwrap();
     let giving = QuestEventsGivingRow {
@@ -1964,6 +2033,8 @@ fn test_inference() -> InferenceTables {
 pub(crate) const TRIAL: TrialId = TrialId(1);
 pub(crate) const OTHER_TRIAL: TrialId = TrialId(2);
 const TRIAL_WEAPON: ItemId = ItemId(11101);
+/// In the pack, and lent by no trial.
+pub(crate) const OWNED: AvatarId = AvatarId(10000031);
 
 /// Two level 1 trial avatars on one depot, holding a weapon with no stats.
 fn trial_tables() -> (Vec<AvatarRow>, AvatarSkillDepotRow, Vec<TrialAvatarRow>) {
@@ -1985,7 +2056,11 @@ fn trial_tables() -> (Vec<AvatarRow>, AvatarSkillDepotRow, Vec<TrialAvatarRow>) 
     let depot = AvatarSkillDepotRow { id: depot, ..AvatarSkillDepotRow::default() };
     let trials = vec![trial(TRIAL, amber), trial(OTHER_TRIAL, kaeya)];
 
-    (vec![avatar(amber), avatar(kaeya)], depot, trials)
+    (
+        vec![avatar(amber), avatar(kaeya), avatar(OWNED)],
+        depot,
+        trials,
+    )
 }
 
 /// `GCGGameGroupExcelConfigData`'s one 7.2 row: the card game tutorial, levels in play order.
@@ -2022,7 +2097,7 @@ pub(crate) fn test_pack() -> ResourcePack {
         unlock_main_quest_id: MainQuestId(0),
     };
 
-    let (traveler, mut depots, skills) = traveler_rows();
+    let (travelers, mut depots, skills) = traveler_rows();
     let picture = ProfilePictureRow {
         id: MAIN_PICTURE,
         unlock_type: ProfilePictureUnlockType::ByParentQuest,
@@ -2031,7 +2106,7 @@ pub(crate) fn test_pack() -> ResourcePack {
     };
 
     let (mut avatars, depot, trials) = trial_tables();
-    avatars.push(traveler);
+    avatars.extend(travelers);
     depots.push(depot);
     let template = TrialAvatarTemplateRow {
         trial_avatar_level: 1,
@@ -2089,6 +2164,10 @@ pub(crate) fn test_pack() -> ResourcePack {
         ),
         limit("CONST_VALUE_PERSONAL_LINE_CONFIG", &["3", "8"]),
         limit("CONST_VALUE_OUTPUT_CONTROL_SWITCH", &["1"]),
+        limit(
+            "CONST_VALUE_AVATAR_COMBAT_FORCE_PARAM",
+            &["1,15,25,20000,10000,4000,40,14000,10000"],
+        ),
     ];
     let cricket = |id| MaterialRow {
         id,
@@ -2242,14 +2321,21 @@ fn jester() -> AvatarInappropriateNameRow {
 }
 
 pub(crate) const TRAVELER: AvatarId = AvatarId(10000005);
+pub(crate) const TWIN: AvatarId = AvatarId(10000007);
 pub(crate) const COMMON_DEPOT: SkillDepotId = SkillDepotId(501);
 pub(crate) const WIND_DEPOT: SkillDepotId = SkillDepotId(504);
 
-/// A traveler whose second candidate depot's energy skill costs wind.
-fn traveler_rows() -> (AvatarRow, Vec<AvatarSkillDepotRow>, Vec<AvatarSkillRow>) {
+/// Both travelers, whose second candidate depot's energy skill costs wind.
+fn traveler_rows() -> (
+    [AvatarRow; 2],
+    Vec<AvatarSkillDepotRow>,
+    Vec<AvatarSkillRow>,
+) {
     let burst = SkillId(10067);
-    let traveler = AvatarRow {
-        id: TRAVELER,
+    let traveler = |id| AvatarRow {
+        id,
+        skill_depot_id: COMMON_DEPOT,
+        initial_weapon: TRIAL_WEAPON,
         cand_skill_depot_ids: vec![COMMON_DEPOT, WIND_DEPOT],
         ..AvatarRow::default()
     };
@@ -2267,7 +2353,9 @@ fn traveler_rows() -> (AvatarRow, Vec<AvatarSkillDepotRow>, Vec<AvatarSkillRow>)
         ..AvatarSkillRow::default()
     };
 
-    (traveler, vec![common, wind], vec![skill])
+    let travelers = [traveler(TRAVELER), traveler(TWIN)];
+
+    (travelers, vec![common, wind], vec![skill])
 }
 
 fn time_subs(state: &dyn Fn(QuestId, QuestState) -> Vec<QuestCond>) -> Vec<SubQuestRow> {
@@ -2654,6 +2742,57 @@ fn schedule_endings() -> Vec<ScheduleEndingRow> {
     ]
 }
 
+fn assignment_tables() -> AssignmentTables {
+    let quests = ASSIGNMENTS_IN_ORDER
+        .map(|(id, start_quest_id, _)| AssignmentRow { id, start_quest_id })
+        .into();
+    let stage =
+        |stage_id, assignments, open_var| AssignmentStageRow { stage_id, assignments, open_var };
+    let stages = vec![
+        stage(1, vec![101, 102], 0),
+        stage(2, vec![107], ASSIGNMENT_PART),
+    ];
+
+    AssignmentTables {
+        quests: Table::from_rows("assignments", quests).unwrap(),
+        stages: Table::from_rows("assignment parts", stages).unwrap(),
+        rules: AssignmentRules {
+            leave_var: ASSIGNMENT_AWAY,
+            back_var: ASSIGNMENT_BACK,
+            refresh_id: ASSIGNMENT_REFRESH,
+        },
+    }
+}
+
+fn glasses_chat_tables() -> GlassesChatTables {
+    let message = |step| GlassesMessageRow {
+        id: GLASSES_TOPIC * 1000 + step,
+        topic: GLASSES_TOPIC,
+        step,
+    };
+    let option = |id, topic, step| GlassesOptionRow { id, topic, step };
+    let messages = [1, 3, 4, 5, 6, 7, 8].map(message).into();
+    let options = vec![
+        option(GLASSES_OPTION, GLASSES_TOPIC, 2),
+        option(1_001_011, 1001, 2),
+    ];
+
+    GlassesChatTables {
+        messages: Table::from_rows("glasses messages", messages).unwrap(),
+        options: Table::from_rows("glasses options", options).unwrap(),
+    }
+}
+
+fn assignment_subs() -> [SubQuestRow; 3] {
+    ASSIGNMENTS_IN_ORDER.map(|(id, quest, main)| {
+        let given = cond(QuestCondType::ReputationSnezTaskActive, &[i64::from(id)]);
+        SubQuestRow {
+            finish_parent: true,
+            ..sub(quest, main, 1, vec![given])
+        }
+    })
+}
+
 fn occupancy_subs(state: &dyn Fn(QuestId, QuestState) -> Vec<QuestCond>) -> Vec<SubQuestRow> {
     let gm_only = || state(QuestId(4242), QuestState::Finished);
     let opener = sub(SCHEDULE_OPENER, SCHEDULE_MAIN, 1, gm_only());
@@ -2844,6 +2983,14 @@ fn grant_subs(state: &dyn Fn(QuestId, QuestState) -> Vec<QuestCond>) -> Vec<SubQ
         exec(QuestExecType::SetQuestGlobalVar, [var.as_str(), value])
     };
 
+    let glasses_topic = || {
+        let topic = GLASSES_TOPIC.to_string();
+        exec(
+            QuestExecType::SetTpsGlassesChatProgress,
+            [topic.as_str(), "1"],
+        )
+    };
+
     let mut step = sub(GRANT_STEP, GRANT_MAIN, 1, gm_only());
     step.finish_exec = vec![
         set_open_state(GRANTED, "1"),
@@ -2851,6 +2998,7 @@ fn grant_subs(state: &dyn Fn(QuestId, QuestState) -> Vec<QuestCond>) -> Vec<SubQ
         set_open_state(REOPENED, "1"),
         set_open_state(TOGGLED, "1"),
         refresh_var("7"),
+        glasses_topic(),
     ];
 
     let mut end = sub(GRANT_END, GRANT_MAIN, 2, gm_only());
@@ -3071,7 +3219,14 @@ fn scene_tables() -> SceneTables {
         },
     ];
 
+    let weekly = RefreshPolicyRow {
+        id: ASSIGNMENT_REFRESH,
+        refresh_type: RefreshType::Weekly,
+        time: vec![14_400],
+    };
+
     SceneTables {
+        refresh_policies: Table::from_rows("policies", vec![weekly]).unwrap(),
         scenes: Table::from_rows("scenes", scenes).unwrap(),
         points: HashMap::from([(SceneId(3), points)]),
         map_areas: Table::from_rows("map areas", vec![map_area]).unwrap(),
@@ -3162,6 +3317,10 @@ static ACCEPT_CONDS: &[CondHandler] = &[
         QuestCondType::TimeVarPassDay,
         crate::vars::time::time_var_pass_day_cond,
     ),
+    cond_entry(
+        QuestCondType::ReputationSnezTaskActive,
+        crate::pages::assignments::is_given,
+    ),
 ];
 
 static REFUSE_CONDS: &[CondHandler] = &[
@@ -3170,12 +3329,20 @@ static REFUSE_CONDS: &[CondHandler] = &[
     cond_entry(QuestCondType::PlayerLevelEqualGreater, level_refused),
 ];
 
-static EXECS: &[ExecHandler] = &[ExecHandler {
-    kind: QuestExecType::SetQuestGlobalVar,
-    needs: Needs::Core,
-    provenance: Provenance::Official,
-    run: set_global,
-}];
+static EXECS: &[ExecHandler] = &[
+    ExecHandler {
+        kind: QuestExecType::SetQuestGlobalVar,
+        needs: Needs::Core,
+        provenance: Provenance::Official,
+        run: set_global,
+    },
+    ExecHandler {
+        kind: QuestExecType::SetTpsGlassesChatProgress,
+        needs: Needs::Core,
+        provenance: Provenance::Recovered,
+        run: set_glasses_chat_progress,
+    },
+];
 
 #[derive(Resource, Default)]
 struct StateLog {
@@ -3283,6 +3450,8 @@ const TEST_PLUGIN: Plugin = Plugin {
         registrar.on_intent(log_intent::<SetDungeonExitPoint>);
         registrar.on_intent(log_intent::<SetDungeonWeatherArea>);
         registrar.on_intent(log_intent::<ChangeCurrentAvatar>);
+        registrar.on_intent(log_intent::<ShowTrainFigure>);
+        registrar.on_intent(log_intent::<RefreshMoonPhase>);
     },
 };
 

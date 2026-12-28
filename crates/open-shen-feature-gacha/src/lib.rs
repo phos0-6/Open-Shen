@@ -2,6 +2,7 @@
 
 pub mod banner;
 mod handlers;
+pub mod pick;
 pub mod proto;
 mod save;
 pub mod state;
@@ -28,6 +29,8 @@ use crate::state::GachaState;
 pub struct GachaRules {
     /// Each type's daily limit in `GachaRestrictConfigData`.
     pub general_restrict: bool,
+    /// May a player pick its own event wishes? (ours, ACC-909)
+    pub pick_banner: bool,
 }
 
 /// The game's burst rank, which a test pins to its table.
@@ -52,7 +55,13 @@ fn build(r: &mut Registrar) {
 
 /// No banner opens until the game applies the calendar's entries.
 fn init(world: &mut World, init: &WorldInit) {
-    world.insert_resource(BannerSet::build(init.data.clone()));
+    let rules = world.get_resource::<GachaRules>().copied();
+    let mut set = BannerSet::build(init.data.clone());
+    if rules.is_some_and(|rules| rules.pick_banner) {
+        set.allow_picks();
+    }
+
+    world.insert_resource(set);
     world.insert_resource(BannerWindows::default());
 }
 

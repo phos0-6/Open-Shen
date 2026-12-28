@@ -10,6 +10,9 @@ message GachaCompBin {
   repeated GachaRecordBin records = 2;
   uint64 daily_day_start_ms = 3;
   uint32 daily_times = 4;
+  // The five-stars whose event wishes the player opened, 0 for none.
+  uint32 picked_character = 5;
+  uint32 picked_weapon = 6;
 }
 
 message GachaRecordBin {

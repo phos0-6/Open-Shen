@@ -295,13 +295,13 @@ beside them, and folders for activities split across several files.
   `LanternRiteDoFireworksReformReq` answer. The challenge galleries are not built.
 - `ley_line/mod.rs`: The `LEY_LINE_CHALLENGE` kind (plan 083, Stygian Onslaught):
   `season_at` (the shared season rule over the client table), `level_for`, `validate_teams`, `popular_is_stale`, `dungeon_for` and
-  `start_ley_line` (20391's checks, then the lowest boss with a server-only dungeon in
-  `Server/LeyLineFight.json`, else the difficulty's dungeon, else the season's first, at the
-  level's revise level, `LeyLineFight` on the scene), `record_clear`, `kept_clears` (per player
+  `start_ley_line` (20391's checks, then one of the season's arenas at random, else the
+  difficulty's dungeon, at the level's revise level, `LeyLineFight` on the scene), `record_clear`, `kept_clears` (per player
   in the `feature-activity/ley-line-clears` save part, so a new season's schedule keeps them),
   `migrate_clears` (the spawn moves a save's older detail clears in), `season_entries` (a calendar
   entry for the running season and the next, unless the calendar has one),
   `archive_repeated` (the clears of a season running again kept as the season's before it);
+  `ClaimedResin` (the season's claimed resin and the extra artifact every 120 of it);
   `on_set_reliquary` (7624: the artifact domain pick, any `LeyLineReliquary` row, saved and
   resent, answered on 2624);
   `reliquary_claim` (during the season's outbreak, at the const level, once per won fight from
@@ -323,6 +323,7 @@ beside them, and folders for activities split across several files.
   it follows an info carrying the detail, which the client's auto-pick needs: a
   `GetActivityInfoRsp` carrying the record (`notify_reliquaries_after_info`), the opening's
   `ActivityInfoNotify`, and on a calendar landing after the login a resent detail.
+- `ley_line/pages.rs`: Answers what the Stygian Onslaught pages ask for before they open.
 - `ley_line/rounds.rs`: `Rounds`, a run's battlefields: each one's fastest win, the total once all
   are won, and from Menacing the win that waits for a commit (another team or gear, or one shared
   with a battlefield it would wipe).

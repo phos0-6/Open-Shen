@@ -4029,3 +4029,45 @@ under its own feature (QST-214 for `PRESENT_AT_SPECIFIC_SCENE`, and so on).
   `QuestAbyssWarDataNotify` (7.3 25757). 5011 and 5012 tell the hotspot the
   player picked by it. A server without the kind counts it met, so both branches start there as before.
 
+- [12-24-2026] (00:57:00) `ChangeAvatarByQuest` on `feat/server-ability-actions` (QST-328): the action
+  holds a number from 1 to 4 and quest ids. The fights lend a team of up to four led by the Traveler
+  (601625, 703740, 703705), and the abilities use 1 where their names say player and 2 where they
+  name Anastasya or Nicole, so the number is read as the place in the team. The switch goes out as an
+  ordinary scene team update.
+  `SwitchTrialPlayerElement` (24 uses, 7.3 only) names a depot, 501 to 508 or 701 to 708, for the
+  Gnosis phase of the same main 7037 (dungeon 177). It needs a lent Traveler, so a mirror lock whose
+  second number is 1 (7037, 15036, 15038, 6036) now lends by force, as 3.4 reads that place in
+  `GRANT_TRIAL_AVATAR`; 0 (6016) and 2 (40257, 76173) still compare. Main 76202 releases a lent team but no row lends one, so its fight has
+  nobody at place 2 yet.
+- [12-24-2026] (05:52:00) `fix/mirror-lend-kept` (QST-76): main 76202 lends Nicole and the Traveler anew in each of five
+  steps, in another order. A mirror lock now keeps the avatars its main already lends, with HP and
+  energy, and hands them to the newer step; it took them back and lent new ones before. A lend that
+  fails takes the held team back. In-game check not run.
+- [12-24-2026] (06:27:00) `feat/lend-own-traveler` (QST-76): in 25 steps the team is lent characters and the player's
+  own Traveler, from the bench too, and no client row shows how that is written. Force 2 (40257,
+  76173) might be it, but nothing shows those steps in play, so it keeps its reading. Our packs write
+  `own` in the list. It isn't a number, so a server without this refuses the lend before it touches
+  the team. In-game check not run.
+- [12-25-2026] (06:13:00) Three post-3.4 execs on `feat/glasses-and-journal`. Addresses are the 7.3 client's.
+  - `CHANGE_PLAYER_TRAIN_FIGURE_SGV` (`["3", "2", "1"]`, 11 steps): (D) the player's own train (73094085) carries
+    `SGV_TrainCollection_01` to `_12` and `SGV_CarriageWallpaper_01` to `_06`, and its head car shows a decoration
+    while its value is 1. The steps name 1 to 6 and 14 to 18. (I) They are numbered as they came: six
+    decorations, six wallpapers, six more decorations, so 13 to 18 are `_07` to `_12`. The first number is the
+    train's scene and isn't read. Design: `ExecState` keeps the figures, world-gadget reads them as a called
+    train spawns, and one changed later goes to the train that stands. A login runs the exec again for steps
+    finished before.
+  - `CHANGE_AVATAR_COSTUME` (`["10000005", "200501"]`, 601714 and 601715): the outfit goes on that avatar, in the
+    dungeon the steps play in, where the outfit page refuses. It has to be owned: the reward of 6031 or 6032,
+    which the steps wait for, holds it.
+  - `ACTIVE_DAMSELETTE_FREE_MOON_PHASE` (no params, 28 steps): (D) `MoonPhaseTypeExcelConfigData` 20000 lends the
+    party level 2, whoever is in it. `DamseletteMoonPhaseAreaMixin`, on the team abilities of areas 70 to 76
+    of scene 3 and of scene 102, marks where it works. (C) The client's own texts say the same ("in Nod-Krai
+    or the Frost Moon region") and count down a time left. It lasts until the seventh daily reset, by the
+    wiki, as the refresh policy the client names (200001) is in no table. Design: `ExecState` keeps the end,
+    world-ability tells when a team comes onto that ground, and the game's seam works out the phase, tells the
+    client and puts it on the team entity.
+  - Found on the way: `SGV_MoonPhaseType` and `SGV_MoonPhaseLevel` were never set on the team entity, and 117
+    places in the abilities of Nod-Krai's characters read the level, so none of their moonsign bonuses worked.
+    Both are set with every phase now (ACC-191).
+  - Open: the end time has no base name in `TeamMoonPhaseChangeNotify`, so the client shows neither the
+    popup nor the time left.

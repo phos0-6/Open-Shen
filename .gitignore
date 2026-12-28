@@ -15,4 +15,6 @@ AGENTS.local.md
 /resources/compose/*.local.yml
 /data/
 /data73/
+/data73-sifirdan/
+/data73-deneme/
 /pack/

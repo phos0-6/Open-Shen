@@ -175,7 +175,8 @@ and the save parts.
   in its script `room` (`SpawnRoom` on the placeholder).
 - `src/suite.rs`: `SuiteState`, `refresh_suite_index`, `refresh`, `set_suite`, suite creation,
   extra suites (`restore_extra` at load: triggers, regions and NPCs only, the monsters and gadgets
-  coming from the save as official `initEntity`), `go_to_suite`, `go_back_suite`, and flow suites
+  coming from the save as official `initEntity`), `go_to_suite` (living monsters stay across it,
+  ours), `go_back_suite`, and flow suites
   (`go_to_flow_suite`, `set_flow_suite`, the add, remove and kill extra flow suite calls).
   extra suites, `go_to_suite`, `go_back_suite`, and flow suites (`go_to_flow_suite`,
   `set_flow_suite`, `refresh_world_quest_flow_suite`, the add, remove and kill extra flow suite

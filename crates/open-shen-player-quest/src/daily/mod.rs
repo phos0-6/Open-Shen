@@ -11,6 +11,7 @@ use open_shen_player_core::basic::daily::{DailyRules, boundaries_crossed};
 use open_shen_player_core::basic::open_state::OpenStateId;
 use open_shen_player_core::basic::props::{is_open as is_state_open, level};
 use open_shen_player_core::event::{PlayerEvent, PlayerEventKind};
+use open_shen_player_core::item::boost::{boost, grant_with_primogems};
 use open_shen_player_core::item::{ActionReason, Currency, check_grant, grant, roll_drop};
 use open_shen_player_core::scene_progress::is_point_unlocked;
 use open_shen_player_core::team::facts::WorldFacts;
@@ -851,7 +852,7 @@ fn reward_one(
     let rewarded = under_max && is_open(world, player);
     if rewarded {
         let reason = ActionReason::limited(reason, ItemLimitType::DAILY_TASK);
-        grant_drop(world, player, drop_id, reason);
+        grant_commission(world, player, drop_id, reason);
     } else {
         let message = wire::ShowMessageNotify {
             msg_id: wire::SvrMsgId::DAILY_TASK_REWARD_MAX_NUM,
@@ -861,6 +862,19 @@ fn reward_one(
     }
 
     emit(world, DailyTaskFinished { uid, task_id: task, rewarded });
+}
+
+/// `grant_drop` with `[game.boost.daily]`'s Primogems: a commission, or the stage in its place.
+fn grant_commission(
+    world: &mut World,
+    player: Entity,
+    drop_id: DropId,
+    reason: ActionReason,
+) -> Vec<ItemCount> {
+    let amount = boost(world).daily.commission;
+    let rolled = roll(world, player, drop_id, reason.item_limit);
+
+    grant_with_primogems(world, player, rolled.unwrap_or_default(), amount, reason)
 }
 
 /// Rolls and grants a drop without checking the bag, so a failed roll gives nothing.
@@ -1068,8 +1082,9 @@ pub(crate) fn take_score_reward(
         );
         let most = drop::max_items(&data, drop_id);
         check_grant(world, player, &most, reason).map_err(|code| Retcode(code.0))?;
+        let amount = boost(world).daily.bonus;
         items = roll(world, player, drop_id, reason.item_limit).unwrap_or_default();
-        grant(world, player, &items, reason);
+        items = grant_with_primogems(world, player, items, amount, reason);
     }
 
     let notify = wire::DailyTaskScoreRewardNotify { reward_id: preview.0, ..Default::default() };
@@ -1186,7 +1201,12 @@ pub fn take_attendance_reward(
     tasks.total_reward_num += count;
     let mut items = Vec::new();
     for _ in 0..count {
-        items.extend(grant_drop(world, player, drop_id, DAILY_ATTENDANCE.into()));
+        items.extend(grant_commission(
+            world,
+            player,
+            drop_id,
+            DAILY_ATTENDANCE.into(),
+        ));
     }
 
     send_attendance(world, player);
@@ -2163,6 +2183,34 @@ mod tests {
         assert!(tasks(&harness).score_taken);
         assert_eq!(notified, 1);
         assert_eq!(again, Err(Retcode::DAILY_TAKS_HAS_TAKEN));
+    }
+
+    #[test]
+    fn a_daily_boost_pays_each_commission_and_the_bonus_past_every_cap() {
+        use open_shen_player_core::item::boost::{DailyBoost, RewardBoost};
+
+        let mut harness = refreshed();
+        let player = harness.player;
+        let daily = DailyBoost { commission: Some(5000), bonus: Some(700) };
+        let boost = RewardBoost { daily, ..RewardBoost::default() };
+        harness.world.insert_resource(boost);
+        let primogems =
+            |harness: &Harness| count(&harness.world, harness.player, Currency::Primogem.item_id());
+        let before = primogems(&harness);
+
+        kill(&mut harness, DAILY_GROUP);
+        kill(&mut harness, DAILY_GROUP);
+        let commission = primogems(&harness) - before;
+        let finish_num = DailyConsts::of(&tables(&harness.world)).finish_num;
+        let mut held = harness.world.get_mut::<DailyTasks>(player).unwrap();
+        held.finished_num = finish_num;
+        let taken = claim_by_gm(&mut harness.world, player).unwrap();
+
+        assert_eq!(commission, 5000);
+        // The commission's own drop and the bonus's still land.
+        assert_eq!(count(&harness.world, player, MATERIAL), 2);
+        assert_eq!(primogems(&harness), before + 5700);
+        assert_eq!(taken[0].count, 700);
     }
 
     #[test]
