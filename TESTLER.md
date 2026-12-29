@@ -223,7 +223,9 @@ Henüz denenmeyenler:
 - [ ] `give @s weapons all 90 5` çalışıyor
 - [ ] Artifact'i menüden yükseltme normal; `relic`'ten sonra da
 
-### A10. Sıfırdan dünya (madde 26)
+### A10. Sıfırdan dünya (madde 26) (BIRAKILDI, 2026-12-29)
+
+Kullanıcı eski hesabına döndü; aşağıdaki işaretsizler beklenmiyor.
 
 `sunucu73-sifirdan.bat` ile aç (log `sunucu73-sifirdan.log`). Eski dünya `sunucu73.bat`; ikisi aynı anda açılmaz.
 
@@ -287,7 +289,7 @@ Kullanıcı kopyada ve asıl hesapta "iyi görünüyor" dedi (2026-12-26); işar
 
 Kod `test/sifirdan-dunya` ile aynı. Eski dünyayla: önce `data73`'ü kopyala, sonra `sunucu73.bat`.
 
-- [ ] Eski hesap açılıyor; karakterler, eşyalar ve konum yerinde
+- [x] Eski hesap açılıyor; karakterler, eşyalar ve konum yerinde (2026-12-29)
 - [ ] Ödüller resmî miktarda (ör. sıradan sandık 500 primogem vermiyor), `banner` "off" diyor
 - [ ] `build`, `relic`, `skill`, `stamina` çalışıyor
 - [ ] Sıfırdan dünya `sunucu73-sifirdan.bat` ile eskisi gibi açılıyor

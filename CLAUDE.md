@@ -8,6 +8,13 @@
 
 # Fork hafızası (Open Shen + bizim geliştirmelerimiz)
 
+> **Hangi daldayız: `work/current-state`** (2026-12-29'dan beri tek çalışma dalı, sürüm v0.1.12).
+> - **Oynanan dünya:** eski dünya, `sunucu73.bat`, kayıt `data73/`. Sıfırdan dünya bırakıldı.
+> - `test/sifirdan-dunya` eski dal: içindeki her şey `work/current-state`'te var, oradan devam edilmez.
+> - Kullanıcının PC'si 2026-12-29'daki yüklemeye kadar `test/sifirdan-dunya`'daydı. Patch vermeden önce
+>   `git branch --show-current` çıktısı istenir; `work/current-state` yazmıyorsa önce o dala geçilir.
+> - Dal ya da oynanan dünya değişince ilk bu kutu güncellenir.
+
 Bu bölüm, kullanıcıyla birlikte yürüttüğümüz çalışmanın kalıcı hafızasıdır. Yeni bir sohbet
 açıldığında önce bunu oku, sonra "Özel geliştirmelerimiz" ve "Değişiklik günlüğü" bölümlerinden
 kaldığımız yeri bul. Kullanıcıyla Türkçe konuş; depoya yazılan her şey (kod, yorum, commit,
@@ -197,12 +204,12 @@ itibaren her iş kurallara uygun `feat`/`fix`/`refactor` + `docs` commit'leriyle
 | 23 | Abyss'te yeniden başlatınca bekleme süreleri sıfırlanıyor | çalışıyor (DUN-66, 2026-12-23) |
 | 24 | Upstream v0.1.8 merge, 7.3 protokolü `ed0171d` | çalışıyor, yüklendi (2026-12-24); Kasvetli Taarruz'un takım kutuları ve sayfanın kapanması düzelmedi |
 | 25 | Upstream v0.1.10 merge, Kasvetli Taarruz upstream'in kodu | çalışıyor, yüklendi (2026-12-24); Taarruz'un sayfası kapanıyor, can çubuğu geldi, takım kutuları hâlâ boş |
-| 26 | Sıfırdan dünya: `sunucu73-sifirdan.bat`, artırılmış ödüller (`[game.boost]`), `banner` komutu | `work/current-state`'e birleştirildi (madde 31), kullanıcı oynuyor; Abyss, boss, günlük görev, banner denenmedi (ACC-908/909) |
+| 26 | Sıfırdan dünya: `sunucu73-sifirdan.bat`, artırılmış ödüller (`[game.boost]`), `banner` komutu | `work/current-state`'e birleştirildi (madde 31); kullanıcı 2026-12-29'da bu dünyayı bıraktı, kod duruyor; Abyss, boss, günlük görev, banner denenmedi (ACC-908/909) |
 | 27 | Upstream v0.1.12 merge (`test/sifirdan-dunya` üstüne), kopyada deneme: `sunucu73-deneme.bat` | çalışıyor, asıl hesap geçti (2026-12-26); ayrıntılı kontroller `TESTLER.md` A11'de |
 | 28 | Evre değişince canavarlar siliniyordu (`GoToGroupSuite`), Dragonspine'ın Ruin Grader dövüşleri | çalışıyor, yüklendi (`test/sifirdan-dunya`, 2026-12-26); buz ve altındaki dövüş dahil |
 | 29 | Battle pass premium açık ve ödülleri 10 kat, Welkin 1 Mora ve günde 50.000 primogem (`[game.boost]`) | çalışıyor (2026-12-26); Welkin'in ertesi günkü ödülü henüz görülmedi |
 | 30 | `stamina` komutu: sınırsız stamina | çalışıyor, iki dala da yüklendi (2026-12-27); dalış denenmedi (ACC-911) |
-| 31 | `work/current-state` v0.1.12'ye geçti: `test/sifirdan-dunya` birleştirildi | bundle hazır (2026-12-28), yüklenmedi; eski dünya (`data73`) bu sürümde denenmedi |
+| 31 | `work/current-state` v0.1.12'ye geçti: `test/sifirdan-dunya` birleştirildi | çalışıyor, yüklendi (2026-12-29); eski dünya (`data73`) bu sürümde açıldı |
 
 ### 1. Odette ve Furina yetenek sorunu
 
@@ -1794,7 +1801,10 @@ testleri, tam workspace testi, gerçek pack testleri.
 **PC'de deneme:** `TESTLER.md` A9. Geri dönüş: `git switch work/current-state`, submodule güncelle, `proto73.ps1`, ve
 **eski pack** (`pack\7.3-yedek`) ile kayıt yedeği (`data73-yedek2`) geri.
 
-### 26. Sıfırdan dünya: ayrı kayıt, artırılmış ödüller, seçmeli banner (AYRI DALDA, DENENİYOR, 2026-12-25)
+### 26. Sıfırdan dünya: ayrı kayıt, artırılmış ödüller, seçmeli banner (BIRAKILDI, KOD DURUYOR, 2026-12-29)
+
+**2026-12-29:** kullanıcı sıfırdan oynamaktan vazgeçti, eski hesabıyla devam ediyor. Kod ve ayar dosyası kapalı durur, eski
+dünyayı etkilemez; `data73-sifirdan/` PC'de saklanır. Kalan oyun içi denemeleri beklenmiyor.
 
 **Kullanıcının isteği:** eski hesap (her şeyi açık, test hesabı) kaybolmadan ikinci bir hesabı sıfırdan, normale yakın
 oynamak; karakterleri bannerdan çıkarmak. Dal `test/sifirdan-dunya` (taban `0113cb334`), bundle ile verildi.
@@ -1921,7 +1931,7 @@ pack testleri. Bellek yetmediği için `-j1` ve `CARGO_PROFILE_DEV_DEBUG=0`.
   taklit protokol mesajları ve taklit komşu modüllerle derlendi, testleri geçti (boğulma testleri hariç). `schema.lock` ve
   `COMMANDS.md` girdisi gerçek araçlarla karşılaştırıldı. world-combat'ın kalanı ve game derlenmedi.
 
-### 31. `work/current-state` v0.1.12'ye geçti (HAZIR, YÜKLENMEDİ, 2026-12-28)
+### 31. `work/current-state` v0.1.12'ye geçti (ÇALIŞIYOR, YÜKLENDİ, 2026-12-29)
 
 - **İstek:** `work/current-state`'i de son sürüme çıkarmak. Upstream'i ikinci kez birleştirmek yerine `test/sifirdan-dunya`
   (`e48722a7`) birleştirildi: v0.1.12 orada derlenmiş ve oyunda denenmişti, `work`'ün fazladan iki commit'i de aynı stamina işi.
@@ -1929,8 +1939,11 @@ pack testleri. Bellek yetmediği için `-j1` ve `CARGO_PROFILE_DEV_DEBUG=0`.
   yalnız `CLAUDE.md`, `TESTLER.md` ve CATALOGUE'daydı, üçünde de `test` tarafı alındı. Yeniden derlenmedi.
 - **Eski dünyaya etkisi:** `resources/open-shen-7.3.toml`'da `[game.boost]` ve `pick_banner` yok, yani ödüller resmî, `banner`
   kapalı. Değişen: upstream v0.1.11 ve v0.1.12, `GoToGroupSuite` düzeltmesi (madde 28).
-- **Açık:** eski dünyanın (`data73`) bu sürümde açılması (`TESTLER.md` A15). Önce klasör kopyalanır: v0.1.12 ile yazılan kaydın
-  eski kodla açılacağı garanti değil. `pack\7.3` yeni pack olmalı, `abyss73.ps1` çalıştırılmaz, `proto73.ps1` gerekli (madde 27).
+- **Kullanıcının PC'si (2026-12-29):** eski dünya bu sürümde açıldı, "sorun yok". Geçişten önceki kayıt: `data73-yedek4` (kopyalaması
+  istendi, alındığı ayrıca bildirilmedi). v0.1.12 ile yazılan kaydın eski kodla açılacağı garanti değil. Kurulum notları: `pack\7.3` yeni pack olmalı, `abyss73.ps1` çalıştırılmaz, `proto73.ps1` gerekli (madde 27).
+- **Unutulan şifre:** auto_create hesaplarında e-posta yok, `/api/v1` sıfırlaması işlemez. Sunucu kapalıyken `accounts.db`'de bir
+  hesabın `password_hash`'ine, şifresi bilinen başka bir hesabınki kopyalanır (`sifre73.ps1`, depoda değil; PC'de çalıştı).
+  Yanlış yazılan kullanıcı adı yeni, boş bir hesap açar: önce adın doğru olduğuna bakılır, karakterin takma adı farklı olabilir.
 - Yalnız v0.1.10'daki hâl gerekirse: `work/current-state`'in `3c300a60` commit'i.
 
 ## 7.3 geçiş planı (2026-12-17)
@@ -2075,8 +2088,8 @@ pack testleri. Bellek yetmediği için `-j1` ve `CARGO_PROFILE_DEV_DEBUG=0`.
 
 ## Açık işler / sıradaki adımlar
 
-**Sıradaki iş (2026-12-28): eski dünyayı v0.1.12'de açmak (`TESTLER.md` A15), sonra A10 ve A11'in kalanı. Kasvetli Taarruz'un
-artifact ödülü yalnız 2 Ocak 10:00'a kadar denenebilir.**
+**Sıradaki iş (2026-12-29): eski dünyada `TESTLER.md` A11 ve A15'in kalanı. Kasvetli Taarruz'un artifact ödülü yalnız 2 Ocak
+10:00'a kadar denenebilir. A10 (sıfırdan dünya) bırakıldı.**
 
 **Önceki (2026-12-26): `TESTLER.md` A10 ve A11'in kalanı, sonra onayla `work/current-state`'e birleştirme (madde 31).**
 
@@ -2307,4 +2320,6 @@ Yeni satırı en alta ekle: `YYYY-MM-DD: ne yapıldı (commit)`.
 - 2026-12-27: Madde 30: `stamina <player> on|off` (sınırsız stamina). Kullanıcı derledi, oyunda doğruladı (dalış açık) ve iki dala da yükletti. Commit'ler:
   `feat(game)`, `docs`.
 - 2026-12-28: Madde 31: `test/sifirdan-dunya` (v0.1.12, madde 26-30) `work/current-state`'e birleştirildi; kod `test` ile aynı.
-  Bundle olarak verildi, yüklenmedi. Commit'ler: merge, `docs`.
+  Bundle olarak verildi. Commit'ler: merge, `docs`.
+- 2026-12-29: Madde 31 yüklendi: kullanıcı eski dünyayı v0.1.12'de açtı ("sorun yok"), sıfırdan dünyayı bıraktı. Tek çalışma dalı
+  `work/current-state`; dosyanın başına "Hangi daldayız" kutusu eklendi. Commit: `docs`.
