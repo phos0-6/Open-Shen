@@ -210,6 +210,7 @@ itibaren her iş kurallara uygun `feat`/`fix`/`refactor` + `docs` commit'leriyle
 | 29 | Battle pass premium açık ve ödülleri 10 kat, Welkin 1 Mora ve günde 50.000 primogem (`[game.boost]`) | çalışıyor (2026-12-26); Welkin'in ertesi günkü ödülü henüz görülmedi |
 | 30 | `stamina` komutu: sınırsız stamina | çalışıyor, iki dala da yüklendi (2026-12-27); dalış denenmedi (ACC-911) |
 | 31 | `work/current-state` v0.1.12'ye geçti: `test/sifirdan-dunya` birleştirildi | çalışıyor, yüklendi (2026-12-29); eski dünya (`data73`) bu sürümde açıldı |
+| 32 | 12. katta Haziran 2024 (4.7, sezon 96) canavarları, yüksek seviye: `abyss12-2024.ps1` | çalışıyor (2027-01-01); sezon 126 ile 16 Ocak 2027'de biter |
 
 ### 1. Odette ve Furina yetenek sorunu
 
@@ -1946,6 +1947,23 @@ pack testleri. Bellek yetmediği için `-j1` ve `CARGO_PROFILE_DEV_DEBUG=0`.
   Yanlış yazılan kullanıcı adı yeni, boş bir hesap açar: önce adın doğru olduğuna bakılır, karakterin takma adı farklı olabilir.
 - Yalnız v0.1.10'daki hâl gerekirse: `work/current-state`'in `3c300a60` commit'i.
 
+### 32. 12. kata Haziran 2024 canavarları (ÇALIŞIYOR, 2027-01-01)
+
+- **İstek:** 4.7'nin (2024-06-16) Abyss'i, yalnız 12. kat, daha zor. O sezon tabloda 96 numara, ama pack'te 12 odasının
+  hiçbirinde grup dosyası yok (sezon 1-62 tam, sonrası eksik; 125 ve 126 var). Bu yüzden sezon 126 açık kalır, canavarları değişir.
+- **`abyss12-2024.ps1` (depo kökü, yalnız fork):** `pack\7.3`'te 33914-33916'nın 007/008 grup dosyalarını dalgalarla yeniden yazar.
+  Sunucu kapalıyken çalışır; **pack yeniden derlenince tekrar çalıştırılır.** `-Geri` eski hâline döndürür (yedek: `pack\abyss12-yedek`).
+- **Seviye:** script seviyesi + odanın `monsterLevel`'i (94/97/99), en çok 200. Varsayılan canavar 120, boss 160; `-Zorluk 1` resmî,
+  `-Zorluk 3` 150/200, ya da `-Canavar N -Boss N`. Can eğrisi seviyeyle büyür; oyunun 12. kat can artışı (`LevelEntity_Monster_HpUp_*`)
+  bunun üstüne biner.
+- **Üstteki boss can çubuğu config_id'ye bağlı:** istemci çubuğu sahne + grup + config_id ile kendi tablosundan açıyor (049, WLD-300).
+  Bu odalarda ilk yarının bossu `7045`, ikincininki `8041` numarasını korumalı. Boss başka numara alınca (`7100`) çubuk kafasında
+  çıktı, `7045` ile düzeldi. Sohbetten `spawn monster` ile doğan bossun grubu yok, çubuğu hep kafasında.
+- **Sınırlar:** seçim ekranı 126'nın canavarlarını gösterir. Pyro Abyss Mage'lerin Smoldering Flames etkisi eklenmedi.
+- **Sezon değiştirme:** pack'e `Server/TowerScheduleOverride.json` (`[{"id":1,"scheduleId":N,"start":"…Z","end":"…Z"}]`) konursa
+  sunucu o sezonu açar; denenmedi. 16 Ocak'tan sonra 126'yı sabitlemek için kullanılabilir.
+- **Kullanıcının PC'si (2027-01-01):** kadro çalışıyor ("oldu"), numara düzeltmesinden sonra boss çubukları üstte ("düzeldi").
+
 ## 7.3 geçiş planı (2026-12-17)
 
 **Durum.**
@@ -2068,6 +2086,7 @@ pack testleri. Bellek yetmediği için `-j1` ve `CARGO_PROFILE_DEV_DEBUG=0`.
 - `proto73.ps1` (yeni, kökte; yalnız fork) (20. madde; 22. maddede 8-12. düzeltmeler)
 - `sunucu73.bat` (yeni, kökte; yalnız fork, kullanıcının 7.3 başlatıcısı)
 - `abyss73.ps1` (yeni, kökte; yalnız fork, pack'teki Abyss grup dosyaları) (21. madde)
+- `abyss12-2024.ps1` (yeni, kökte; yalnız fork, pack'teki Abyss grup dosyaları) (32. madde)
 - `taarruz73.ps1`, `taarruz-boss73.ps1`: madde 25'te silindi;
   feature-activity `src/activities/{ley_line.rs,INDEX.md}`; world-play `src/gallery/mod.rs` (`start_timed_for`);
   world-scene `src/team/mod.rs` (`resend_scene_team`); game `src/seam/mod.rs`, `src/seam/activity/{mod.rs,ley_line.rs,
@@ -2323,3 +2342,5 @@ Yeni satırı en alta ekle: `YYYY-MM-DD: ne yapıldı (commit)`.
   Bundle olarak verildi. Commit'ler: merge, `docs`.
 - 2026-12-29: Madde 31 yüklendi: kullanıcı eski dünyayı v0.1.12'de açtı ("sorun yok"), sıfırdan dünyayı bıraktı. Tek çalışma dalı
   `work/current-state`; dosyanın başına "Hangi daldayız" kutusu eklendi. Commit: `docs`.
+- 2027-01-01: Madde 32: 12. kata Haziran 2024 canavarları, seviyeleri yükseltilmiş; kökteki yeni `abyss12-2024.ps1`. Boss can
+  çubuğunun config_id'ye bağlı olduğu bulundu. Kullanıcı ikisini de oyunda doğruladı. Commit: `chore`.

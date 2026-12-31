@@ -294,6 +294,15 @@ Kod `test/sifirdan-dunya` ile aynı. Eski dünyayla: önce `data73`'ü kopyala, 
 - [ ] `build`, `relic`, `skill`, `stamina` çalışıyor
 - [ ] Sıfırdan dünya `sunucu73-sifirdan.bat` ile eskisi gibi açılıyor
 
+### A16. 12. katta Haziran 2024 canavarları (madde 32)
+
+Sunucu kapalıyken depo kökünden `.\abyss12-2024.ps1`; geri dönmek için `-Geri`.
+
+- [x] Yeni canavarlar doğuyor (2027-01-01)
+- [x] Kenki (12-2) ve ASIMON'un (12-3) can çubuğu ekranın üstünde (2027-01-01)
+- [ ] Üç odanın iki yarısı da bitiyor, süreye göre yıldız veriliyor
+- [ ] `-Geri` sezon 126'nın bosslarını geri getiriyor
+
 ## B. Açık kalan eski testler (7.2'den; artık 7.3'te de yapılabilir)
 
 - [ ] ACC-906: `skill @s active all 10` (3 yetenek 10, relog'suz), `skill @s active 3 9`
